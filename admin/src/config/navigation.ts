@@ -6,6 +6,7 @@ import {
   FlaskConical,
   Layers,
   PackagePlus,
+  Stethoscope as DoctorIcon,
   Boxes,
   PackageSearch,
   CalendarClock,
@@ -111,6 +112,7 @@ export const navigation: NavItem[] = [
     icon: Users,
     children: [
       { title: "All Customers", href: "/customers/all", icon: Users },
+      { title: "Doctors", href: "/customers/doctors", icon: DoctorIcon },
       { title: "Customer Groups", href: "/customers/groups", icon: UserCheck },
       { title: "Transactions", href: "/customers/transactions", icon: CreditCard },
     ],

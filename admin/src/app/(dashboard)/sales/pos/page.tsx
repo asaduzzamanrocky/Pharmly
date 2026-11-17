@@ -7,12 +7,13 @@ import {
   CheckCircle, Layers, AlertTriangle, ShieldAlert, Loader2, Info,
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
-import { ApiError } from "@/lib/api";
+import { ApiError, type Customer } from "@/lib/api";
 import {
   Alternatives, PaymentMethod, PosMedicine, SaleResponse, SaleUnit, SaleUnitKey,
   createSale, describeStock, getAlternatives, searchMedicines,
 } from "@/lib/pos";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import CustomerPicker from "@/components/pos/CustomerPicker";
 
 // ---------- money (whole paisa, never floats) ----------
 
@@ -242,6 +243,7 @@ export default function POSPage() {
   const [searched, setSearched] = useState(false);
 
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [customer, setCustomer] = useState<Customer | null>(null);
   const [discount, setDiscount] = useState("");
   const [payments, setPayments] = useState<PayRow[]>(() => [newPayRow()]);
   const [paying, setPaying] = useState(false);
@@ -406,6 +408,7 @@ export default function POSPage() {
     setPaying(true);
     try {
       const sale = await createSale({
+        ...(customer ? { customer_id: customer.id } : {}),
         items: cart.map((l) => ({
           medicine_id: l.med.id,
           sale_unit: l.unit,
@@ -422,6 +425,7 @@ export default function POSPage() {
       setDone(sale);
       setCart([]);
       setDiscount("");
+      setCustomer(null);
       setPayments([newPayRow()]);
       runSearch(query); // stock changed: refresh what is on screen
     } catch (e) {
@@ -509,6 +513,10 @@ export default function POSPage() {
               <Trash2 className="h-3.5 w-3.5" /> Clear
             </button>
           )}
+        </div>
+
+        <div className="px-3 pt-3">
+          <CustomerPicker value={customer} onChange={setCustomer} />
         </div>
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-24">

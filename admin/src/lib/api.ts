@@ -218,3 +218,21 @@ export interface Generic {
   medicines_count?: number;
   created_at?: string;
 }
+
+export interface Customer {
+  id: number;
+  name: string;
+  phone: string;
+  address: string | null;
+  sales_count?: number;
+  created_at?: string;
+}
+
+export interface Doctor {
+  id: number;
+  name: string;
+  registration_no: string;
+  phone: string | null;
+  speciality: string | null;
+  created_at?: string;
+}

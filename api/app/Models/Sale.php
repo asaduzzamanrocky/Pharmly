@@ -9,6 +9,7 @@ class Sale extends Model
     protected $fillable = [
         'invoice_no',
         'user_id',
+        'customer_id',
         'subtotal',
         'tax_total',
         'discount',
@@ -40,5 +41,10 @@ class Sale extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
     }
 }

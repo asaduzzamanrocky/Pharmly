@@ -160,3 +160,12 @@ flag). Expiry windows are cumulative and only count batches that still hold stoc
 batches only), recorded as an `expiry_write_off` stock movement. "Mark Discounted" was dropped:
 there is no discount feature behind it. Near-expiry disposal and adjustments come with the
 stock adjustment screen.
+
+### 2026-11-19 - Customers and doctors
+**Decision**: `customers` (name, unique phone, address) and `doctors` (name, unique BMDC
+registration no, phone, speciality). A sale has an optional `customer_id`. Phone numbers are
+normalised before saving so `+8801712345678` and `017-1234 5678` are the same customer.
+A customer with sales cannot be deleted, so the sale history never loses its customer.
+**POS**: the customer picker searches by phone or name and can add a new customer without
+leaving the sale. A cashier may add customers; only a pharmacist, manager or admin may add
+doctors (they are needed for controlled medicines, see the controlled-drug register).

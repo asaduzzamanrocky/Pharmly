@@ -53,6 +53,7 @@ class PosController extends Controller
             'items.*.sale_unit' => ['required', 'in:unit,strip,box'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'items.*.pharmacist_confirmed' => ['nullable', 'boolean'],
+            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'payments' => ['required', 'array', 'min:1', 'max:5'],
             'payments.*.method' => ['required', 'in:cash,card,bkash,nagad'],

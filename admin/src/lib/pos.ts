@@ -1,6 +1,6 @@
 // Types and helpers for the POS. They mirror the Laravel /api/pos endpoints.
 
-import { api } from "@/lib/api";
+import { api, type Customer } from "@/lib/api";
 
 export type SaleUnitKey = "unit" | "strip" | "box";
 
@@ -76,10 +76,12 @@ export interface SaleResponse {
   change_given: string;
   created_at: string;
   items: SaleItemRow[];
+  customer: Customer | null;
   payments: { method: PaymentMethod; amount: string; reference: string | null }[];
 }
 
 export interface SalePayload {
+  customer_id?: number;
   items: { medicine_id: number; sale_unit: SaleUnitKey; quantity: number; pharmacist_confirmed?: boolean }[];
   discount?: number;
   /** Split payment: card, bKash and Nagad need a reference; together they must cover the total. */

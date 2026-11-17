@@ -325,3 +325,28 @@ ahead. Windows are cumulative (30 includes 7). Also `search` and `per_page`.
 Admin or Manager. Only a batch that is expired and still has stock. Body: optional `reason`.
 Sets the quantity to 0 and writes an `expiry_write_off` stock movement for the removed
 quantity. Anything else is `422`.
+
+## Customers and doctors
+
+Same list pattern as the catalogue (`search`, `page`, `per_page`, `all=1`).
+
+| Method | Path | Action |
+|---|---|---|
+| GET / POST | `/customers` | List / create |
+| GET / PUT / PATCH / DELETE | `/customers/{id}` | View / update / delete |
+| GET / POST | `/doctors` | List / create |
+| GET / PUT / PATCH / DELETE | `/doctors/{id}` | View / update / delete |
+
+- **Customer**: `name` (required), `phone` (required, unique), `address`. Responses include
+  `sales_count`. Search matches name or phone; spaces and dashes in a phone search are ignored
+  (`017 1234` finds `01712345678`).
+- **Phone numbers** are stored in one form: spaces, dashes and brackets are removed and a
+  Bangladesh mobile written `+8801712345678` or `8801712345678` becomes `01712345678`, so
+  the same person cannot be added twice. Must be 7 to 15 digits (optional leading `+`).
+- **Doctor**: `name` and `registration_no` (BMDC number, required, unique) plus `phone` and
+  `speciality`.
+- A customer who has sales cannot be deleted (`422`).
+- Roles: Admin, Manager, Pharmacist and Cashier can view and add / edit customers; doctors can be
+  added and edited by Admin, Manager and Pharmacist (Cashier can only view them). Only Admin and
+  Manager can delete. Delivery has no access.
+- `POST /pos/sales` accepts an optional `customer_id`; the sale response includes `customer`.

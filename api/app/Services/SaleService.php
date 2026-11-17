@@ -21,12 +21,16 @@ class SaleService
      * to the smallest unit, and taken from batches earliest-expiry-first.
      * Everything happens in one transaction: either the whole sale is saved or nothing.
      *
-     * @param  array{items:array,payments:array,discount?:mixed}  $data
+     * @param  array{items:array,payments:array,discount?:mixed,customer_id?:?int}  $data
      */
     public function create(User $user, array $data): Sale
     {
         return DB::transaction(function () use ($user, $data) {
-            $sale = Sale::create(['user_id' => $user->id, 'status' => 'completed']);
+            $sale = Sale::create([
+                'user_id' => $user->id,
+                'customer_id' => $data['customer_id'] ?? null,
+                'status' => 'completed',
+            ]);
 
             $subtotal = 0;
             $taxTotal = 0;
@@ -112,7 +116,7 @@ class SaleService
                 }
             }
 
-            return $sale->load(['items.medicine', 'items.batch', 'payments']);
+            return $sale->load(['items.medicine', 'items.batch', 'payments', 'customer']);
         });
     }
 
