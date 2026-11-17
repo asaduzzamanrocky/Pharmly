@@ -200,3 +200,19 @@ export interface Medicine {
   category?: Category | null;
   unit?: Unit | null;
 }
+
+export interface DrugClass {
+  id: number;
+  name: string;
+  generics_count?: number;
+  created_at?: string;
+}
+
+export interface Generic {
+  id: number;
+  name: string;
+  drug_class_id: number | null;
+  drug_class?: DrugClass | null;
+  medicines_count?: number;
+  created_at?: string;
+}

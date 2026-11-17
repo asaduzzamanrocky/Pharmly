@@ -3,6 +3,8 @@ import {
   Pill,
   Tags,
   Building2,
+  FlaskConical,
+  Layers,
   Boxes,
   PackageSearch,
   CalendarClock,
@@ -65,6 +67,8 @@ export const navigation: NavItem[] = [
     children: [
       { title: "Medicines", href: "/inventory/medicines", icon: Pill },
       { title: "Categories", href: "/inventory/categories", icon: Tags },
+      { title: "Generics", href: "/inventory/generics", icon: FlaskConical },
+      { title: "Drug Classes", href: "/inventory/drug-classes", icon: Layers },
       { title: "Brands", href: "/inventory/brands", icon: Building2 },
       { title: "Units", href: "/inventory/units", icon: Boxes },
       { title: "Batches", href: "/inventory/batches", icon: PackageSearch },

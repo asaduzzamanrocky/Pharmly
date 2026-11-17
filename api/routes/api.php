@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\DrugClassController;
+use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\SupplierController;
@@ -21,6 +23,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('units', UnitController::class);
     Route::apiResource('suppliers', SupplierController::class);
+    Route::apiResource('generics', GenericController::class);
+    Route::apiResource('drug-classes', DrugClassController::class);
     Route::apiResource('medicines', MedicineController::class);
     Route::post('batches', [BatchController::class, 'store']);
 

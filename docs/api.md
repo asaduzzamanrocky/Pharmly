@@ -73,6 +73,28 @@ decimal), `tax_rate` (required, 0–100), `reorder_level` (non-negative integer)
 Responses include the related brand, category, and unit on list, detail, and
 update endpoints. Money values are stored as decimal amounts in BDT.
 
+### Generics and drug classes
+
+Same list / search / pagination pattern as the other catalogue endpoints (`search`, `page`,
+`per_page`, `all=1`) and the same role access (everyone but Delivery can view; Admin,
+Manager and Pharmacist can create and update; only Admin and Manager can delete).
+
+| Method | Path | Action |
+|---|---|---|
+| GET / POST | `/generics` | List / create |
+| GET / PUT / PATCH / DELETE | `/generics/{id}` | View / update / delete |
+| GET / POST | `/drug-classes` | List / create |
+| GET / PUT / PATCH / DELETE | `/drug-classes/{id}` | View / update / delete |
+
+- Generic fields: `name` (required, unique, max 255) and `drug_class_id` (nullable, must exist).
+  Responses include `drug_class` and `medicines_count`. Extra list filters:
+  `drug_class_id=3` and `unassigned=1` (generics that still have no drug class).
+- Drug class field: `name` (required, unique, max 255). Responses include `generics_count`.
+- A generic gets its drug class here; the POS uses it for level 3 ("same drug class")
+  alternatives.
+- Deleting a generic that medicines use, or a drug class that generics use, returns `422`
+  with a message, and nothing is deleted.
+
 ### Brands
 
 | Method | Path | Action |
