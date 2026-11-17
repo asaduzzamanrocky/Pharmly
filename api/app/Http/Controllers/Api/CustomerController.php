@@ -27,7 +27,7 @@ class CustomerController extends Controller
         // "017 1234" or "+880-17" should still find 01712345678: ignore spaces and dashes in a phone-like search.
         $search = (string) $request->query('search', '');
         if ($search !== '' && preg_match('/^[+\d\s\-().]+$/', $search)) {
-            $request->query->set('search', preg_replace('/[\s\-().]/', '', $search));
+            $request->query->set('search', Customer::phoneSearchTerm($search));
         }
 
         return $this->listResponse(Customer::query()->withCount('sales'), $request, ['name', 'phone']);

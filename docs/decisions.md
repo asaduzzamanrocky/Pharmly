@@ -186,3 +186,16 @@ separate record (the legal entry of what was dispensed stays as it was).
 `SIGNAL SQLSTATE '45000'` form but were only run on SQLite in this environment. Check `php
 artisan migrate` on the production MySQL (creating triggers can need extra privileges when the
 binary log is on).
+
+### 2026-11-19 - Sales returns
+**Decision**: Only a Manager or Admin takes a return. A return is limited to what was sold
+(tracked per sale row in `sale_items.returned_qty`) and is atomic. Stock returns to the
+**same batch** with a `return` movement; a sale line that spans batches is refilled batch by
+batch, last batch sold first. Refunds are split across the original payments in proportion to
+what each paid, so a bKash payment is refunded to bKash and cash to cash, and the last return
+refunds the exact remainder (no rounding loss). The refund includes tax and the line's share of
+any discount.
+**Why proportional**: it is predictable, needs no extra input at the counter, and keeps
+mobile-money and card refunds traceable to their original transaction.
+**Template features dropped**: the template's "Delete Sale" and "Edit" actions. A sale is a
+financial and stock record and is never edited or deleted; a mistake is corrected with a return.

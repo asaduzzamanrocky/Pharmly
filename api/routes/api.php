@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\PosController;
+use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\UnitController;
@@ -44,4 +46,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('pos/search', [PosController::class, 'search']);
     Route::get('pos/medicines/{medicine}/alternatives', [PosController::class, 'alternatives']);
     Route::post('pos/sales', [PosController::class, 'store']);
+
+    Route::get('sales', [SaleController::class, 'index']);
+    Route::get('sales/{sale}', [SaleController::class, 'show']);
+    Route::post('sales/{sale}/returns', [SaleReturnController::class, 'store']);
+    Route::get('sale-returns', [SaleReturnController::class, 'index']);
 });

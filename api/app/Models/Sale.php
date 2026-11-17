@@ -43,6 +43,11 @@ class Sale extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function returns()
+    {
+        return $this->hasMany(SaleReturn::class);
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);

@@ -17,6 +17,7 @@ class SaleItem extends Model
         'unit_price',
         'tax_amount',
         'line_total',
+        'returned_qty',
     ];
 
     protected $casts = [
@@ -26,6 +27,7 @@ class SaleItem extends Model
         'unit_price' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'line_total' => 'decimal:2',
+        'returned_qty' => 'integer',
     ];
 
     public function medicine()

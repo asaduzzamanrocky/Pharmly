@@ -76,6 +76,23 @@ class StockService
         return $allocations;
     }
 
+    /** Put stock back into the batch it was sold from (writes a "return" movement). */
+    public function returnToBatch(Batch $batch, int $qty, Model $reference, ?User $user, string $reason = 'Sales return'): void
+    {
+        $batch->increment('qty_available', $qty);
+
+        StockMovement::create([
+            'medicine_id' => $batch->medicine_id,
+            'batch_id' => $batch->id,
+            'type' => StockMovement::RETURN,
+            'quantity' => $qty,
+            'user_id' => $user?->id,
+            'reason' => $reason,
+            'reference_type' => $reference->getMorphClass(),
+            'reference_id' => $reference->getKey(),
+        ]);
+    }
+
     /** Remove what is left of an expired batch (writes an expiry_write_off movement). */
     public function writeOffExpired(Batch $batch, ?User $user, ?string $reason = null): void
     {

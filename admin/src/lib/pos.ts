@@ -54,6 +54,8 @@ export interface Alternatives {
 
 export type PaymentMethod = "cash" | "card" | "bkash" | "nagad";
 
+export const METHOD_LABEL: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", bkash: "bKash", nagad: "Nagad" };
+
 export interface SaleItemRow {
   line_no: number;
   sale_unit: SaleUnitKey;

@@ -13,6 +13,14 @@ class Customer extends Model
         return $this->hasMany(Sale::class);
     }
 
+    /** A phone fragment typed into a search box, in the stored form ("+880 17" finds 017...). */
+    public static function phoneSearchTerm(string $term): string
+    {
+        $clean = preg_replace('/[\s\-().]/', '', trim($term));
+
+        return preg_match('/^\+?880(1\d*)$/', $clean, $m) ? '0'.$m[1] : $clean;
+    }
+
     /**
      * One canonical form for phone numbers, so the same person is not entered twice:
      * spaces, dashes and brackets are removed and a Bangladesh mobile number written as

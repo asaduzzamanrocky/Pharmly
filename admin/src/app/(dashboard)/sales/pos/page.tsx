@@ -12,6 +12,7 @@ import {
   Alternatives, PaymentMethod, PosMedicine, SaleResponse, SaleUnit, SaleUnitKey,
   createSale, describeStock, getAlternatives, searchMedicines,
 } from "@/lib/pos";
+import { printReceipt } from "@/lib/receipt";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerPicker from "@/components/pos/CustomerPicker";
 import DoctorPicker from "@/components/pos/DoctorPicker";
@@ -54,8 +55,6 @@ const PAYMENT_METHODS: { key: PaymentMethod; label: string }[] = [
   { key: "nagad", label: "Nagad" },
 ];
 
-const METHOD_LABEL: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", bkash: "bKash", nagad: "Nagad" };
-
 const REFERENCE_HINT: Record<PaymentMethod, string> = {
   cash: "Receipt no. (optional)",
   card: "Card approval code / last 4 digits",
@@ -86,67 +85,6 @@ function errorText(e: unknown): string {
     return first ?? e.message;
   }
   return "Something went wrong.";
-}
-
-// ---------- receipt ----------
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-function printReceipt(sale: SaleResponse) {
-  const lines = new Map<number, { name: string; unit: string; qty: number; total: number }>();
-  for (const it of sale.items) {
-    const row = lines.get(it.line_no) ?? { name: it.medicine.name, unit: it.sale_unit, qty: 0, total: 0 };
-    row.qty += it.base_qty / it.unit_size;
-    row.total += toPaisa(it.line_total);
-    lines.set(it.line_no, row);
-  }
-  const rows = [...lines.values()]
-    .map(
-      (r) =>
-        `<tr><td>${esc(r.name)}</td><td class="r">${r.qty} ${r.unit === "unit" ? "pc" : r.unit}</td><td class="r">${formatCurrency(fromPaisa(r.total))}</td></tr>`,
-    )
-    .join("");
-  const when = new Date(sale.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
-  const payLines = sale.payments
-    .map(
-      (p) =>
-        `<tr><td>${esc(METHOD_LABEL[p.method])}${p.reference ? ` (${esc(p.reference)})` : ""}</td><td class="r">${formatCurrency(p.amount)}</td></tr>`,
-    )
-    .join("");
-
-  const html = `<!DOCTYPE html><html><head><title>${esc(sale.invoice_no)}</title><style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{width:80mm;font-family:'Courier New',monospace;font-size:11px;padding:2mm;color:#111}
-    .c{text-align:center}.r{text-align:right}.b{font-weight:700}
-    hr{border:0;border-top:1px dashed #999;margin:4px 0}
-    table{width:100%;border-collapse:collapse}td{padding:1px 0;vertical-align:top}
-  </style></head><body>
-    <div class="c b" style="font-size:15px">PHARMAFLOW</div>
-    <div class="c">SALES INVOICE</div><hr>
-    <div>Invoice: <span class="b">${esc(sale.invoice_no)}</span></div><div>${esc(when)}</div><hr>
-    <table><tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Total</td></tr>${rows}</table><hr>
-    <table>
-      <tr><td>Subtotal</td><td class="r">${formatCurrency(sale.subtotal)}</td></tr>
-      <tr><td>Tax</td><td class="r">${formatCurrency(sale.tax_total)}</td></tr>
-      ${toPaisa(sale.discount) > 0 ? `<tr><td>Discount</td><td class="r">-${formatCurrency(sale.discount)}</td></tr>` : ""}
-      <tr class="b"><td>TOTAL</td><td class="r">${formatCurrency(sale.total)}</td></tr>
-    </table><hr>
-    <table>
-      ${payLines}
-      ${toPaisa(sale.change_given) > 0 ? `<tr><td>Cash tendered</td><td class="r">${formatCurrency(sale.amount_paid)}</td></tr><tr><td>Change</td><td class="r">${formatCurrency(sale.change_given)}</td></tr>` : ""}
-    </table><hr>
-    <div class="c">Thank you!</div>
-  </body></html>`;
-
-  const w = window.open("", "_blank", "width=320,height=600");
-  if (!w) {
-    toast.error("Pop-up blocked. Allow pop-ups to print receipts.");
-    return;
-  }
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 300);
 }
 
 // ---------- small pieces ----------

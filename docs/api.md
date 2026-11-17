@@ -383,3 +383,52 @@ invoice), `per_page`. There is no endpoint to create, change or delete entries.
 `update()` / `delete()` through the model throw, and database triggers reject raw `UPDATE` and
 `DELETE`. A doctor who appears in the register cannot be deleted. Sales, batches and users in
 the register cannot be deleted either (restricted foreign keys).
+
+## Sales list, invoices and returns
+
+### `GET /sales`
+
+Admin, Manager, Pharmacist, Cashier. Newest first. Filters: `search` (invoice number, customer
+phone or name; a phone can be typed as `01712345678`, `+880 1712...` or a fragment), `from` /
+`to` (`YYYY-MM-DD` Asia/Dhaka days), `status` (`completed`, `partially_returned`, `returned`),
+`per_page`. Rows: `id, invoice_no, created_at, status, total, refunded_total, items_count,
+customer, cashier, payment_methods`.
+
+### `GET /sales/{id}`
+
+Everything for the invoice view, a receipt reprint and the return screen: totals, `customer`,
+`cashier`, raw `items` (same shape as the POS response, so a receipt can be reprinted), `lines`
+(one per cart line with `base_qty`, `returned_base_qty`, `remaining_base_qty`, the `batches` it
+came from and the medicine's pack sizes), `payments` (with `reference` and how much was
+`refunded`) and `returns`.
+
+### `POST /sales/{id}/returns`
+
+**Admin or Manager only.** Body:
+
+```json
+{ "items": [{ "line_no": 1, "unit": "strip", "quantity": 1 }], "reason": "Wrong medicine" }
+```
+
+`line_no` is the cart line, `unit` is `unit | strip | box` (does not have to be the unit it was
+sold in), `quantity` is a whole number of that unit.
+
+- You cannot return more than was sold, counting earlier returns (`422` on `items.N.quantity`).
+  The whole return is refused if any line is invalid; nothing changes.
+- Stock goes back into **the batch it was sold from** (a line that came from two batches is
+  refilled batch by batch, last batch first) with a `return` stock movement. This also applies to
+  a batch that has expired since; it is back in stock but not sellable.
+- The refund is the price of what came back plus its tax, minus its share of the bill's
+  discount, and is paid back **by the original payment method(s)**: shared over the original
+  payments in proportion to what each paid (bKash 100 + cash 20 refunds 5:1), never more than a
+  payment still holds. The last return of a sale refunds exactly what is left, so the customer
+  gets back precisely what they paid.
+- The sale `status` becomes `partially_returned`, then `returned`.
+- A controlled medicine can be returned; the controlled drug register entry is not changed.
+
+Response `201`: the return with `refund_total`, `refunds` (`method`, `amount`) and `items`.
+
+### `GET /sale-returns`
+
+Admin or Manager. Every return, newest first, with `invoice_no`, `refund_total`, `refunds`,
+`user` and `reason`. Filter `search` (invoice number or reason).

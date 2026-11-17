@@ -1,60 +1,116 @@
 "use client";
 
-import { useState } from "react";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { Eye, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Search, Download, Eye, ChevronLeft, ChevronRight } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import ActionMenu from "@/components/ui/action-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pagination, SearchBox, TableState, thClass } from "@/components/ui/data-table-parts";
+import SaleDetailDialog from "@/components/sales/SaleDetailDialog";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { api, type Paginated } from "@/lib/api";
+import { METHOD_LABEL } from "@/lib/pos";
+import { SALE_STATUS, type SaleReturnRow, type SaleRow } from "@/lib/sales";
+import { usePaginated } from "@/lib/useResource";
+import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
 
-interface Return {
-  id: string;
-  returnNumber: string;
-  originalInvoice: string;
-  customerName: string;
-  medicineName: string;
-  returnQty: number;
-  refundAmount: number;
-  returnDate: string;
-  reason: string;
-  approvalStatus: string;
+/** Step one of a return: find the sale by invoice number or customer phone. */
+function FindSaleDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: number) => void }) {
+  const [term, setTerm] = useState("");
+  const [rows, setRows] = useState<SaleRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const q = term.trim();
+    if (!open || !q) return;
+    let current = true;
+    const t = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const res = await api.get<Paginated<SaleRow>>("/api/sales", { search: q, per_page: 8 });
+        if (current) setRows(res.data);
+      } catch {
+        if (current) setRows([]);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(t);
+    };
+  }, [term, open]);
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New return</DialogTitle>
+          <DialogDescription>Find the sale by invoice number or the customer&apos;s phone.</DialogDescription>
+        </DialogHeader>
+        <SearchBox value={term} onChange={setTerm} placeholder="Invoice number, phone or name..." />
+        <ul className="divide-y divide-border rounded-lg border border-border max-h-72 overflow-y-auto">
+          {term.trim() === "" && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Type to search sales.</li>}
+          {term.trim() !== "" && !loading && rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">No sale found.</li>}
+          {term.trim() !== "" &&
+            rows.map((s) => (
+              <li key={s.id}>
+                <button
+                  disabled={s.status === "returned"}
+                  onClick={() => onPick(s.id)}
+                  className="w-full text-left px-4 py-2.5 hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <span className="flex justify-between gap-2">
+                    <span className="font-mono text-sm font-medium">{s.invoice_no}</span>
+                    <span className="text-sm font-semibold">{formatCurrency(s.total)}</span>
+                  </span>
+                  <span className="flex justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>{formatDhakaTime(s.created_at)} · {s.customer ? `${s.customer.name} ${s.customer.phone}` : "Walk-in"}</span>
+                    <span>{SALE_STATUS[s.status].label}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
-const demoReturns: Return[] = [
-  { id: "1", returnNumber: "RET-001", originalInvoice: "PH2401-0003", customerName: "Robert Wilson", medicineName: "Amoxicillin 500mg", returnQty: 2, refundAmount: 25.98, returnDate: "2024-12-14", reason: "Adverse reaction", approvalStatus: "approved" },
-  { id: "2", returnNumber: "RET-002", originalInvoice: "PH2401-0006", customerName: "Sarah Johnson", medicineName: "Cetirizine 10mg", returnQty: 1, refundAmount: 7.99, returnDate: "2024-12-13", reason: "Wrong product", approvalStatus: "approved" },
-  { id: "3", returnNumber: "RET-003", originalInvoice: "PH2401-0008", customerName: "Jennifer White", medicineName: "Omeprazole 20mg", returnQty: 1, refundAmount: 18.50, returnDate: "2024-12-12", reason: "Changed mind", approvalStatus: "pending" },
-  { id: "4", returnNumber: "RET-004", originalInvoice: "PH2401-0010", customerName: "Amanda Clark", medicineName: "Vitamin D3 1000IU", returnQty: 3, refundAmount: 29.97, returnDate: "2024-12-11", reason: "Expired product", approvalStatus: "approved" },
-];
-
-const statusColors: Record<string, string> = {
-  approved: "bg-success/10 text-success border-success/20",
-  pending: "bg-warning/10 text-warning border-warning/20",
-  rejected: "bg-destructive/10 text-destructive border-destructive/20",
-};
-
 export default function SalesReturnsPage() {
-  const [search, setSearch] = useState("");
-  const [viewItem, setViewItem] = useState<Return | null>(null);
+  const { hasRole } = useAuth();
+  const allowed = hasRole("Admin", "Manager");
 
-  const filtered = demoReturns.filter((r) =>
-    r.returnNumber.toLowerCase().includes(search.toLowerCase()) || r.customerName.toLowerCase().includes(search.toLowerCase())
-  );
+  const list = usePaginated<SaleReturnRow>("/api/sale-returns", 10);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [view, setView] = useState<{ id: number; returning: boolean } | null>(null);
+
+  if (!allowed) {
+    return (
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold text-foreground">Sales Returns</h1>
+        <p className="text-muted-foreground">Only a Manager or Admin can take or view returns.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Sales Returns</h1>
-          <p className="text-muted-foreground mt-1">Manage and track product returns ({filtered.length} returns)</p>
+          <p className="text-muted-foreground mt-1">
+            Returned stock goes back into the batch it was sold from; the refund goes back by the original payment method ({list.meta?.total ?? 0} returns)
+          </p>
         </div>
-        <Button variant="outline"><Download className="h-4 w-4 mr-2" /> Export</Button>
+        <Button onClick={() => setFinding(true)}>
+          <Plus className="h-4 w-4 mr-2" /> New Return
+        </Button>
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input type="text" placeholder="Search returns..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-        </div>
+        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search by invoice number or reason..." />
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -62,58 +118,60 @@ export default function SalesReturnsPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Return #</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Invoice</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden md:table-cell">Customer</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden lg:table-cell">Medicine</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Qty</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Refund</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Status</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Actions</th>
+                <th className={cn(thClass, "text-left")}>Invoice</th>
+                <th className={cn(thClass, "text-left")}>Date</th>
+                <th className={cn(thClass, "text-right")}>Refund</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>Refunded by</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Taken by</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Reason</th>
+                <th className={cn(thClass, "text-right")}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((ret) => (
-                <tr key={ret.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-5 py-3.5"><span className="text-sm font-medium text-foreground">{ret.returnNumber}</span></td>
-                  <td className="px-5 py-3.5"><span className="text-sm text-foreground">{ret.originalInvoice}</span></td>
-                  <td className="px-5 py-3.5 hidden md:table-cell"><span className="text-sm text-foreground">{ret.customerName}</span></td>
-                  <td className="px-5 py-3.5 hidden lg:table-cell"><span className="text-sm text-foreground">{ret.medicineName}</span></td>
-                  <td className="px-5 py-3.5 text-center"><span className="text-sm text-foreground">{ret.returnQty}</span></td>
-                  <td className="px-5 py-3.5 text-right"><span className="text-sm font-semibold text-foreground">{formatCurrency(ret.refundAmount)}</span></td>
-                  <td className="px-5 py-3.5 text-center"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize", statusColors[ret.approvalStatus])}>{ret.approvalStatus}</span></td>
-                  <td className="px-5 py-3.5 text-right">
-                    <button onClick={() => setViewItem(ret)} className="p-1 rounded-lg hover:bg-muted"><Eye className="h-4 w-4 text-muted-foreground" /></button>
-                  </td>
-                </tr>
-              ))}
+            <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
+              <TableState
+                colSpan={7}
+                loading={list.loading}
+                error={list.error}
+                empty={list.items.length === 0}
+                emptyText={list.search ? "No returns match your search." : "No returns yet."}
+                onRetry={list.reload}
+              />
+              {!list.error &&
+                list.items.map((r) => (
+                  <tr key={r.id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-5 py-3.5 text-sm font-mono font-medium">{r.invoice_no}</td>
+                    <td className="px-5 py-3.5 text-sm">{formatDhakaTime(r.created_at)}</td>
+                    <td className="px-5 py-3.5 text-sm text-right font-semibold">{formatCurrency(r.refund_total)}</td>
+                    <td className="px-5 py-3.5 text-sm hidden md:table-cell">
+                      {r.refunds.map((f) => `${METHOD_LABEL[f.method]} ${formatCurrency(f.amount)}`).join(" + ") || "-"}
+                    </td>
+                    <td className="px-5 py-3.5 text-sm hidden lg:table-cell">{r.user ?? "-"}</td>
+                    <td className="px-5 py-3.5 text-sm text-muted-foreground hidden lg:table-cell">{r.reason ?? "-"}</td>
+                    <td className="px-5 py-3.5 text-right">
+                      <ActionMenu
+                        activeMenu={openMenu}
+                        menuId={String(r.id)}
+                        setActiveMenu={setOpenMenu}
+                        items={[{ label: "View sale", icon: Eye, onClick: () => setView({ id: r.sale_id, returning: false }) }]}
+                      />
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
+        <Pagination meta={list.meta} label="returns" onPage={list.setPage} />
       </div>
 
-      {/* View Dialog */}
-      <Dialog open={!!viewItem} onOpenChange={() => setViewItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Return Details</DialogTitle></DialogHeader>
-          {viewItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-muted-foreground">Return #</p><p className="text-sm font-semibold">{viewItem.returnNumber}</p></div>
-                <div><p className="text-xs text-muted-foreground">Original Invoice</p><p className="text-sm font-medium">{viewItem.originalInvoice}</p></div>
-                <div><p className="text-xs text-muted-foreground">Customer</p><p className="text-sm font-medium">{viewItem.customerName}</p></div>
-                <div><p className="text-xs text-muted-foreground">Medicine</p><p className="text-sm font-medium">{viewItem.medicineName}</p></div>
-                <div><p className="text-xs text-muted-foreground">Quantity</p><p className="text-sm font-semibold">{viewItem.returnQty}</p></div>
-                <div><p className="text-xs text-muted-foreground">Refund Amount</p><p className="text-sm font-semibold text-success">{formatCurrency(viewItem.refundAmount)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Return Date</p><p className="text-sm font-medium">{formatDate(viewItem.returnDate)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Status</p><p className="text-sm font-medium capitalize">{viewItem.approvalStatus}</p></div>
-              </div>
-              <div><p className="text-xs text-muted-foreground mb-1">Reason</p><p className="text-sm text-foreground bg-muted p-3 rounded-lg">{viewItem.reason}</p></div>
-              <DialogFooter><Button variant="outline" onClick={() => setViewItem(null)}>Close</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <FindSaleDialog
+        open={finding}
+        onClose={() => setFinding(false)}
+        onPick={(id) => {
+          setFinding(false);
+          setView({ id, returning: true });
+        }}
+      />
+      <SaleDetailDialog saleId={view?.id ?? null} startInReturn={view?.returning ?? false} onClose={() => setView(null)} onChanged={list.reload} />
     </div>
   );
 }
