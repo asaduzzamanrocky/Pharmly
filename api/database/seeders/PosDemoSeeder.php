@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Batch;
 use App\Models\Brand;
 use App\Models\DrugClass;
 use App\Models\Generic;
@@ -16,59 +17,81 @@ use Illuminate\Database\Seeder;
  *
  * Try searching: "ace" (no stock -> alternatives), "reset" (only expired stock),
  * "napa" (in stock, sell by tablet / strip / box), "moxacil" (prescription).
+ *
+ * `php artisan pos:demo --fresh` resets the demo stock. It recognises demo rows by
+ * the medicine name + strength and batch numbers listed in DATA, so anything else
+ * in the database is never touched.
  */
 class PosDemoSeeder extends Seeder
 {
+    /** generic => drug class */
+    public const GENERICS = [
+        'Paracetamol' => 'Analgesic / Antipyretic',
+        'Ibuprofen' => 'Analgesic / Antipyretic',
+        'Omeprazole' => 'Proton pump inhibitor',
+        'Esomeprazole' => 'Proton pump inhibitor',
+        'Amoxicillin' => 'Antibiotic',
+    ];
+
+    /**
+     * name, strength, generic, brand, form, unit, units per strip, strips per box,
+     * mrp, price (per unit), prescription only, batches [batch no, days to expiry, qty]
+     */
+    public const DATA = [
+        ['Paracetamol', '500 mg', 'Paracetamol', 'Generic', 'Tablet', 'Tablet', 10, 10, '2.50', '2.00', false,
+            [['PCM-A1', 90, 4000], ['PCM-A2', 400, 2000]]],
+        ['Napa', '500 mg', 'Paracetamol', 'Beximco Pharmaceuticals', 'Tablet', 'Tablet', 10, 10, '1.50', '1.20', false,
+            [['NAPA-24A', 40, 40], ['NAPA-24B', 200, 500]]],
+        ['Napa Extend', '665 mg', 'Paracetamol', 'Beximco Pharmaceuticals', 'Tablet', 'Tablet', 10, 10, '2.40', '2.00', false,
+            [['NEXT-01', 300, 500]]],
+        ['Ace', '500 mg', 'Paracetamol', 'Square Pharmaceuticals', 'Tablet', 'Tablet', 10, 10, '1.50', '1.20', false, []],
+        ['Reset', '500 mg', 'Paracetamol', 'Aristopharma', 'Tablet', 'Tablet', 10, 10, '1.50', '1.20', false,
+            [['RST-OLD', -30, 100]]],
+        ['Ibuprofen', '400 mg', 'Ibuprofen', 'Generic', 'Tablet', 'Tablet', 10, 5, '2.00', '1.60', false,
+            [['IBU-01', 250, 500]]],
+        ['Seclo', '20 mg', 'Omeprazole', 'Square Pharmaceuticals', 'Capsule', 'Capsule', 10, 3, '6.00', '5.00', false,
+            [['SEC-01', 365, 300]]],
+        ['Losectil', '20 mg', 'Omeprazole', 'Eskayef Pharmaceuticals', 'Capsule', 'Capsule', 10, 3, '6.00', '5.00', false, []],
+        ['Maxpro', '20 mg', 'Esomeprazole', 'Renata', 'Tablet', 'Tablet', 10, 3, '8.00', '7.00', false,
+            [['MXP-01', 300, 300]]],
+        ['Moxacil', '500 mg', 'Amoxicillin', 'Drug International', 'Capsule', 'Capsule', 8, 5, '12.00', '10.00', true,
+            [['MOX-01', 300, 400]]],
+    ];
+
+    /** @return array<int,array{0:string,1:string,2:string}> [medicine name, strength, batch no] */
+    public static function batchKeys(): array
+    {
+        $keys = [];
+        foreach (self::DATA as $row) {
+            foreach ($row[11] as $batch) {
+                $keys[] = [$row[0], $row[1], $batch[0]];
+            }
+        }
+
+        return $keys;
+    }
+
     public function run(): void
     {
-        $tablet = Unit::firstOrCreate(['name' => 'Tablet'], ['abbreviation' => 'tab']);
-        $capsule = Unit::firstOrCreate(['name' => 'Capsule'], ['abbreviation' => 'cap']);
-
-        $analgesic = DrugClass::firstOrCreate(['name' => 'Analgesic / Antipyretic']);
-        $ppi = DrugClass::firstOrCreate(['name' => 'Proton pump inhibitor']);
-        $antibiotic = DrugClass::firstOrCreate(['name' => 'Antibiotic']);
-
-        $paracetamol = Generic::firstOrCreate(['name' => 'Paracetamol'], ['drug_class_id' => $analgesic->id]);
-        $ibuprofen = Generic::firstOrCreate(['name' => 'Ibuprofen'], ['drug_class_id' => $analgesic->id]);
-        $omeprazole = Generic::firstOrCreate(['name' => 'Omeprazole'], ['drug_class_id' => $ppi->id]);
-        $esomeprazole = Generic::firstOrCreate(['name' => 'Esomeprazole'], ['drug_class_id' => $ppi->id]);
-        $amoxicillin = Generic::firstOrCreate(['name' => 'Amoxicillin'], ['drug_class_id' => $antibiotic->id]);
-
-        $brand = fn (string $name) => Brand::firstOrCreate(['name' => $name], ['country_of_origin' => 'Bangladesh'])->id;
-
-        // name, generic, brand, form, strength, unit, per strip, strips per box, mrp, price, rx, batches
-        $rows = [
-            ['Paracetamol', $paracetamol, 'Generic', 'Tablet', '500 mg', $tablet, 10, 10, '2.50', '2.00', false,
-                [['PCM-A1', 90, 4000], ['PCM-A2', 400, 2000]]],
-            ['Napa', $paracetamol, 'Beximco Pharmaceuticals', 'Tablet', '500 mg', $tablet, 10, 10, '1.50', '1.20', false,
-                [['NAPA-24A', 40, 40], ['NAPA-24B', 200, 500]]],
-            ['Napa Extend', $paracetamol, 'Beximco Pharmaceuticals', 'Tablet', '665 mg', $tablet, 10, 10, '2.40', '2.00', false,
-                [['NEXT-01', 300, 500]]],
-            ['Ace', $paracetamol, 'Square Pharmaceuticals', 'Tablet', '500 mg', $tablet, 10, 10, '1.50', '1.20', false, []],
-            ['Reset', $paracetamol, 'Aristopharma', 'Tablet', '500 mg', $tablet, 10, 10, '1.50', '1.20', false,
-                [['RST-OLD', -30, 100]]],
-            ['Ibuprofen', $ibuprofen, 'Generic', 'Tablet', '400 mg', $tablet, 10, 5, '2.00', '1.60', false,
-                [['IBU-01', 250, 500]]],
-            ['Seclo', $omeprazole, 'Square Pharmaceuticals', 'Capsule', '20 mg', $capsule, 10, 3, '6.00', '5.00', false,
-                [['SEC-01', 365, 300]]],
-            ['Losectil', $omeprazole, 'Eskayef Pharmaceuticals', 'Capsule', '20 mg', $capsule, 10, 3, '6.00', '5.00', false, []],
-            ['Maxpro', $esomeprazole, 'Renata', 'Tablet', '20 mg', $tablet, 10, 3, '8.00', '7.00', false,
-                [['MXP-01', 300, 300]]],
-            ['Moxacil', $amoxicillin, 'Drug International', 'Capsule', '500 mg', $capsule, 8, 5, '12.00', '10.00', true,
-                [['MOX-01', 300, 400]]],
-        ];
+        $classes = [];
+        foreach (self::GENERICS as $generic => $class) {
+            $classes[$generic] = DrugClass::firstOrCreate(['name' => $class]);
+            Generic::firstOrCreate(['name' => $generic], ['drug_class_id' => $classes[$generic]->id]);
+        }
 
         $stock = app(StockService::class);
 
-        foreach ($rows as [$name, $generic, $brandName, $form, $strength, $unit, $perStrip, $perBox, $mrp, $price, $rx, $batches]) {
+        foreach (self::DATA as [$name, $strength, $generic, $brand, $form, $unit, $perStrip, $perBox, $mrp, $price, $rx, $batches]) {
+            $genericModel = Generic::where('name', $generic)->firstOrFail();
+
             $medicine = Medicine::updateOrCreate(
                 ['name' => $name, 'strength' => $strength],
                 [
-                    'generic_id' => $generic->id,
-                    'generic_name' => $generic->name,
-                    'brand_id' => $brand($brandName),
+                    'generic_id' => $genericModel->id,
+                    'generic_name' => $genericModel->name,
+                    'brand_id' => Brand::firstOrCreate(['name' => $brand], ['country_of_origin' => 'Bangladesh'])->id,
                     'dosage_form' => $form,
-                    'unit_id' => $unit->id,
+                    'unit_id' => Unit::firstOrCreate(['name' => $unit], ['abbreviation' => strtolower(substr($unit, 0, 3))])->id,
                     'units_per_strip' => $perStrip,
                     'strips_per_box' => $perBox,
                     'mrp' => $mrp,
@@ -82,11 +105,11 @@ class PosDemoSeeder extends Seeder
                 ]
             );
 
-            if ($medicine->batches()->exists()) {
-                continue;
-            }
-
             foreach ($batches as [$batchNo, $daysToExpiry, $qty]) {
+                if (Batch::where('medicine_id', $medicine->id)->where('batch_no', $batchNo)->exists()) {
+                    continue;
+                }
+
                 $stock->receive($medicine, [
                     'batch_no' => $batchNo,
                     'expiry_date' => now()->addDays($daysToExpiry)->toDateString(),
