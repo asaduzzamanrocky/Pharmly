@@ -143,3 +143,20 @@ looks the medicine up through the POS search and shows what a cashier will now s
 arithmetic mistakes, and one price unit avoids rounding errors in DECIMAL(12,2).
 **Roles**: Admin, Manager and Pharmacist (same as `POST /batches`).
 
+## Phase 2, part 2
+
+### 2026-11-19 - The shop's "today" is Asia/Dhaka
+**Decision**: Expiry checks, expiry windows, `days_to_expiry` and the "expiry must be in the
+future" rule use `Batch::today()`, the date in `SHOP_TIMEZONE` (default `Asia/Dhaka`), not UTC.
+Timestamps are still stored in UTC.
+**Reason**: Expiry dates are calendar dates. With UTC, a batch that expired at Dhaka midnight
+would still have been sellable until 6 am. Covered by a test that sets the clock to
+02:00 Dhaka / 20:00 UTC.
+
+### 2026-11-19 - Stock pages
+**Decision**: Stock levels, batches and expiry come straight from `batches` (no stored stock
+flag). Expiry windows are cumulative and only count batches that still hold stock. The
+"Mark Disposed" button of the template became a real **write-off** (Admin / Manager, expired
+batches only), recorded as an `expiry_write_off` stock movement. "Mark Discounted" was dropped:
+there is no discount feature behind it. Near-expiry disposal and adjustments come with the
+stock adjustment screen.

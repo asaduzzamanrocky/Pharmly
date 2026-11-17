@@ -139,14 +139,6 @@ const topSelling = [
   { id: "8", name: "Vitamin D3 1000IU", category: "Vitamins", unitsSold: 234, revenue: 1872, stock: 167, image: "/img/products/vitamin-d.png" },
 ];
 
-const expiryAlerts = [
-  { id: "1", medicineName: "Amoxicillin 250mg", batchNumber: "BAT-2024-015", expiryDate: "2024-12-22", quantity: 45 },
-  { id: "2", medicineName: "Paracetamol Syrup", batchNumber: "BAT-2024-008", expiryDate: "2024-12-28", quantity: 30 },
-  { id: "3", medicineName: "Ibuprofen 400mg", batchNumber: "BAT-2024-022", expiryDate: "2025-01-05", quantity: 67 },
-  { id: "4", medicineName: "Cough Syrup DX", batchNumber: "BAT-2024-011", expiryDate: "2025-01-12", quantity: 23 },
-  { id: "5", medicineName: "Vitamin B Complex", batchNumber: "BAT-2024-019", expiryDate: "2025-01-18", quantity: 89 },
-];
-
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
@@ -198,7 +190,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Expiry Alerts */}
-      <ExpiryAlertCard alerts={expiryAlerts} />
+      <ExpiryAlertCard />
     </div>
   );
 }

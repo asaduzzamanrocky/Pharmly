@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,9 +26,37 @@ class Batch extends Model
         'qty_available' => 'integer',
     ];
 
+    protected $appends = ['status', 'days_to_expiry'];
+
     public function medicine()
     {
         return $this->belongsTo(Medicine::class);
+    }
+
+    /**
+     * Today's date in the shop's own timezone (Asia/Dhaka). Expiry dates are plain
+     * calendar dates, so "expired" must follow the shop's day, not UTC's: otherwise a
+     * batch that expired yesterday would stay sellable until 6 am.
+     */
+    public static function today(): string
+    {
+        return now(config('app.shop_timezone'))->toDateString();
+    }
+
+    /** active, expired (stock left past its date) or depleted (nothing left). */
+    public function getStatusAttribute(): string
+    {
+        if ($this->qty_available <= 0) {
+            return 'depleted';
+        }
+
+        return $this->expiry_date->toDateString() < self::today() ? 'expired' : 'active';
+    }
+
+    /** Days from today to expiry; negative when already expired, 0 on the last valid day. */
+    public function getDaysToExpiryAttribute(): int
+    {
+        return (int) Carbon::parse(self::today())->diffInDays(Carbon::parse($this->expiry_date->toDateString()), false);
     }
 
     /**
@@ -37,7 +66,7 @@ class Batch extends Model
     public function scopeSellable(Builder $query): Builder
     {
         return $query->where('qty_available', '>', 0)
-            ->whereDate('expiry_date', '>=', now()->toDateString());
+            ->whereDate('expiry_date', '>=', self::today());
     }
 
     /** First-expiry-first-out order. */

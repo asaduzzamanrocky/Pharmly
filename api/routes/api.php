@@ -5,9 +5,11 @@ use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DrugClassController;
+use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\PosController;
+use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -26,7 +28,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('generics', GenericController::class);
     Route::apiResource('drug-classes', DrugClassController::class);
     Route::apiResource('medicines', MedicineController::class);
+    Route::get('batches', [BatchController::class, 'index']);
     Route::post('batches', [BatchController::class, 'store']);
+    Route::post('batches/{batch}/write-off', [BatchController::class, 'writeOff']);
+    Route::get('stock', [StockController::class, 'index']);
+    Route::get('expiry/summary', [ExpiryController::class, 'summary']);
+    Route::get('expiry', [ExpiryController::class, 'index']);
 
     Route::get('pos/search', [PosController::class, 'search']);
     Route::get('pos/medicines/{medicine}/alternatives', [PosController::class, 'alternatives']);

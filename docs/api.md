@@ -287,3 +287,41 @@ and `qty` (smallest units). Writes a `purchase` row in `stock_movements`.
 
 `generic_id`, `units_per_strip`, `strips_per_box` (integers >= 1). Medicine responses
 include `generic`.
+
+## Stock pages
+
+Quantities are in the smallest unit (tablets). Roles that can view: Admin, Manager,
+Pharmacist, Cashier. "Today" is the shop's day (`SHOP_TIMEZONE`, default `Asia/Dhaka`):
+a batch is valid through its `expiry_date` and expired from the next Dhaka midnight.
+
+### `GET /batches`
+
+Paginated batches, earliest expiry first. Filters: `search` (batch no, medicine name or
+generic), `status` (`active`, `expired` = past its date with stock left, `depleted` = nothing
+left), `medicine_id`, `per_page`. Each batch has `status`, `days_to_expiry` (negative =
+expired, 0 = last valid day) and its `medicine` (with `unit`, `units_per_strip`,
+`strips_per_box`, so the client can show boxes / strips / tablets).
+
+### `GET /stock`
+
+Paginated active medicines with what their **unexpired** batches hold: `stock_qty`,
+`expired_qty` (stock left in expired batches, not sellable), `next_expiry`, `stock_value`
+(at purchase price), `reorder_level` and `status`: `out` (0), `low` (at or below the reorder
+level) or `in`. Filters: `search`, `status=in|low|out`, `per_page`. The response also has
+`summary: { total, in, low, out, stock_value }` for all active medicines.
+
+### `GET /expiry?window=expired|7|30|60|90`
+
+Batches **with stock left** that are expired (`expired`) or expire from today up to N days
+ahead. Windows are cumulative (30 includes 7). Also `search` and `per_page`.
+
+### `GET /expiry/summary`
+
+`{ expired, within_7, within_30, within_60, within_90 }`, each `{ batches, qty, value }`
+(`value` at purchase price). Used by the Expiry page tabs and the dashboard alert card.
+
+### `POST /batches/{id}/write-off`
+
+Admin or Manager. Only a batch that is expired and still has stock. Body: optional `reason`.
+Sets the quantity to 0 and writes an `expiry_write_off` stock movement for the removed
+quantity. Anything else is `422`.

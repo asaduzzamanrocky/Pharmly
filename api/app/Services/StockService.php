@@ -76,6 +76,30 @@ class StockService
         return $allocations;
     }
 
+    /** Remove what is left of an expired batch (writes an expiry_write_off movement). */
+    public function writeOffExpired(Batch $batch, ?User $user, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($batch, $user, $reason) {
+            $batch = Batch::whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            $qty = $batch->qty_available;
+
+            if ($qty <= 0) {
+                return;
+            }
+
+            $batch->update(['qty_available' => 0]);
+
+            StockMovement::create([
+                'medicine_id' => $batch->medicine_id,
+                'batch_id' => $batch->id,
+                'type' => StockMovement::EXPIRY_WRITE_OFF,
+                'quantity' => -$qty,
+                'user_id' => $user?->id,
+                'reason' => $reason ?: 'Expired stock written off',
+            ]);
+        });
+    }
+
     /** Take $qty out of a batch for a sale. */
     public function issueForSale(Batch $batch, int $qty, Model $sale, ?User $user): void
     {

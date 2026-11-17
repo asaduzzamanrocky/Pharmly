@@ -68,6 +68,13 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | The shop's own timezone. Dates are stored in UTC, but "today" for expiry dates,
+    | invoice dates and shifts follows the shop's calendar day.
+    */
+
+    'shop_timezone' => env('SHOP_TIMEZONE', 'Asia/Dhaka'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

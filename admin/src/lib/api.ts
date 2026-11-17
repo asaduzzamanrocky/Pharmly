@@ -25,6 +25,8 @@ export interface Paginated<T> {
   total: number;
   from: number | null;
   to: number | null;
+  /** Extra figures some endpoints add next to the page (e.g. /api/stock). */
+  summary?: unknown;
 }
 
 function readCookie(name: string): string | null {

@@ -1,85 +1,61 @@
 "use client";
 
 import { useState } from "react";
-import { cn, formatDate, getExpiryStatus } from "@/lib/utils";
+import Link from "next/link";
+import { PackagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Search, Download, ChevronLeft, ChevronRight } from "lucide-react";
-
-interface Batch {
-  id: string;
-  medicineName: string;
-  batchNumber: string;
-  manufacturer: string;
-  supplier: string;
-  manufacturingDate: string;
-  expiryDate: string;
-  purchaseQuantity: number;
-  remainingQuantity: number;
-  purchasePrice: number;
-  sellingPrice: number;
-  status: "active" | "expired" | "depleted" | "quarantined";
-}
-
-const demoBatches: Batch[] = [
-  { id: "1", medicineName: "Amoxicillin 500mg", batchNumber: "BAT-2024-001", manufacturer: "PharmaCorp", supplier: "PharmaCorp Distribution", manufacturingDate: "2024-01-15", expiryDate: "2025-01-15", purchaseQuantity: 500, remainingQuantity: 156, purchasePrice: 8.50, sellingPrice: 12.99, status: "active" },
-  { id: "2", medicineName: "Paracetamol 500mg", batchNumber: "BAT-2024-002", manufacturer: "HealthFirst", supplier: "GlobalMed Supply", manufacturingDate: "2024-03-20", expiryDate: "2026-03-20", purchaseQuantity: 1000, remainingQuantity: 420, purchasePrice: 3.20, sellingPrice: 5.99, status: "active" },
-  { id: "3", medicineName: "Ibuprofen 400mg", batchNumber: "BAT-2023-015", manufacturer: "HealthFirst", supplier: "GlobalMed Supply", manufacturingDate: "2023-06-10", expiryDate: "2024-06-10", purchaseQuantity: 300, remainingQuantity: 0, purchasePrice: 4.00, sellingPrice: 6.99, status: "expired" },
-  { id: "4", medicineName: "Omeprazole 20mg", batchNumber: "BAT-2024-003", manufacturer: "MediCare", supplier: "MediCare Distributors", manufacturingDate: "2024-02-28", expiryDate: "2026-02-28", purchaseQuantity: 400, remainingQuantity: 89, purchasePrice: 12.00, sellingPrice: 18.50, status: "active" },
-  { id: "5", medicineName: "Metformin 500mg", batchNumber: "BAT-2024-004", manufacturer: "PharmaCorp", supplier: "PharmaCorp Distribution", manufacturingDate: "2024-04-12", expiryDate: "2025-04-12", purchaseQuantity: 250, remainingQuantity: 45, purchasePrice: 10.00, sellingPrice: 15.99, status: "active" },
-  { id: "6", medicineName: "Cetirizine 10mg", batchNumber: "BAT-2024-005", manufacturer: "MediCare", supplier: "MediCare Distributors", manufacturingDate: "2024-05-01", expiryDate: "2026-05-01", purchaseQuantity: 600, remainingQuantity: 210, purchasePrice: 4.50, sellingPrice: 7.99, status: "active" },
-  { id: "7", medicineName: "Amoxicillin 250mg", batchNumber: "BAT-2024-006", manufacturer: "PharmaCorp", supplier: "PharmaCorp Distribution", manufacturingDate: "2024-06-15", expiryDate: "2024-12-22", purchaseQuantity: 200, remainingQuantity: 45, purchasePrice: 6.00, sellingPrice: 9.99, status: "active" },
-  { id: "8", medicineName: "Salbutamol Inhaler", batchNumber: "BAT-2024-007", manufacturer: "GlobalMed", supplier: "GlobalMed Supply", manufacturingDate: "2024-01-20", expiryDate: "2025-01-20", purchaseQuantity: 100, remainingQuantity: 34, purchasePrice: 25.00, sellingPrice: 38.99, status: "active" },
-  { id: "9", medicineName: "Paracetamol Syrup", batchNumber: "BAT-2023-020", manufacturer: "HealthFirst", supplier: "GlobalMed Supply", manufacturingDate: "2023-08-10", expiryDate: "2024-08-10", purchaseQuantity: 150, remainingQuantity: 0, purchasePrice: 5.00, sellingPrice: 8.50, status: "expired" },
-  { id: "10", medicineName: "Vitamin D3 1000IU", batchNumber: "BAT-2024-008", manufacturer: "NutriPharm", supplier: "HealthFirst Pharmacy", manufacturingDate: "2024-07-01", expiryDate: "2026-07-01", purchaseQuantity: 500, remainingQuantity: 167, purchasePrice: 6.00, sellingPrice: 9.99, status: "active" },
-];
-
-const statusColors: Record<string, string> = {
-  active: "bg-success/10 text-success border-success/20",
-  expired: "bg-destructive/10 text-destructive border-destructive/20",
-  depleted: "bg-muted text-muted-foreground border-border",
-  quarantined: "bg-warning/10 text-warning border-warning/20",
-};
+import ActionMenu from "@/components/ui/action-menu";
+import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
+import WriteOffDialog from "@/components/stock/WriteOffDialog";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { BATCH_STATUS, breakdown, expiryStatus, medicineLabel, type BatchRow } from "@/lib/stock";
+import { usePaginated } from "@/lib/useResource";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export default function BatchesPage() {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const { hasRole } = useAuth();
+  const canWriteOff = hasRole("Admin", "Manager");
+  const canReceive = hasRole("Admin", "Manager", "Pharmacist");
 
-  const filtered = demoBatches.filter((b) => {
-    const matchSearch = b.medicineName.toLowerCase().includes(search.toLowerCase()) ||
-      b.batchNumber.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === "all" || b.status === statusFilter;
-    return matchSearch && matchStatus;
-  });
-
-  const totalPages = Math.ceil(filtered.length / itemsPerPage);
-  const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const [status, setStatus] = useState("");
+  const list = usePaginated<BatchRow>("/api/batches", 10, { status });
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [writeOff, setWriteOff] = useState<BatchRow | null>(null);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Batches</h1>
-          <p className="text-muted-foreground mt-1">Track medicine batches and expiry dates ({filtered.length} batches)</p>
+          <p className="text-muted-foreground mt-1">
+            Track medicine batches and expiry dates ({list.meta?.total ?? 0} batches)
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline"><Download className="h-4 w-4 mr-2" /> Export</Button>
-        </div>
+        {canReceive && (
+          <Link href="/inventory/receive-stock">
+            <Button>
+              <PackagePlus className="h-4 w-4 mr-2" /> Receive Stock
+            </Button>
+          </Link>
+        )}
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4">
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input type="text" placeholder="Search by medicine name or batch number..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all" />
-          </div>
-          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-            <option value="all">All Status</option>
+          <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search by medicine name or batch number..." />
+          <select
+            aria-label="Batch status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              list.setPage(1);
+            }}
+            className={cn(selectClass, "sm:w-44")}
+          >
+            <option value="">All status</option>
             <option value="active">Active</option>
-            <option value="expired">Expired</option>
+            <option value="expired">Expired (stock left)</option>
             <option value="depleted">Depleted</option>
-            <option value="quarantined">Quarantined</option>
           </select>
         </div>
       </div>
@@ -89,59 +65,73 @@ export default function BatchesPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Medicine</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden md:table-cell">Batch No.</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden lg:table-cell">Expiry</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Remaining</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden sm:table-cell">Price</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Status</th>
+                <th className={cn(thClass, "text-left")}>Medicine</th>
+                <th className={cn(thClass, "text-left")}>Batch</th>
+                <th className={cn(thClass, "text-left")}>Expiry</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Received</th>
+                <th className={cn(thClass, "text-left")}>Remaining</th>
+                <th className={cn(thClass, "text-right hidden md:table-cell")}>Cost / unit</th>
+                <th className={cn(thClass, "text-center")}>Status</th>
+                {canWriteOff && <th className={cn(thClass, "text-right")}>Actions</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {paginated.map((batch) => {
-                const expiryStatus = getExpiryStatus(batch.expiryDate);
-                return (
-                  <tr key={batch.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <p className="text-sm font-medium text-foreground">{batch.medicineName}</p>
-                      <p className="text-xs text-muted-foreground">{batch.supplier}</p>
-                    </td>
-                    <td className="px-5 py-3.5 hidden md:table-cell">
-                      <span className="text-sm font-mono text-foreground">{batch.batchNumber}</span>
-                    </td>
-                    <td className="px-5 py-3.5 hidden lg:table-cell">
-                      <div>
-                        <p className="text-sm text-foreground">{formatDate(batch.expiryDate)}</p>
-                        <span className={cn("text-xs", expiryStatus.color.split(" ")[1])}>{expiryStatus.label}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <span className="text-sm font-semibold text-foreground">{batch.remainingQuantity}</span>
-                      <span className="text-xs text-muted-foreground"> / {batch.purchaseQuantity}</span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right hidden sm:table-cell">
-                      <span className="text-sm text-foreground">${batch.sellingPrice.toFixed(2)}</span>
-                    </td>
-                    <td className="px-5 py-3.5 text-center">
-                      <span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize", statusColors[batch.status])}>
-                        {batch.status}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
+            <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
+              <TableState
+                colSpan={canWriteOff ? 8 : 7}
+                loading={list.loading}
+                error={list.error}
+                empty={list.items.length === 0}
+                emptyText={list.search || status ? "No batches match your filters." : "No batches yet. Receive stock to create one."}
+                onRetry={list.reload}
+              />
+              {!list.error &&
+                list.items.map((b) => {
+                  const st = BATCH_STATUS[b.status];
+                  const exp = expiryStatus(b.days_to_expiry);
+                  return (
+                    <tr key={b.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <p className="text-sm font-medium text-foreground">{medicineLabel(b.medicine)}</p>
+                        <p className="text-xs text-muted-foreground">{b.medicine.dosage_form}</p>
+                      </td>
+                      <td className="px-5 py-3.5 text-sm font-mono">{b.batch_no}</td>
+                      <td className="px-5 py-3.5">
+                        <p className="text-sm">{formatDate(b.expiry_date)}</p>
+                        {b.status !== "depleted" && (
+                          <span className={cn("inline-flex px-2 py-0.5 rounded text-[11px] font-medium mt-0.5", exp.color)}>{exp.label}</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-sm text-muted-foreground hidden lg:table-cell">{breakdown(b.qty_received, b.medicine)}</td>
+                      <td className="px-5 py-3.5">
+                        <p className="text-sm font-medium">{breakdown(b.qty_available, b.medicine)}</p>
+                        <p className="text-[11px] text-muted-foreground">{b.qty_available} in total</p>
+                      </td>
+                      <td className="px-5 py-3.5 text-sm text-right hidden md:table-cell">{formatCurrency(b.purchase_price)}</td>
+                      <td className="px-5 py-3.5 text-center">
+                        <span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border", st.color)}>{st.label}</span>
+                      </td>
+                      {canWriteOff && (
+                        <td className="px-5 py-3.5 text-right">
+                          {b.status === "expired" && (
+                            <ActionMenu
+                              activeMenu={openMenu}
+                              menuId={String(b.id)}
+                              setActiveMenu={setOpenMenu}
+                              items={[{ label: "Write off", icon: Trash2, onClick: () => setWriteOff(b), destructive: true }]}
+                            />
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-          <p className="text-sm text-muted-foreground">Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, filtered.length)} of {filtered.length}</p>
-          <div className="flex items-center gap-1">
-            <button onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronLeft className="h-4 w-4" /></button>
-            <span className="text-sm text-foreground px-2">{currentPage} / {totalPages}</span>
-            <button onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronRight className="h-4 w-4" /></button>
-          </div>
-        </div>
+        <Pagination meta={list.meta} label="batches" onPage={list.setPage} />
       </div>
+
+      <WriteOffDialog batch={writeOff} onClose={() => setWriteOff(null)} onDone={list.reload} />
     </div>
   );
 }

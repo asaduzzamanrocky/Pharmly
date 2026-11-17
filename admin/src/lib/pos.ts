@@ -1,6 +1,6 @@
 // Types and helpers for the POS. They mirror the Laravel /api/pos endpoints.
 
-import { api, type Medicine } from "@/lib/api";
+import { api } from "@/lib/api";
 
 export type SaleUnitKey = "unit" | "strip" | "box";
 
@@ -125,7 +125,7 @@ export interface PackOption {
  * Ways stock can be counted for a medicine: by tablet, strip or box. Mirrors the
  * API's Medicine::saleUnitSizes(), so what you can receive is what you can sell.
  */
-export function packOptions(m: Pick<Medicine, "unit" | "units_per_strip" | "strips_per_box">): PackOption[] {
+export function packOptions(m: { unit?: { name: string } | null; units_per_strip: number; strips_per_box: number }): PackOption[] {
   const strip = Math.max(1, m.units_per_strip || 1);
   const box = strip * Math.max(1, m.strips_per_box || 1);
   const options: PackOption[] = [{ key: "unit", label: m.unit?.name ?? "Unit", size: 1 }];
