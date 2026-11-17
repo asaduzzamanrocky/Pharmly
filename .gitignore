@@ -32,6 +32,9 @@ Thumbs.db
 /storefront/wp/
 /storefront/uploads/
 
+# Scratch copies made by Claude sessions
+/Claude outputs/
+
 # Editor / Claude local settings
 .vscode/
 .claude/settings.local.json

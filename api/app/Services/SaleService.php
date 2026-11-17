@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
 use App\Support\Money;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -96,13 +97,19 @@ class SaleService
                 'change_given' => Money::fromPaisa($tendered - $total),
             ]);
 
-            foreach ($rows as $row) {
-                Payment::create([
-                    'sale_id' => $sale->id,
-                    'method' => $row['method'],
-                    'amount' => Money::fromPaisa($row['amount']),
-                    'reference' => $row['reference'],
-                ]);
+            foreach ($rows as $i => $row) {
+                try {
+                    Payment::create([
+                        'sale_id' => $sale->id,
+                        'method' => $row['method'],
+                        'amount' => Money::fromPaisa($row['amount']),
+                        'reference' => $row['reference'],
+                        'reference_key' => $row['method'] !== 'cash' ? $this->referenceKey($row['reference']) : null,
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    // Two sales tried to use the same transaction ID at the same moment.
+                    $this->fail('payments', $this->usedMessage($row['method']));
+                }
             }
 
             return $sale->load(['items.medicine', 'items.batch', 'payments']);
@@ -127,6 +134,7 @@ class SaleService
     {
         $tendered = 0;
         $nonCash = 0;
+        $seen = [];
 
         foreach ($payments as $i => $payment) {
             $amount = Money::toPaisa($payment['amount']);
@@ -137,6 +145,17 @@ class SaleService
 
                 if (trim((string) ($payment['reference'] ?? '')) === '') {
                     $this->fail("payments.$i.reference", 'A transaction reference is required for '.$payment['method'].'.');
+                }
+
+                // A bKash / Nagad transaction ID or card approval code belongs to one payment only.
+                $key = $payment['method'].'|'.$this->referenceKey($payment['reference']);
+                if (isset($seen[$key])) {
+                    $this->fail("payments.$i.reference", 'The same reference is used twice in this sale.');
+                }
+                $seen[$key] = true;
+
+                if (Payment::where('method', $payment['method'])->where('reference_key', $this->referenceKey($payment['reference']))->exists()) {
+                    $this->fail("payments.$i.reference", $this->usedMessage($payment['method']));
                 }
             }
         }
@@ -167,6 +186,18 @@ class SaleService
         }
 
         return [$rows, $tendered];
+    }
+
+    private function referenceKey(?string $reference): string
+    {
+        return mb_strtolower(trim((string) $reference));
+    }
+
+    private function usedMessage(string $method): string
+    {
+        $label = ['card' => 'card', 'bkash' => 'bKash', 'nagad' => 'Nagad'][$method] ?? $method;
+
+        return "This {$label} reference has already been used on another sale. Check the transaction ID.";
     }
 
     /** Prescription-only and controlled medicines need a pharmacist's confirmation. */

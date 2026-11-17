@@ -305,6 +305,64 @@ class PosSaleTest extends TestCase
         ]])->assertUnprocessable()->assertJsonValidationErrors('payments');
     }
 
+    public function test_a_reference_already_used_for_the_same_method_is_rejected(): void
+    {
+        $this->actingAsRole('Cashier');
+        $pay = fn (string $method, string $ref) => ['payments' => [['method' => $method, 'amount' => 120, 'reference' => $ref]]];
+
+        foreach (['bkash' => 'TRX-A1', 'nagad' => 'NG-77', 'card' => '482910'] as $method => $ref) {
+            $this->sale($this->napaBox(), $pay($method, $ref))->assertCreated();
+
+            // Exactly the same, and the same in another case / with spaces around it.
+            foreach ([$ref, strtolower($ref), '  '.$ref.' '] as $again) {
+                $response = $this->sale($this->napaBox(), $pay($method, $again))
+                    ->assertUnprocessable()
+                    ->assertJsonValidationErrors('payments.0.reference');
+                $this->assertStringContainsString('already been used', $response->json('errors')['payments.0.reference'][0]);
+            }
+        }
+
+        // Only the three accepted sales exist and stock was taken three times.
+        $this->assertDatabaseCount('sales', 3);
+        $this->assertSame(540 - 300, $this->stockOf('Napa'));
+    }
+
+    public function test_the_same_reference_may_be_used_for_a_different_method_or_cash(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'bkash', 'amount' => 120, 'reference' => 'SHARED1']]])->assertCreated();
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'nagad', 'amount' => 120, 'reference' => 'SHARED1']]])->assertCreated();
+
+        // Cash receipt numbers can repeat.
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'cash', 'amount' => 120, 'reference' => 'R-1']]])->assertCreated();
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'cash', 'amount' => 120, 'reference' => 'R-1']]])->assertCreated();
+    }
+
+    public function test_the_same_reference_twice_in_one_split_payment_is_rejected(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $this->sale($this->napaBox(), ['payments' => [
+            ['method' => 'bkash', 'amount' => 60, 'reference' => 'DUP9'],
+            ['method' => 'bkash', 'amount' => 60, 'reference' => 'dup9'],
+        ]])->assertUnprocessable()->assertJsonValidationErrors('payments.1.reference');
+
+        $this->assertDatabaseCount('sales', 0);
+        $this->assertSame(540, $this->stockOf('Napa'));
+    }
+
+    public function test_a_rejected_sale_does_not_burn_its_reference(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        // First attempt fails (the bill is not covered), so the reference is still free.
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'bkash', 'amount' => 50, 'reference' => 'RETRY1']]])
+            ->assertUnprocessable();
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'bkash', 'amount' => 120, 'reference' => 'RETRY1']]])
+            ->assertCreated();
+    }
+
     public function test_payments_are_validated(): void
     {
         $this->actingAsRole('Cashier');

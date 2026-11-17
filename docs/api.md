@@ -255,7 +255,7 @@ pharmacist chooses.
 |---|---|
 | `method` | `cash`, `card`, `bkash` or `nagad` |
 | `amount` | greater than 0, the amount tendered |
-| `reference` | **required** for `card`, `bkash` and `nagad` (bKash / Nagad transaction ID, card approval code or last digits); optional for `cash`; max 100 characters; blank counts as missing |
+| `reference` | **required** for `card`, `bkash` and `nagad` (bKash / Nagad transaction ID, card approval code or last digits); optional for `cash`; max 100 characters; blank counts as missing. A reference can be used only once per method: reusing it (ignoring case and surrounding spaces), on another sale or twice in the same sale, is a `422` on `payments.N.reference`. The same reference on a different method, and repeated cash references, are allowed |
 
 Together the payments must cover the total. Only cash can be overpaid (cash is the only
 thing that can be handed back as change), so the total of card + bKash + Nagad payments

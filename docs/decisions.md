@@ -130,7 +130,7 @@ of the till, never out of an overpaid bKash/card payment.
 **Recording**: payment rows store what the sale received (cash tendered minus change), so
 `SUM(payments.amount) = sales.total` and the cash-register totals by method are right.
 `sales.amount_paid` keeps the total tendered and `change_given` the change.
-**Not done**: reference uniqueness (the same TrxID reused on two sales) is not checked.
+**Reuse**: a card / bKash / Nagad reference can be used once per method (trimmed, case-insensitive). It is checked in the sale transaction and enforced by a unique index on `(method, reference_key)`; `reference_key` is NULL for cash, so cash receipt numbers may repeat. A rejected sale does not use up its reference.
 
 ### 2026-11-18 - Receive Stock screen: quantity in boxes, strips or tablets
 **Decision**: Inventory -> Receive Stock (`/inventory/receive-stock`) lets the user enter the
