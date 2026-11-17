@@ -96,7 +96,7 @@ export default function SaleDetailDialog({
         },
       );
       toast.success(
-        `Return saved. Refund ${formatCurrency(res.refund_total)}: ` + res.refunds.map((r) => `${METHOD_LABEL[r.method]} ${formatCurrency(r.amount)}`).join(" Â· "),
+        `Return saved. Refund ${formatCurrency(res.refund_total)}: ` + res.refunds.map((r) => `${METHOD_LABEL[r.method]} ${formatCurrency(r.amount)}`).join(" · "),
       );
       setReturning(false);
       setInputs({});
@@ -122,7 +122,7 @@ export default function SaleDetailDialog({
           </DialogTitle>
           <DialogDescription>
             {sale
-              ? `${formatDhakaTime(sale.created_at)} Â· cashier ${sale.cashier ?? "-"}${sale.customer ? ` Â· ${sale.customer.name} (${sale.customer.phone})` : " Â· walk-in customer"}`
+              ? `${formatDhakaTime(sale.created_at)} · cashier ${sale.cashier ?? "-"}${sale.customer ? ` · ${sale.customer.name} (${sale.customer.phone})` : " · walk-in customer"}`
               : "Loading sale..."}
           </DialogDescription>
         </DialogHeader>
@@ -212,7 +212,7 @@ export default function SaleDetailDialog({
                       <span>
                         {METHOD_LABEL[p.method]}
                         {p.reference && <span className="text-muted-foreground text-xs"> ({p.reference})</span>}
-                        {Number(p.refunded) > 0 && <span className="text-warning text-xs"> Â· refunded {formatCurrency(p.refunded)}</span>}
+                        {Number(p.refunded) > 0 && <span className="text-warning text-xs"> · refunded {formatCurrency(p.refunded)}</span>}
                       </span>
                       <span className="font-medium">{formatCurrency(p.amount)}</span>
                     </li>
@@ -244,15 +244,15 @@ export default function SaleDetailDialog({
                   {sale.returns.map((r) => (
                     <li key={r.id} className="rounded-lg border border-border p-3 text-sm">
                       <div className="flex justify-between gap-2">
-                        <span className="font-medium">{formatDhakaTime(r.created_at)} Â· by {r.user ?? "-"}</span>
+                        <span className="font-medium">{formatDhakaTime(r.created_at)} · by {r.user ?? "-"}</span>
                         <span className="font-semibold">{formatCurrency(r.refund_total)} refunded</span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {r.items.map((i) => `${i.medicine} (batch ${i.batch_no}) ${i.base_qty}`).join(" Â· ")}
+                        {r.items.map((i) => `${i.medicine} (batch ${i.batch_no}) ${i.base_qty}`).join(" · ")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {r.refunds.map((f) => `${METHOD_LABEL[f.method]} ${formatCurrency(f.amount)}`).join(" Â· ")}
-                        {r.reason && <> Â· {r.reason}</>}
+                        {r.refunds.map((f) => `${METHOD_LABEL[f.method]} ${formatCurrency(f.amount)}`).join(" · ")}
+                        {r.reason && <> · {r.reason}</>}
                       </p>
                     </li>
                   ))}

@@ -162,14 +162,23 @@ Done:
 - Receive Stock screen (quantity in boxes / strips / tablets) on top of `POST /batches`
 - `payments.reference` (required for bKash / Nagad / card) and split payment
 - `php artisan pos:demo [--fresh]` to reset the demo stock safely
+- A card / bKash / Nagad reference can be used only once per method
+- Batches, Stock Levels and Expiry Management pages on real data (boxes / strips / tablets);
+  expiry tabs: expired, 7, 30, 60, 90 days; dashboard expiry alert card; write-off of expired batches
+- Customers and doctors (API + pages); optional customer on a sale with search and quick-add
+- Controlled drug register: patient, doctor and pharmacist captured at sale time, one append-only
+  row per batch used (model, query builder and database triggers); read-only register page
+- Sales list, invoice view and receipt reprint (search by invoice no or customer phone);
+  sales returns (Manager / Admin): stock back into the same batch, refund by the original payment
+  method, never more than was sold
+- Cash register shifts: open with opening cash, POS blocked without one, close with counted cash
+  and the difference; Shift History page
+- Settings > Business on real data; receipt with shop details, BIN and VAT per rate, 58 mm and
+  80 mm layouts, English / Bangla labels
 
 Still to do in Phase 2:
-- Batches, stock levels and expiry pages using real data; expiry alerts 7/30/60/90 days
-- Customers on a sale; doctors list
-- Controlled drug register captured at sale time (patient, doctor, prescription)
-- Sales list, invoice view/reprint, sales returns (stock goes back to the same batch)
-- Cash register: open / close shift, totals by payment method
-- VAT and shop BIN on receipt; 58 mm / 80 mm thermal layout; Bangla/English receipt
+- Controlled drug register: the prescription itself (image / number) is not captured yet
+- Decide with the accountant whether medicine prices are VAT-inclusive (see docs/decisions.md)
 - Master catalogue import command `medicine:import {csv}`
 - Measure search speed with 50,000 seeded medicines (target < 300 ms); switch to MySQL
   FULLTEXT if slower

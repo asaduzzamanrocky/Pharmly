@@ -73,6 +73,10 @@ cd ..\admin
 npm run build
 ```
 
+Selling needs an open cash register shift: the first time (and every shift) open one under
+Finance -> Cash Register, or from the banner on the POS screen. After a database reset, log in,
+open a shift, then sell. Shop name, address, BIN and VAT rate are set under Settings -> Business.
+
 Receiving stock from the screen: Inventory -> Receive Stock. Search the medicine, enter the batch
 number, expiry date, purchase price (per tablet) and the quantity in boxes, strips or tablets.
 

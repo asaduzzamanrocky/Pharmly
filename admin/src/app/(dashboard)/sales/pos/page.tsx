@@ -348,6 +348,11 @@ export default function POSPage() {
   const overStock = cart.some((l) => l.qty > lineMax(cart, l));
   const unconfirmed = cart.some((l) => needsPharmacist(l.med) && !l.confirmed);
   const hasControlled = cart.some((l) => l.med.is_controlled);
+  // The patient / doctor form sits below the cart lines: bring it into view when a controlled medicine is added.
+  const controlledRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hasControlled) controlledRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [hasControlled]);
   const controlledReady = !hasControlled || (patient.name.trim() !== "" && patient.phone.trim() !== "" && doctor !== null);
   const canCharge =
     shift != null && cart.length > 0 && !paying && !overStock && !unconfirmed && controlledReady && totals.total > 0 &&
@@ -518,7 +523,7 @@ export default function POSPage() {
           <CustomerPicker value={customer} onChange={setCustomer} />
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-24">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-40">
           {cart.length === 0 && (
             <p className="text-center text-sm text-muted-foreground py-10">Cart is empty</p>
           )}
@@ -598,37 +603,37 @@ export default function POSPage() {
               </div>
             );
           })}
-        </div>
 
-        {hasControlled && (
-          <div className="mx-3 mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 space-y-2.5">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-destructive">
-              <ShieldAlert className="h-3.5 w-3.5" /> Controlled medicine: patient and doctor are recorded in the register
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text" value={patient.name} onChange={(e) => setPatient({ ...patient, name: e.target.value })}
-                placeholder="Patient name" aria-label="Patient name" maxLength={255}
-                className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
-              />
-              <input
-                type="tel" value={patient.phone} onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
-                placeholder="Patient phone" aria-label="Patient phone" maxLength={20}
-                className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
-              />
+          {hasControlled && (
+            <div ref={controlledRef} className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 space-y-2.5">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-destructive">
+                <ShieldAlert className="h-3.5 w-3.5" /> Controlled medicine: patient and doctor are recorded in the register
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text" value={patient.name} onChange={(e) => setPatient({ ...patient, name: e.target.value })}
+                  placeholder="Patient name" aria-label="Patient name" maxLength={255}
+                  className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
+                />
+                <input
+                  type="tel" value={patient.phone} onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
+                  placeholder="Patient phone" aria-label="Patient phone" maxLength={20}
+                  className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
+                />
+              </div>
+              {customer && (patient.name !== customer.name || patient.phone !== customer.phone) && (
+                <button
+                  type="button" onClick={() => setPatient({ name: customer.name, phone: customer.phone })}
+                  className="text-[11px] font-semibold text-accent hover:underline"
+                >
+                  Patient is {customer.name}
+                </button>
+              )}
+              <DoctorPicker value={doctor} onChange={setDoctor} />
+              {!controlledReady && <p className="text-[11px] text-destructive">Enter the patient name, phone and choose the doctor.</p>}
             </div>
-            {customer && (patient.name !== customer.name || patient.phone !== customer.phone) && (
-              <button
-                type="button" onClick={() => setPatient({ name: customer.name, phone: customer.phone })}
-                className="text-[11px] font-semibold text-accent hover:underline"
-              >
-                Patient is {customer.name}
-              </button>
-            )}
-            <DoctorPicker value={doctor} onChange={setDoctor} />
-            {!controlledReady && <p className="text-[11px] text-destructive">Enter the patient name, phone and choose the doctor.</p>}
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Totals and payment */}
         <div className="p-4 border-t border-border space-y-3">
