@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class MedicinePolicy extends BaseCatalogPolicy
-{
-}
+class MedicinePolicy extends BaseCatalogPolicy {}

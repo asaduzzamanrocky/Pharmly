@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class UnitPolicy extends BaseCatalogPolicy
-{
-}
+class UnitPolicy extends BaseCatalogPolicy {}

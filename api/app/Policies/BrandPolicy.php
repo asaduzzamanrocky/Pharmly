@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class BrandPolicy extends BaseCatalogPolicy
-{
-}
+class BrandPolicy extends BaseCatalogPolicy {}

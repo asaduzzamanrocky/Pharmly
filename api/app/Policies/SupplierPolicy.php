@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class SupplierPolicy extends BaseCatalogPolicy
-{
-}
+class SupplierPolicy extends BaseCatalogPolicy {}
