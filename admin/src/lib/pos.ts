@@ -1,6 +1,6 @@
 // Types and helpers for the POS. They mirror the Laravel /api/pos endpoints.
 
-import { api } from "@/lib/api";
+import { api, type Medicine } from "@/lib/api";
 
 export type SaleUnitKey = "unit" | "strip" | "box";
 
@@ -94,14 +94,63 @@ export const getAlternatives = (medicineId: number) =>
 
 export const createSale = (payload: SalePayload) => api.post<SaleResponse>("/api/pos/sales", payload);
 
-/** "54 strips · 540 tablets" style stock summary. */
+/** "Box" -> "Boxes", "Tablet" -> "Tablets"; singular when n is 1. */
+export function plural(label: string, n: number): string {
+  const word = label.toLowerCase();
+  if (n === 1) return word;
+  return /(x|s|ch|sh)$/.test(word) ? `${word}es` : `${word}s`;
+}
+
+/** "5 boxes · 54 strips · 540 tablets" style stock summary. */
 export function describeStock(m: PosMedicine): string {
   if (!m.in_stock) return "Out of stock";
   const unit = m.sale_units.find((u) => u.key === "unit");
   const parts = [...m.sale_units]
     .filter((u) => u.key !== "unit" && u.max_qty > 0)
     .reverse()
-    .map((u) => `${u.max_qty} ${u.label.toLowerCase()}${u.max_qty === 1 ? "" : "s"}`);
-  const base = `${m.stock_qty} ${(unit?.label ?? "unit").toLowerCase()}${m.stock_qty === 1 ? "" : "s"}`;
-  return [...parts, base].join(" · ");
+    .map((u) => `${u.max_qty} ${plural(u.label, u.max_qty)}`);
+  return [...parts, `${m.stock_qty} ${plural(unit?.label ?? "unit", m.stock_qty)}`].join(" \u00b7 ");
 }
+
+// ---- receiving stock ----
+
+export interface PackOption {
+  key: SaleUnitKey;
+  label: string;
+  /** Smallest units (tablets) in one of these. */
+  size: number;
+}
+
+/**
+ * Ways stock can be counted for a medicine: by tablet, strip or box. Mirrors the
+ * API's Medicine::saleUnitSizes(), so what you can receive is what you can sell.
+ */
+export function packOptions(m: Pick<Medicine, "unit" | "units_per_strip" | "strips_per_box">): PackOption[] {
+  const strip = Math.max(1, m.units_per_strip || 1);
+  const box = strip * Math.max(1, m.strips_per_box || 1);
+  const options: PackOption[] = [{ key: "unit", label: m.unit?.name ?? "Unit", size: 1 }];
+  if (strip > 1) options.push({ key: "strip", label: "Strip", size: strip });
+  if (box > 1 && box !== strip) options.push({ key: "box", label: "Box", size: box });
+  return options;
+}
+
+export interface ReceiveBatchPayload {
+  medicine_id: number;
+  batch_no: string;
+  mfg_date: string | null;
+  expiry_date: string;
+  /** Per smallest unit. */
+  purchase_price: number;
+  /** In the smallest unit (tablets), never boxes or strips. */
+  qty: number;
+}
+
+export interface ReceivedBatch {
+  id: number;
+  batch_no: string;
+  expiry_date: string;
+  qty_received: number;
+  qty_available: number;
+}
+
+export const receiveBatch = (payload: ReceiveBatchPayload) => api.post<ReceivedBatch>("/api/batches", payload);

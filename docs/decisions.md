@@ -132,3 +132,14 @@ of the till, never out of an overpaid bKash/card payment.
 `sales.amount_paid` keeps the total tendered and `change_given` the change.
 **Not done**: reference uniqueness (the same TrxID reused on two sales) is not checked.
 
+### 2026-11-18 - Receive Stock screen: quantity in boxes, strips or tablets
+**Decision**: Inventory -> Receive Stock (`/inventory/receive-stock`) lets the user enter the
+quantity as boxes, strips or tablets, using the medicine's pack sizes, and converts it to the
+smallest unit in the browser before calling `POST /batches` (the API only ever accepts the
+smallest unit). The purchase price is entered per smallest unit (the same unit as
+`selling_price`); the screen shows the equivalent per strip / box as a check. After saving it
+looks the medicine up through the POS search and shows what a cashier will now see.
+**Reason**: Stock arrives in boxes but is stored per tablet; converting on screen avoids
+arithmetic mistakes, and one price unit avoids rounding errors in DECIMAL(12,2).
+**Roles**: Admin, Manager and Pharmacist (same as `POST /batches`).
+

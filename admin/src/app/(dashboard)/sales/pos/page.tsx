@@ -281,7 +281,14 @@ export default function POSPage() {
     return () => clearTimeout(t);
   }, [query, runSearch]);
 
-  useEffect(() => searchRef.current?.focus(), []);
+  useEffect(() => {
+    searchRef.current?.focus();
+    // e.g. /sales/pos?q=napa, linked from Receive Stock.
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (!q) return;
+    const t = setTimeout(() => setQuery(q), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   // ----- similar products -----
 
