@@ -7,6 +7,7 @@ use App\Models\Generic;
 use App\Models\Medicine;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -116,7 +117,7 @@ class GenericsApiTest extends TestCase
         $ibu = Generic::create(['name' => 'Ibuprofen']);
         $out = $make('Out of stock one', $para);
         $other = $make('Other one', $ibu);
-        app(\App\Services\StockService::class)->receive($other, [
+        app(StockService::class)->receive($other, [
             'batch_no' => 'B1', 'expiry_date' => now()->addYear()->toDateString(), 'qty' => 10,
         ]);
 

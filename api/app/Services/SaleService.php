@@ -121,7 +121,7 @@ class SaleService
      * sale total (cash tendered minus the change given back). `amount_paid` on the
      * sale keeps the full amount tendered.
      *
-     * @return array{0:array<int,array{method:string,amount:int,reference:?string}>,1:int}  rows and total tendered
+     * @return array{0:array<int,array{method:string,amount:int,reference:?string}>,1:int} rows and total tendered
      */
     private function settlePayments(array $payments, int $total): array
     {

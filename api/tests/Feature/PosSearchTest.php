@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Generic;
 use App\Models\Medicine;
+use App\Models\Unit;
 use App\Models\User;
+use App\Services\StockService;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -146,23 +149,23 @@ class PosSearchTest extends TestCase
     public function test_medicine_saved_with_a_generic_name_joins_the_generic_group(): void
     {
         $this->actingAsRole('Pharmacist');
-        $before = \App\Models\Generic::count();
+        $before = Generic::count();
 
         // Created like the admin form does: only a typed generic name, no generic_id.
         $id = $this->postJson('/api/medicines', [
             'name' => 'Fast', 'generic_name' => 'Paracetamol', 'dosage_form' => 'Tablet',
-            'strength' => '500 mg', 'unit_id' => \App\Models\Unit::first()->id,
+            'strength' => '500 mg', 'unit_id' => Unit::first()->id,
             'mrp' => '1.50', 'selling_price' => '1.20', 'tax_rate' => '0',
             'units_per_strip' => 12, 'strips_per_box' => null,
         ])->assertCreated()->assertJsonPath('units_per_strip', 12)->assertJsonPath('strips_per_box', 1)->json('id');
 
-        $this->assertSame($before, \App\Models\Generic::count()); // reused, not duplicated
+        $this->assertSame($before, Generic::count()); // reused, not duplicated
         $this->assertSame(
-            \App\Models\Generic::where('name', 'Paracetamol')->value('id'),
+            Generic::where('name', 'Paracetamol')->value('id'),
             Medicine::find($id)->generic_id
         );
 
-        app(\App\Services\StockService::class)->receive(Medicine::find($id), [
+        app(StockService::class)->receive(Medicine::find($id), [
             'batch_no' => 'F-1', 'expiry_date' => now()->addYear()->toDateString(), 'qty' => 50,
         ]);
         $ace = Medicine::where('name', 'Ace')->firstOrFail();

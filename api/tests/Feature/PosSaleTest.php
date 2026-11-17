@@ -7,6 +7,7 @@ use App\Models\Medicine;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\StockService;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -133,7 +134,7 @@ class PosSaleTest extends TestCase
             'unit_id' => Unit::first()->id, 'selling_price' => '10.00', 'mrp' => '12.00',
             'tax_rate' => '5.00', 'is_active' => true,
         ]);
-        app(\App\Services\StockService::class)->receive($medicine, [
+        app(StockService::class)->receive($medicine, [
             'batch_no' => 'TS-1', 'expiry_date' => now()->addYear()->toDateString(), 'qty' => 20,
         ]);
 
@@ -152,7 +153,7 @@ class PosSaleTest extends TestCase
             'unit_id' => Unit::first()->id, 'selling_price' => '50.00', 'mrp' => '55.00',
             'tax_rate' => '0', 'is_active' => true,
         ]);
-        app(\App\Services\StockService::class)->receive($medicine, [
+        app(StockService::class)->receive($medicine, [
             'batch_no' => 'SB-1', 'expiry_date' => now()->addYear()->toDateString(), 'qty' => 10,
         ]);
 

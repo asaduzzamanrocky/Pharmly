@@ -158,12 +158,13 @@ Done:
 - Similar products (alternatives) levels 1–3
 - Sale saved in one transaction; cash / card / bKash / Nagad; receipt print
 - Pharmacist confirmation for prescription and controlled items
+- Admin screens for generics and drug classes (assign a class so level 3 works)
+- Receive Stock screen (quantity in boxes / strips / tablets) on top of `POST /batches`
+- `payments.reference` (required for bKash / Nagad / card) and split payment
+- `php artisan pos:demo [--fresh]` to reset the demo stock safely
 
 Still to do in Phase 2:
-- Admin screens for generics and drug classes (assign drug class so level 3 works)
-- Receive stock / add batch screen (today only `POST /batches`)
 - Batches, stock levels and expiry pages using real data; expiry alerts 7/30/60/90 days
-- `payments.reference` (transaction ID) required for bKash / Nagad / card; split payment
 - Customers on a sale; doctors list
 - Controlled drug register captured at sale time (patient, doctor, prescription)
 - Sales list, invoice view/reprint, sales returns (stock goes back to the same batch)
@@ -172,7 +173,6 @@ Still to do in Phase 2:
 - Master catalogue import command `medicine:import {csv}`
 - Measure search speed with 50,000 seeded medicines (target < 300 ms); switch to MySQL
   FULLTEXT if slower
-- `php artisan pos:demo --fresh` style command to reset demo stock
 
 **Phase 3 — Purchasing & finance**
 Purchase orders, goods received (creates batches), supplier returns, expenses,

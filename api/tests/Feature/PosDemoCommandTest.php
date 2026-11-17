@@ -10,7 +10,6 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\SaleService;
 use App\Services\StockService;
-use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;

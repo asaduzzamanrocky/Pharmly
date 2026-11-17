@@ -47,7 +47,7 @@ class StockService
      * Pick batches for $qty units, earliest expiry first. Expired and empty
      * batches are skipped. Must be called inside a transaction (rows are locked).
      *
-     * @return array<int,array{batch:Batch,qty:int}>  empty if stock is not enough
+     * @return array<int,array{batch:Batch,qty:int}> empty if stock is not enough
      */
     public function allocateFefo(int $medicineId, int $qty): array
     {

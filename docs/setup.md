@@ -49,6 +49,33 @@ database already exists, run `php artisan migrate` and then
 similar products), `reset` (only expired stock), `napa` (sell by tablet / strip / box),
 `moxacil` (prescription).
 
+### Resetting the demo stock
+
+```powershell
+cd C:\Users\Rocky\Desktop\PMS\api
+php artisan pos:demo           # create the demo medicines and stock if missing
+php artisan pos:demo --fresh   # first delete demo sales, stock movements and batches, then re-seed
+```
+
+`--fresh` only removes rows it can prove are demo data (the medicines and batch numbers listed
+in `database/seeders/PosDemoSeeder.php`). Your own medicines and batches, and real batches
+received on a demo medicine, are left alone. If a sale mixes demo and real stock the command
+stops without deleting anything. It refuses to run when `APP_ENV=production`.
+
+### Checks before you commit
+
+```powershell
+cd C:\Users\Rocky\Desktop\PMS\api
+php artisan test
+vendor\bin\pint --test        # drop --test to fix style problems automatically
+
+cd ..\admin
+npm run build
+```
+
+Receiving stock from the screen: Inventory -> Receive Stock. Search the medicine, enter the batch
+number, expiry date, purchase price (per tablet) and the quantity in boxes, strips or tablets.
+
 `api/.env` must contain (these are the defaults in `.env.example`):
 
 ```dotenv
