@@ -22,7 +22,7 @@ Launch market: **Bangladesh** (BDT, Bangla + English, local payments and courier
 Worldwide version later — keep payments, couriers and tax behind interfaces.
 
 Goal: lowest running cost. The current development environment is a Windows PC
-using Laragon. Production should remain deployable to one small VPS.
+using XAMPP (C:\xampp). Production should remain deployable to one small VPS.
 
 ---
 
@@ -36,7 +36,7 @@ using Laragon. Production should remain deployable to one small VPS.
 | Online store | **WordPress + WooCommerce + Elementor** | Lives in `/storefront` (theme/child-theme + custom plugin). Products and stock come from the Laravel API — Laravel is the master. |
 | AI agents | **Claude API** (tool use) | Agent code lives in Laravel (`app/Agents`). Model name in `.env`, never hard-coded. |
 | Messaging | WhatsApp Cloud API, Facebook Messenger | For the customer chat agent |
-| Local development | **Laragon on Windows** | PHP 8.3, MySQL 8, Redis, Apache virtual hosts |
+| Local development | **XAMPP on Windows** (C:\xampp) | PHP 8.3+, MySQL/MariaDB, Apache virtual hosts; Redis optional locally (use database/file drivers if absent) |
 | Optional deployment | Docker Compose | nginx, php-fpm, mysql, redis, wordpress, next |
 
 Do not add new frameworks, databases or paid services without asking.
@@ -51,7 +51,7 @@ Do not add new frameworks, databases or paid services without asking.
 /storefront     WordPress child theme + plugin "pharmaflow-sync"
 /docker         optional Docker Compose and nginx deployment configuration
 /docs           setup.md, decisions.md, api.md (keep updated)
-AGENTS.md
+AGENTS.md       project rules (CLAUDE.md imports this file)
 ```
 
 ---
@@ -60,9 +60,14 @@ AGENTS.md
 
 - `branches` (start with one)
 - `users`, `roles`, `permissions` — roles: Admin, Manager, Pharmacist, Cashier, Delivery
-- `medicines` — name, generic_name, brand_id, category_id, dosage_form, strength,
-  unit_id, barcode, `requires_prescription` (bool), `is_controlled` (bool),
-  mrp, selling_price, tax_rate, reorder_level, is_online (show in store)
+- `medicines` — name (brand name), generic_id, brand_id, category_id, dosage_form,
+  strength, manufacturer, dgda_reg_no, unit_id, barcode, `requires_prescription` (bool),
+  `is_controlled` (bool), mrp, selling_price, tax_rate, reorder_level,
+  is_online (show in store), image, `units_per_strip`, `strips_per_box`
+  (both default 1). **mrp and selling_price are per smallest unit** (one tablet,
+  capsule, bottle).
+- `generics` — name, drug_class_id (e.g. Paracetamol)
+- `drug_classes` — therapeutic class (e.g. Analgesic / Antipyretic)
 - `brands`, `categories`, `units`, `suppliers`
 - `batches` — medicine_id, batch_no, mfg_date, expiry_date, purchase_price,
   qty_received, qty_available, branch_id
@@ -73,7 +78,19 @@ AGENTS.md
 - `customers`, `customer_groups`
 - `prescriptions` — customer_id, image_path, doctor_name, issued_date, status
   (pending / verified / rejected), verified_by (pharmacist user_id)
-- `sales`, `sale_items` (link to batch), `payments`, `returns`
+- `sales` — invoice_no, user_id, customer_id (later), subtotal, tax_total, discount,
+  total, amount_paid, change_given, status
+- `sale_items` — one row **per batch used**, grouped by `line_no`; sale_unit
+  (unit / strip / box), unit_size, base_qty (smallest units), unit_price (per
+  smallest unit), tax_amount, line_total
+- `payments` — sale_id, method (cash / card / bkash / nagad), amount, reference
+  (transaction ID for bKash / Nagad / card). Several rows per sale = split payment.
+- `returns`, `return_items`
+- `controlled_drug_register` — append-only (never edited or deleted): sold_at,
+  medicine_id, batch_id, base_qty, patient name + phone, doctor name + reg. no,
+  prescription_id, sale_id, pharmacist_id
+- `doctors` — name, registration_no, phone, speciality
+- `customer_dues` / due payments — credit sales (baki khata) and part payments
 - `orders` (online), `order_items`, `deliveries`
 - `expenses`, `cash_registers`
 - `agent_tasks` — agent name, input, proposed action, status
@@ -81,24 +98,86 @@ AGENTS.md
 - `audit_logs`
 
 Sell from the batch with the **earliest expiry first (FEFO)**. Never sell an expired batch.
+`expiry_date` is the last valid day: sellable through that day, never after.
+
+### Selling units: tablet, strip, box
+- Stock (`batches.qty_available`), `stock_movements` and `sale_items.base_qty` are always
+  in the **smallest unit**. Selling 1 strip of 10 removes 10 from stock.
+- The POS offers Tablet/Unit, Strip and Box depending on `units_per_strip` and
+  `strips_per_box`. Strip price = unit price × units_per_strip; box price = unit
+  price × units_per_strip × strips_per_box.
+- One cart line may draw from several batches (FEFO); each batch gets its own
+  `sale_items` row with the same `line_no`.
+- Show stock in a friendly way, e.g. "5 boxes · 54 strips · 540 tablets".
+- Later (only if the owner asks): per-pack price overrides and per-pack barcodes.
+
+### Master catalogue vs stock
+- `medicines` is the **master catalogue of ALL medicines** available in Bangladesh
+  (tens of thousands), whether the shop stocks them or not.
+- Stock comes **only** from `batches` (qty_available > 0 and not expired).
+  "In stock" is always calculated, never a manual flag.
+- Import the master list with an artisan command `medicine:import {csv}`.
+  Column mapping is configurable; the data source is chosen by the owner
+  (check its licence first — never scrape sites without permission).
+
+### POS search and alternatives
+- One search endpoint matching brand name, generic name, partial text, typos and
+  barcode (MySQL FULLTEXT first; add a search engine only if it is too slow).
+- Results: in-stock items first, with quantity, batch, expiry and price.
+- If the searched medicine has **no stock**, return in-stock alternatives in levels:
+  1. **Same generic + same strength + same dosage form** (other brands) — main substitutes.
+  2. **Same generic, different strength or form** — flagged with a warning.
+  3. **Same drug class** — information only, clearly marked.
+- Only in-stock, non-expired batches count as alternatives.
+- The pharmacist always chooses. Prescription-only and controlled items are never
+  substituted automatically.
+- Target: search over 50,000 medicines responds in under 300 ms (test with seeded data).
+
+### Online store visibility
+- Only medicines with `is_online = true` and stock > 0 are sold online.
+- Out-of-stock product pages show **level-1 alternatives only**; for prescription
+  items show "pharmacist will confirm".
 
 ---
 
 ## 5. Build phases — finish and test each before the next
 
 **Phase 1 — Foundation**
-Windows/Laragon setup, Laravel API with auth and roles, medicines/brands/categories/units/
+Windows/XAMPP setup, Laravel API with auth and roles, medicines/brands/categories/units/
 suppliers CRUD, connect PharmaLy login + medicines pages to the API.
 
 Docker is an optional deployment path, not required for local development.
 
 **Phase 2 — Inventory & POS**
-Batches, stock movements, FEFO, expiry alerts (7/30/60/90 days), POS with
-barcode search, receipts, cash register, sales returns.
+
+Done:
+- Generics and drug classes (tables; generic auto-linked from `generic_name`)
+- Batches, stock movements, FEFO across batches, expired stock never sold
+- Selling units: tablet / strip / box
+- POS search (brand, generic, strength, barcode, typo-tolerant) with stock and prices
+- Similar products (alternatives) levels 1–3
+- Sale saved in one transaction; cash / card / bKash / Nagad; receipt print
+- Pharmacist confirmation for prescription and controlled items
+
+Still to do in Phase 2:
+- Admin screens for generics and drug classes (assign drug class so level 3 works)
+- Receive stock / add batch screen (today only `POST /batches`)
+- Batches, stock levels and expiry pages using real data; expiry alerts 7/30/60/90 days
+- `payments.reference` (transaction ID) required for bKash / Nagad / card; split payment
+- Customers on a sale; doctors list
+- Controlled drug register captured at sale time (patient, doctor, prescription)
+- Sales list, invoice view/reprint, sales returns (stock goes back to the same batch)
+- Cash register: open / close shift, totals by payment method
+- VAT and shop BIN on receipt; 58 mm / 80 mm thermal layout; Bangla/English receipt
+- Master catalogue import command `medicine:import {csv}`
+- Measure search speed with 50,000 seeded medicines (target < 300 ms); switch to MySQL
+  FULLTEXT if slower
+- `php artisan pos:demo --fresh` style command to reset demo stock
 
 **Phase 3 — Purchasing & finance**
-Purchase orders, goods received, supplier returns, expenses, reports
-(sales, purchase, stock value, expiry, profit & loss).
+Purchase orders, goods received (creates batches), supplier returns, expenses,
+customer dues (baki khata), reports (sales, purchase, stock value, expiry,
+profit & loss, VAT), controlled-drug register report (PDF / Excel for DGDA).
 
 **Phase 4 — Online store**
 `pharmaflow-sync` plugin: pull products/prices/stock from the API into
@@ -108,10 +187,13 @@ stay "on hold" until a pharmacist verifies the prescription in admin.
 Payments: bKash, Nagad, SSLCommerz, cash on delivery.
 Couriers: Pathao, Steadfast, RedX (behind a `CourierProvider` interface).
 
-**Phase 5 — AI agents** (see section 6)
+**Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
 **Phase 6 — Hardening**
 Backups, rate limits, monitoring, multi-branch, Bangla translations.
+Offline billing — **to decide**: (A) run the system on a PC inside the shop (works on
+the local network without internet) or (B) browser offline mode with sync (risk of
+stock conflicts between devices).
 
 ---
 
@@ -149,9 +231,12 @@ Agent rules:
 - All dates stored UTC; display in Asia/Dhaka.
 - Validate every request; use Laravel policies for permissions.
 - Secrets only in `.env`; commit `.env.example`, never `.env`.
-- Use `docs/setup.md` for the supported Windows/Laragon development workflow.
+- Use `docs/setup.md` for the supported Windows/XAMPP development workflow.
 - Treat `/docker` as optional; do not require Docker or a Linux server for local work.
 - Keep `/docs/decisions.md` updated with any design choice you make.
+- **Everything is in git**: `api/`, `admin/` and `docs/`. Commit after each finished task.
+- Update the Phase checklist in section 5 when a task is done.
+- Don't remove template features from admin pages without listing them in your summary.
 - Ask before: deleting data, changing the stack, adding a paid service,
   or anything touching real payments.
 

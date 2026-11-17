@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
@@ -9,16 +10,18 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
+    use ListsResources;
+
     public function __construct()
     {
         $this->middleware('auth:sanctum');
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Category::class);
 
-        return response()->json(Category::with('parent')->latest()->paginate(25));
+        return $this->listResponse(Category::with('parent'), $request, ['name']);
     }
 
     public function store(Request $request): JsonResponse

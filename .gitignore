@@ -8,6 +8,8 @@
 **/vendor/
 **/node_modules/
 **/.next/
+**/tsconfig.tsbuildinfo
+**/next-env.d.ts
 
 # Laravel runtime data and caches
 **/storage/logs/*.log
@@ -25,3 +27,11 @@
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# WordPress (storefront) — keep only our theme/plugin code
+/storefront/wp/
+/storefront/uploads/
+
+# Editor / Claude local settings
+.vscode/
+.claude/settings.local.json

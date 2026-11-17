@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use Illuminate\Http\JsonResponse;
@@ -9,16 +10,18 @@ use Illuminate\Http\Request;
 
 class BrandController extends Controller
 {
+    use ListsResources;
+
     public function __construct()
     {
         $this->middleware('auth:sanctum');
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Brand::class);
 
-        return response()->json(Brand::query()->latest()->paginate(25));
+        return $this->listResponse(Brand::query(), $request, ['name', 'country_of_origin']);
     }
 
     public function store(Request $request): JsonResponse

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use Illuminate\Http\JsonResponse;
@@ -9,16 +10,18 @@ use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
+    use ListsResources;
+
     public function __construct()
     {
         $this->middleware('auth:sanctum');
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Supplier::class);
 
-        return response()->json(Supplier::query()->latest()->paginate(25));
+        return $this->listResponse(Supplier::query(), $request, ['name', 'contact_person', 'phone', 'email']);
     }
 
     public function store(Request $request): JsonResponse

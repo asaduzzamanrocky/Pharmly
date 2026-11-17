@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\MedicineController;
+use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -20,4 +22,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('units', UnitController::class);
     Route::apiResource('suppliers', SupplierController::class);
     Route::apiResource('medicines', MedicineController::class);
+    Route::post('batches', [BatchController::class, 'store']);
+
+    Route::get('pos/search', [PosController::class, 'search']);
+    Route::get('pos/medicines/{medicine}/alternatives', [PosController::class, 'alternatives']);
+    Route::post('pos/sales', [PosController::class, 'store']);
 });

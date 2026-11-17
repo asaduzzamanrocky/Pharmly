@@ -12,6 +12,7 @@ class Medicine extends Model
     protected $fillable = [
         'name',
         'generic_name',
+        'generic_id',
         'brand_id',
         'category_id',
         'dosage_form',
@@ -26,6 +27,8 @@ class Medicine extends Model
         'reorder_level',
         'is_online',
         'is_active',
+        'units_per_strip',
+        'strips_per_box',
     ];
 
     protected $casts = [
@@ -37,6 +40,8 @@ class Medicine extends Model
         'reorder_level' => 'integer',
         'is_online' => 'boolean',
         'is_active' => 'boolean',
+        'units_per_strip' => 'integer',
+        'strips_per_box' => 'integer',
     ];
 
     public function brand()
@@ -52,5 +57,38 @@ class Medicine extends Model
     public function unit()
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function generic()
+    {
+        return $this->belongsTo(Generic::class);
+    }
+
+    public function batches()
+    {
+        return $this->hasMany(Batch::class);
+    }
+
+    /**
+     * Ways this medicine can be sold at the POS, as unit key => number of smallest
+     * units. "unit" (one tablet / capsule / bottle) is always available; "strip" and
+     * "box" only when the pack sizes say they differ from a single unit.
+     *
+     * @return array<string,int>
+     */
+    public function saleUnitSizes(): array
+    {
+        $strip = max(1, (int) $this->units_per_strip);
+        $box = $strip * max(1, (int) $this->strips_per_box);
+
+        $sizes = ['unit' => 1];
+        if ($strip > 1) {
+            $sizes['strip'] = $strip;
+        }
+        if ($box > 1 && $box !== $strip) {
+            $sizes['box'] = $box;
+        }
+
+        return $sizes;
     }
 }

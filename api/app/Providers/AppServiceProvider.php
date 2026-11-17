@@ -2,15 +2,19 @@
 
 namespace App\Providers;
 
+use App\Models\Batch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Medicine;
+use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
+use App\Policies\BatchPolicy;
 use App\Policies\BrandPolicy;
 use App\Policies\CategoryPolicy;
 use App\Policies\MedicinePolicy;
+use App\Policies\SalePolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\UnitPolicy;
 use App\Policies\UserPolicy;
@@ -32,9 +36,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Batch::class, BatchPolicy::class);
         Gate::policy(Brand::class, BrandPolicy::class);
         Gate::policy(Category::class, CategoryPolicy::class);
         Gate::policy(Medicine::class, MedicinePolicy::class);
+        Gate::policy(Sale::class, SalePolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(User::class, UserPolicy::class);

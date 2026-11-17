@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -79,7 +80,8 @@ class AuthApiTest extends TestCase
             'Origin' => $origin,
             'Referer' => $referer,
         ])->get('/sanctum/csrf-cookie')
-            ->assertNoContent();
+            ->assertNoContent()
+            ->assertStatus(204);
 
         $this->withHeaders([
             'Origin' => $origin,
@@ -88,6 +90,7 @@ class AuthApiTest extends TestCase
             'email' => 'spa-flow@example.com',
             'password' => 'password123',
         ])->assertOk()
+            ->assertStatus(200)
             ->assertJsonPath('user.email', 'spa-flow@example.com')
             ->assertJsonMissingPath('token');
 
@@ -102,8 +105,18 @@ class AuthApiTest extends TestCase
             'Origin' => $origin,
             'Referer' => $referer,
         ])->postJson('/api/auth/logout')
-            ->assertOk();
+            ->assertOk()
+            ->assertStatus(200);
 
         $this->assertGuest('web');
+
+        Auth::forgetGuards();
+
+        $this->withHeaders([
+            'Origin' => $origin,
+            'Referer' => $referer,
+        ])->getJson('/api/user')
+            ->assertUnauthorized()
+            ->assertStatus(401);
     }
 }
