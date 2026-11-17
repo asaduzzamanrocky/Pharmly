@@ -61,4 +61,49 @@ class AuthApiTest extends TestCase
             ->assertJsonMissingPath('token')
             ->assertCookie(config('session.cookie'));
     }
+
+    public function test_spa_login_profile_and_logout_flow(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+
+        User::factory()->create([
+            'name' => 'SPA Admin',
+            'email' => 'spa-flow@example.com',
+            'password' => Hash::make('password123'),
+        ])->assignRole('Admin');
+
+        $origin = 'http://localhost:3000';
+        $referer = 'http://localhost:3000/login';
+
+        $this->withHeaders([
+            'Origin' => $origin,
+            'Referer' => $referer,
+        ])->get('/sanctum/csrf-cookie')
+            ->assertNoContent();
+
+        $this->withHeaders([
+            'Origin' => $origin,
+            'Referer' => $referer,
+        ])->postJson('/api/auth/login', [
+            'email' => 'spa-flow@example.com',
+            'password' => 'password123',
+        ])->assertOk()
+            ->assertJsonPath('user.email', 'spa-flow@example.com')
+            ->assertJsonMissingPath('token');
+
+        $this->withHeaders([
+            'Origin' => $origin,
+            'Referer' => $referer,
+        ])->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('email', 'spa-flow@example.com');
+
+        $this->withHeaders([
+            'Origin' => $origin,
+            'Referer' => $referer,
+        ])->postJson('/api/auth/logout')
+            ->assertOk();
+
+        $this->assertGuest('web');
+    }
 }
