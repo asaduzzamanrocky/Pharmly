@@ -8,7 +8,7 @@ Local development runs on Windows with **XAMPP** (`C:\xampp`). Docker and
 | Laravel API | `php artisan serve` | http://127.0.0.1:8000 |
 | Admin (PharmaLy, Next.js) | `npm run dev` | http://localhost:3000 |
 | MySQL / MariaDB | XAMPP Control Panel | 127.0.0.1:3306 |
-| WordPress store (Phase 4) | XAMPP Apache | http://pms-store.test |
+| Online store (Phase 4, Next.js) | `npm run dev` in `/storefront` | http://localhost:3001 |
 
 You only open **http://localhost:3000** in the browser. The admin forwards
 `/api/*` and `/sanctum/*` to the API (see `admin/next.config.ts`), so the

@@ -33,11 +33,11 @@ using XAMPP (C:\xampp). Production should remain deployable to one small VPS.
 | Backend API | **Laravel 12 (PHP 8.3)** | REST API, Sanctum auth, queues, scheduler |
 | Database | **MySQL 8** | Redis for cache + queues |
 | Admin UI | **PharmaLy Next.js template** (Envato) | Lives in `/admin`. Replace its mock data with API calls. Keep its design. |
-| Online store | **WordPress + WooCommerce + Elementor** | Lives in `/storefront` (theme/child-theme + custom plugin). Products and stock come from the Laravel API — Laravel is the master. |
+| Online store | **Next.js storefront** (App Router, TypeScript, Tailwind; same versions as `/admin`) | Lives in `/storefront`. Reads products, stock and orders only through the Laravel `/api/store/*` API — Laravel is the master. Shares no code with `/admin`. |
 | AI agents | **Claude API** (tool use) | Agent code lives in Laravel (`app/Agents`). Model name in `.env`, never hard-coded. |
 | Messaging | WhatsApp Cloud API, Facebook Messenger | For the customer chat agent |
 | Local development | **XAMPP on Windows** (C:\xampp) | PHP 8.3+, MySQL/MariaDB, Apache virtual hosts; Redis optional locally (use database/file drivers if absent) |
-| Optional deployment | Docker Compose | nginx, php-fpm, mysql, redis, wordpress, next |
+| Optional deployment | Docker Compose | nginx, php-fpm, mysql, redis, next (admin + storefront) |
 
 Do not add new frameworks, databases or paid services without asking.
 
@@ -48,7 +48,7 @@ Do not add new frameworks, databases or paid services without asking.
 ```
 /api            Laravel backend (the only thing that writes to the main DB)
 /admin          Next.js admin (PharmaLy template)
-/storefront     WordPress child theme + plugin "pharmaflow-sync"
+/storefront     Next.js online store (customers' app, talks to /api/store/*)
 /docker         optional Docker Compose and nginx deployment configuration
 /docs           setup.md, decisions.md, api.md (keep updated)
 AGENTS.md       project rules (CLAUDE.md imports this file)
@@ -189,12 +189,20 @@ customer dues (baki khata), reports (sales, purchase, stock value, expiry,
 profit & loss, VAT), controlled-drug register report (PDF / Excel for DGDA).
 
 **Phase 4 — Online store**
-`pharmaflow-sync` plugin: pull products/prices/stock from the API into
-WooCommerce (webhooks + 15-min fallback sync), push orders back to the API.
-Prescription upload at checkout for `requires_prescription` items; such orders
-stay "on hold" until a pharmacist verifies the prescription in admin.
-Payments: bKash, Nagad, SSLCommerz, cash on delivery.
-Couriers: Pathao, Steadfast, RedX (behind a `CourierProvider` interface).
+Store API in Laravel (`/api/store/*`): public catalogue endpoints plus customer endpoints
+behind Sanctum login on a separate `customers` guard (customers never get admin access).
+Customer account: phone + password (OTP later through `MessageProvider`, fake driver by
+default), profile, addresses, order history. Checkout creates the order; prescriptions are
+uploaded to private storage. Online order statuses: pending → on hold (needs prescription) →
+confirmed → packed → shipped → delivered / cancelled. Confirming reserves and picks stock by
+FEFO; prescription orders stay on hold until a pharmacist verifies them in admin.
+Storefront app in `/storefront` (Next.js, mobile-first, English / Bangla, prices in ৳, SEO).
+Payments behind `PaymentProvider`: cash on delivery (working); bKash, Nagad, SSLCommerz in
+sandbox only. Couriers behind `CourierProvider`: Pathao, Steadfast, RedX in sandbox only,
+`manual` driver by default; tracking number and status stored on the delivery.
+Compliance: controlled medicines are never sold online; Rx online sales stay behind the
+setting `online_rx_enabled` (default off) until the owner confirms DGDA rules; the pharmacy
+licence number (from settings) is shown in every page footer.
 
 **Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
@@ -257,4 +265,4 @@ Agent rules:
   rules — check current requirements before enabling online orders for them.
 - Controlled medicines: in-store only unless the owner confirms otherwise.
 - Keep prescription images private (not in public storage), access logged.
-- Show the pharmacy's licence number on the storefront.
+- Show the pharmacy's licence number in every storefront page footer.

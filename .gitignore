@@ -28,10 +28,6 @@
 .DS_Store
 Thumbs.db
 
-# WordPress (storefront) — keep only our theme/plugin code
-/storefront/wp/
-/storefront/uploads/
-
 # Scratch copies made by Claude sessions
 /Claude outputs/
 

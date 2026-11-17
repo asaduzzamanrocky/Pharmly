@@ -72,24 +72,6 @@ services:
     networks:
       - pharmaflow
 
-  wordpress:
-    image: wordpress:php8.3-apache
-    container_name: pharmaflow_wordpress
-    ports:
-      - "${WORDPRESS_PORT:-8081}:80"
-    environment:
-      WORDPRESS_DB_HOST: mysql:3306
-      WORDPRESS_DB_NAME: wordpress
-      WORDPRESS_DB_USER: pharmaflow
-      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-secret}
-    volumes:
-      - wordpress_data:/var/www/html
-    depends_on:
-      mysql:
-        condition: service_healthy
-    networks:
-      - pharmaflow
-
   admin:
     image: node:22-alpine
     container_name: pharmaflow_admin
@@ -109,7 +91,6 @@ volumes:
   api_storage:
   mysql_data:
   redis_data:
-  wordpress_data:
   admin_node_modules:
 
 networks:
