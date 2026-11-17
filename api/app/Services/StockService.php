@@ -118,7 +118,7 @@ class StockService
     }
 
     /** Take $qty out of a batch for a sale. */
-    public function issueForSale(Batch $batch, int $qty, Model $sale, ?User $user): void
+    public function issueForSale(Batch $batch, int $qty, Model $sale, ?User $user, string $reason = 'POS sale'): void
     {
         $batch->decrement('qty_available', $qty);
 
@@ -128,7 +128,7 @@ class StockService
             'type' => StockMovement::SALE,
             'quantity' => -$qty,
             'user_id' => $user?->id,
-            'reason' => 'POS sale',
+            'reason' => $reason,
             'reference_type' => $sale->getMorphClass(),
             'reference_id' => $sale->getKey(),
         ]);

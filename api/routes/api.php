@@ -12,18 +12,21 @@ use App\Http\Controllers\Api\DrugClassController;
 use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\MedicineController;
+use App\Http\Controllers\Api\OnlineOrderController;
 use App\Http\Controllers\Api\PosController;
+use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\UnitController;
+use App\Http\Controllers\Store;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -62,4 +65,56 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('sales/{sale}', [SaleController::class, 'show']);
     Route::post('sales/{sale}/returns', [SaleReturnController::class, 'store']);
     Route::get('sale-returns', [SaleReturnController::class, 'index']);
+
+    Route::get('online-orders/summary', [OnlineOrderController::class, 'summary']);
+    Route::get('online-orders', [OnlineOrderController::class, 'index']);
+    Route::get('online-orders/{order}', [OnlineOrderController::class, 'show']);
+    Route::post('online-orders/{order}/confirm', [OnlineOrderController::class, 'confirm']);
+    Route::post('online-orders/{order}/pack', [OnlineOrderController::class, 'pack']);
+    Route::post('online-orders/{order}/ship', [OnlineOrderController::class, 'ship']);
+    Route::post('online-orders/{order}/deliver', [OnlineOrderController::class, 'deliver']);
+    Route::post('online-orders/{order}/cancel', [OnlineOrderController::class, 'cancel']);
+
+    Route::get('prescriptions', [PrescriptionController::class, 'index']);
+    Route::get('prescriptions/{prescription}', [PrescriptionController::class, 'show']);
+    Route::get('prescriptions/{prescription}/file', [PrescriptionController::class, 'file']);
+    Route::post('prescriptions/{prescription}/verify', [PrescriptionController::class, 'verify']);
+    Route::post('prescriptions/{prescription}/reject', [PrescriptionController::class, 'reject']);
+});
+
+/*
+| Online store API. Public catalogue; customer endpoints need a customer login (separate guard).
+*/
+Route::prefix('store')->group(function () {
+    Route::get('settings', [Store\CatalogueController::class, 'settings']);
+    Route::get('home', [Store\CatalogueController::class, 'home']);
+    Route::get('categories', [Store\CatalogueController::class, 'categories']);
+    Route::get('products', [Store\CatalogueController::class, 'index']);
+    Route::get('products/{id}', [Store\CatalogueController::class, 'show'])->whereNumber('id');
+
+    Route::post('auth/register', [Store\AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('auth/login', [Store\AuthController::class, 'login'])->middleware('throttle:10,1');
+
+    // The gateway sends the customer's browser here; the payment is re-checked with the gateway itself.
+    Route::match(['get', 'post'], 'payments/{provider}/callback', Store\PaymentCallbackController::class)
+        ->name('store.payments.callback');
+
+    Route::middleware(['auth:customer', 'actor:customer'])->group(function () {
+        Route::post('auth/logout', [Store\AuthController::class, 'logout']);
+        Route::get('me', [Store\AuthController::class, 'me']);
+        Route::put('me', [Store\AuthController::class, 'update']);
+
+        Route::get('addresses', [Store\AddressController::class, 'index']);
+        Route::post('addresses', [Store\AddressController::class, 'store']);
+        Route::put('addresses/{id}', [Store\AddressController::class, 'update']);
+        Route::delete('addresses/{id}', [Store\AddressController::class, 'destroy']);
+
+        Route::post('checkout/quote', [Store\OrderController::class, 'quote']);
+        Route::get('orders', [Store\OrderController::class, 'index']);
+        Route::post('orders', [Store\OrderController::class, 'store']);
+        Route::get('orders/{orderNo}', [Store\OrderController::class, 'show']);
+        Route::post('orders/{orderNo}/pay', [Store\OrderController::class, 'pay']);
+        Route::post('orders/{orderNo}/cancel', [Store\OrderController::class, 'cancel']);
+        Route::post('orders/{orderNo}/prescriptions', [Store\OrderController::class, 'uploadPrescription']);
+    });
 });

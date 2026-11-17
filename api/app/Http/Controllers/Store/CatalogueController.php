@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers\Store;
+
+use App\Http\Controllers\Controller;
+use App\Services\BusinessSettings;
+use App\Services\Payments\PaymentManager;
+use App\Services\Store\StoreCatalogue;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** Public catalogue: only online, non-controlled medicines that are in stock. */
+class CatalogueController extends Controller
+{
+    public function __construct(private StoreCatalogue $catalogue) {}
+
+    /** GET /api/store/settings - shop details for headers / footers and checkout. */
+    public function settings(BusinessSettings $settings, PaymentManager $payments): JsonResponse
+    {
+        $s = $settings->all();
+
+        return response()->json([
+            'shop_name' => $s['shop_name'],
+            'shop_address' => $s['shop_address'],
+            'shop_phone' => $s['shop_phone'],
+            'licence_no' => $s['licence_no'],
+            'delivery_fee' => $s['delivery_fee'],
+            'online_rx_enabled' => $s['online_rx_enabled'] === '1',
+            'payment_methods' => $payments->keys(),
+        ]);
+    }
+
+    /** GET /api/store/home - featured products and categories. */
+    public function home(): JsonResponse
+    {
+        return response()->json([
+            'featured' => $this->catalogue->featured(8),
+            'categories' => $this->catalogue->categories(),
+        ]);
+    }
+
+    public function categories(): JsonResponse
+    {
+        return response()->json($this->catalogue->categories());
+    }
+
+    /** GET /api/store/products?search=&category_id=&rx=only|none&page= */
+    public function index(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer'],
+            'rx' => ['nullable', 'in:only,none'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+        ]);
+
+        return response()->json($this->catalogue->paginate($data, (int) ($data['per_page'] ?? 12)));
+    }
+
+    /** GET /api/store/products/{id} - out-of-stock products come with level-1 alternatives. */
+    public function show(int $id): JsonResponse
+    {
+        $medicine = $this->catalogue->find($id);
+        abort_unless($medicine, 404, 'Product not found.');
+
+        return response()->json($this->catalogue->present($medicine, detail: true));
+    }
+}

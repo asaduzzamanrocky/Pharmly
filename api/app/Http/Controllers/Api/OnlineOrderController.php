@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Services\Couriers\CourierManager;
+use App\Services\Store\OrderPresenter;
+use App\Services\Store\OrderService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** Staff side of online orders: list, view, and move an order along its statuses. */
+class OnlineOrderController extends Controller
+{
+    public function __construct(private OrderService $orders)
+    {
+        $this->middleware('auth:sanctum');
+    }
+
+    /** GET /api/online-orders?status=&search=&page= */
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Order::class);
+
+        $data = $request->validate([
+            'status' => ['nullable', 'in:pending,on_hold,confirmed,packed,shipped,delivered,cancelled'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = Order::query()->with('customer:id,name,phone')->withCount('items')
+            ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s));
+
+        if ($search = trim($data['search'] ?? '')) {
+            $like = '%'.str_replace(['%', '_', '\\'], '', $search).'%';
+            $phone = '%'.str_replace(['%', '_', '\\'], '', Customer::phoneSearchTerm($search)).'%';
+            $query->where(fn (Builder $q) => $q->where('order_no', 'like', $like)
+                ->orWhereHas('customer', fn ($c) => $c->where('phone', 'like', $phone)->orWhere('name', 'like', $like)));
+        }
+
+        $page = $query->latest('id')->paginate((int) ($data['per_page'] ?? 15))->withQueryString();
+        $page->getCollection()->transform(fn (Order $o) => [
+            'id' => $o->id,
+            'order_no' => $o->order_no,
+            'status' => $o->status,
+            'placed_at' => $o->created_at->toIso8601String(),
+            'total' => $o->total,
+            'payment_method' => $o->payment_method,
+            'payment_status' => $o->payment_status,
+            'delivery_option' => $o->delivery_option,
+            'requires_prescription' => $o->requires_prescription,
+            'items_count' => $o->items_count,
+            'customer' => ['id' => $o->customer->id, 'name' => $o->customer->name, 'phone' => $o->customer->phone],
+        ]);
+
+        return response()->json($page);
+    }
+
+    /** GET /api/online-orders/summary - how many orders wait in each status. */
+    public function summary(): JsonResponse
+    {
+        $this->authorize('viewAny', Order::class);
+
+        $counts = Order::query()->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
+
+        return response()->json(collect(['pending', 'on_hold', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'])
+            ->mapWithKeys(fn ($s) => [$s => (int) ($counts[$s] ?? 0)]));
+    }
+
+    public function show(Order $order): JsonResponse
+    {
+        $this->authorize('view', $order);
+
+        return response()->json(OrderPresenter::toArray($order, staff: true));
+    }
+
+    public function confirm(Request $request, Order $order): JsonResponse
+    {
+        $this->authorize('manage', $order);
+
+        return $this->respond($this->orders->confirm($order, $request->user()));
+    }
+
+    public function pack(Order $order): JsonResponse
+    {
+        $this->authorize('manage', $order);
+
+        return $this->respond($this->orders->pack($order));
+    }
+
+    /** POST /api/online-orders/{order}/ship - courier: manual (default), steadfast, pathao, redx. */
+    public function ship(Request $request, Order $order, CourierManager $couriers): JsonResponse
+    {
+        $this->authorize('manage', $order);
+
+        $data = $request->validate([
+            'courier' => ['nullable', 'in:'.implode(',', $couriers->keys())],
+            'tracking_no' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        return $this->respond($this->orders->ship($order, $data['courier'] ?? null, $data['tracking_no'] ?? null));
+    }
+
+    /** POST /api/online-orders/{order}/deliver - the delivery person or the counter marks it delivered. */
+    public function deliver(Order $order): JsonResponse
+    {
+        $this->authorize('deliver', $order);
+
+        return $this->respond($this->orders->deliver($order));
+    }
+
+    public function cancel(Request $request, Order $order): JsonResponse
+    {
+        $this->authorize('manage', $order);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+
+        return $this->respond($this->orders->cancel($order, $data['reason'], $request->user()));
+    }
+
+    private function respond(Order $order): JsonResponse
+    {
+        return response()->json(OrderPresenter::toArray($order->fresh(), staff: true));
+    }
+}

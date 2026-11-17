@@ -85,6 +85,8 @@ class BusinessSettingsApiTest extends TestCase
             'licence_no' => '',
             'vat_rate' => '0.00',
             'receipt_footer' => 'Thank you for your purchase!',
+            'online_rx_enabled' => '0',
+            'delivery_fee' => '60.00',
         ]);
     }
 
@@ -116,6 +118,16 @@ class BusinessSettingsApiTest extends TestCase
     }
 
     // ---- validation ----
+
+    public function test_online_store_switches_are_saved(): void
+    {
+        $this->actingAsRole('Admin');
+
+        $this->putJson('/api/settings/business', $this->valid(['online_rx_enabled' => true, 'delivery_fee' => 80]))
+            ->assertOk()->assertJsonPath('online_rx_enabled', '1')->assertJsonPath('delivery_fee', '80.00');
+        $this->putJson('/api/settings/business', $this->valid(['online_rx_enabled' => false]))
+            ->assertOk()->assertJsonPath('online_rx_enabled', '0');
+    }
 
     public function test_settings_are_validated(): void
     {

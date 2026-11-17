@@ -19,6 +19,8 @@ class BusinessSettings
         'licence_no' => '',                  // DGDA drug licence number
         'vat_rate' => '0.00',                // standard VAT % (default for new medicines)
         'receipt_footer' => 'Thank you for your purchase!',
+        'online_rx_enabled' => '0',          // 1 = prescription medicines may be ordered online (DGDA rules confirmed)
+        'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders
     ];
 
     /** @return array<string,string> */

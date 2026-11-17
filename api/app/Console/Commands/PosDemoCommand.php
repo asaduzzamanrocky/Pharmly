@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Batch;
 use App\Models\ControlledDrugRegister;
+use App\Models\OrderItemAllocation;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
@@ -70,6 +71,13 @@ class PosDemoCommand extends Command
         // The controlled drug register is append-only; sales it refers to cannot be removed.
         if (ControlledDrugRegister::whereIn('sale_id', $saleIds)->orWhereIn('batch_id', $batchIds)->exists()) {
             $this->components->error('Stopped, nothing was deleted: the controlled drug register refers to demo sales or batches, and it can never be edited.');
+
+            return false;
+        }
+
+        // Online orders that took stock from a demo batch are customer data: never delete them.
+        if (OrderItemAllocation::whereIn('batch_id', $batchIds)->exists()) {
+            $this->components->error('Stopped, nothing was deleted: online orders took stock from demo batches. Cancel or finish them first, or keep the demo stock.');
 
             return false;
         }

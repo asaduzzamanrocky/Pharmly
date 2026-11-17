@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Batch;
+use App\Models\Customer;
 use App\Models\Medicine;
 use App\Models\Sale;
 use App\Models\StockMovement;
@@ -10,6 +11,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\SaleService;
 use App\Services\StockService;
+use App\Services\Store\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\OpensShifts;
@@ -163,6 +165,29 @@ class PosDemoCommandTest extends TestCase
         $this->assertSame(27, Batch::where('batch_no', 'REAL-1')->value('qty_available'));
         $this->assertSame(1, Sale::count());
         $this->assertDatabaseCount('sale_returns', 1);
+    }
+
+    public function test_fresh_refuses_when_an_online_order_took_stock_from_demo_batches(): void
+    {
+        $this->artisan('pos:demo')->assertSuccessful();
+        $batch = Batch::where('qty_available', '>', 20)->firstOrFail();
+        $batch->medicine->update(['is_online' => true, 'is_active' => true, 'requires_prescription' => false, 'is_controlled' => false]);
+
+        $customer = Customer::create(['name' => 'Online Buyer', 'phone' => '01712345678']);
+        $orders = app(OrderService::class);
+        $order = $orders->place($customer, [
+            'items' => [['medicine_id' => $batch->medicine_id, 'sale_unit' => 'unit', 'quantity' => 2]],
+            'delivery_option' => 'pickup', 'payment_method' => 'cod',
+        ]);
+        Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
+        $manager = User::factory()->create();
+        $orders->confirm($order, $manager);
+        $before = Batch::count();
+
+        $this->artisan('pos:demo', ['--fresh' => true])->assertFailed();
+
+        $this->assertSame($before, Batch::count());                  // nothing was deleted
+        $this->assertDatabaseCount('order_item_allocations', 1);
     }
 
     public function test_it_refuses_to_run_in_production(): void

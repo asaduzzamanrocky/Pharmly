@@ -1,0 +1,57 @@
+<?php
+
+/*
+| Online store: payment and courier drivers.
+|
+| Every gateway and courier driver talks to its SANDBOX only: the base URLs below are the
+| providers' test environments and there is no switch for live ones. Going live is a separate,
+| deliberate change (and needs the owner's approval, see docs/decisions.md).
+| Drivers stay "not configured" until the keys are put in .env.
+*/
+return [
+    'payments' => [
+        'sslcommerz' => [
+            'base_url' => 'https://sandbox.sslcommerz.com',
+            'store_id' => env('SSLCOMMERZ_STORE_ID'),
+            'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+        ],
+        'bkash' => [
+            'base_url' => 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
+            'app_key' => env('BKASH_APP_KEY'),
+            'app_secret' => env('BKASH_APP_SECRET'),
+            'username' => env('BKASH_USERNAME'),
+            'password' => env('BKASH_PASSWORD'),
+        ],
+        'nagad' => [
+            'base_url' => 'https://sandbox-ssl.mynagad.com/api/dfs',
+            'merchant_id' => env('NAGAD_MERCHANT_ID'),
+            'merchant_number' => env('NAGAD_MERCHANT_NUMBER'),
+            'public_key' => env('NAGAD_PUBLIC_KEY'),     // Nagad's public key (PEM body)
+            'private_key' => env('NAGAD_PRIVATE_KEY'),   // the merchant's private key (PEM body)
+        ],
+    ],
+
+    'couriers' => [
+        'default' => env('STORE_COURIER', 'manual'),
+        'steadfast' => [
+            'base_url' => 'https://portal.packzy.com/api/v1',
+            'api_key' => env('STEADFAST_API_KEY'),
+            'secret_key' => env('STEADFAST_SECRET_KEY'),
+        ],
+        'pathao' => [
+            'base_url' => 'https://courier-api-sandbox.pathao.com',
+            'client_id' => env('PATHAO_CLIENT_ID'),
+            'client_secret' => env('PATHAO_CLIENT_SECRET'),
+            'username' => env('PATHAO_USERNAME'),
+            'password' => env('PATHAO_PASSWORD'),
+            'store_id' => env('PATHAO_STORE_ID'),
+        ],
+        'redx' => [
+            'base_url' => 'https://sandbox.redx.com.bd/v1.0.0-beta',
+            'access_token' => env('REDX_ACCESS_TOKEN'),
+        ],
+    ],
+
+    // Where customers land after paying (the storefront).
+    'storefront_url' => env('STOREFRONT_URL', 'http://localhost:3001'),
+];
