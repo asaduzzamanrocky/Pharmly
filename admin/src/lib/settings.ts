@@ -1,0 +1,46 @@
+// The shop's own details (name, address, BIN, VAT rate...). They mirror /api/settings/business.
+
+import { api } from "@/lib/api";
+
+export interface BusinessSettings {
+  shop_name: string;
+  shop_address: string;
+  shop_phone: string;
+  /** NBR Business Identification Number. */
+  bin: string;
+  /** DGDA drug licence number. */
+  licence_no: string;
+  /** Standard VAT %, the default for new medicines. */
+  vat_rate: string;
+  receipt_footer: string;
+}
+
+let cached: Promise<BusinessSettings> | null = null;
+
+/** Read once, then reuse: every receipt needs these and they rarely change. */
+export function getBusinessSettings(force = false): Promise<BusinessSettings> {
+  if (!cached || force) {
+    cached = api.get<BusinessSettings>("/api/settings/business").catch((e) => {
+      cached = null;
+      throw e;
+    });
+  }
+  return cached;
+}
+
+export async function saveBusinessSettings(values: BusinessSettings): Promise<BusinessSettings> {
+  const saved = await api.put<BusinessSettings>("/api/settings/business", values);
+  cached = Promise.resolve(saved);
+  return saved;
+}
+
+/** Shown if the settings cannot be loaded, so a receipt can still be printed. */
+export const FALLBACK_SETTINGS: BusinessSettings = {
+  shop_name: "PharmaFlow Pharmacy",
+  shop_address: "",
+  shop_phone: "",
+  bin: "",
+  licence_no: "",
+  vat_rate: "0.00",
+  receipt_footer: "Thank you for your purchase!",
+};

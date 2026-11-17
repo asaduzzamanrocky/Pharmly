@@ -17,6 +17,7 @@ class SaleItem extends Model
         'unit_price',
         'tax_amount',
         'line_total',
+        'tax_rate',
         'returned_qty',
     ];
 
@@ -27,6 +28,7 @@ class SaleItem extends Model
         'unit_price' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'line_total' => 'decimal:2',
+        'tax_rate' => 'decimal:2',
         'returned_qty' => 'integer',
     ];
 

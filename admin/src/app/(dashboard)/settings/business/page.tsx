@@ -1,87 +1,170 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Eye, Loader2, Save } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Save } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/data-table-parts";
+import ReceiptOptionsControl, { useReceiptOptions } from "@/components/pos/ReceiptOptions";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { buildReceiptHtml, type ReceiptSale } from "@/lib/receipt";
+import { FALLBACK_SETTINGS, getBusinessSettings, saveBusinessSettings, type BusinessSettings } from "@/lib/settings";
+import { describeError } from "@/lib/useResource";
+
+/** A made-up sale, only to show what a receipt will look like. */
+const SAMPLE_SALE: ReceiptSale = {
+  invoice_no: "INV-20261119-000123",
+  created_at: new Date().toISOString(),
+  subtotal: "145.00",
+  tax_total: "6.25",
+  discount: "5.00",
+  total: "146.25",
+  amount_paid: "200.00",
+  change_given: "53.75",
+  cashier: "Sample Cashier",
+  customer: { name: "Karim Uddin", phone: "01712345678" },
+  items: [
+    { line_no: 1, sale_unit: "strip", unit_size: 10, base_qty: 20, unit_price: "1.20", tax_amount: "0.00", tax_rate: "0.00", line_total: "24.00", medicine: { name: "Napa", strength: "500 mg" } },
+    { line_no: 2, sale_unit: "box", unit_size: 30, base_qty: 30, unit_price: "4.00", tax_amount: "6.00", tax_rate: "5.00", line_total: "120.00", medicine: { name: "Seclo", strength: "20 mg" } },
+    { line_no: 3, sale_unit: "unit", unit_size: 1, base_qty: 1, unit_price: "1.00", tax_amount: "0.25", tax_rate: "25.00", line_total: "1.00", medicine: { name: "Sample item" } },
+  ],
+  payments: [
+    { method: "bkash", amount: "100.00", reference: "TRX9A81K2" },
+    { method: "cash", amount: "46.25", reference: null },
+  ],
+};
 
 export default function BusinessSettingsPage() {
-  const [businessType, setBusinessType] = useState("retail");
-  const [operatingHours, setOperatingHours] = useState("08:00");
-  const [closingTime, setClosingTime] = useState("22:00");
-  const [weekendHours, setWeekendHours] = useState("09:00 - 20:00");
-  const [reorderLevel, setReorderLevel] = useState("10");
-  const [taxRate, setTaxRate] = useState("10");
-  const [discountLimit, setDiscountLimit] = useState("25");
-  const [receiptFooter, setReceiptFooter] = useState("Thank you for choosing PharmaLy Pharmacy. Your health is our priority!");
+  const { hasRole } = useAuth();
+  const canEdit = hasRole("Admin", "Manager");
+
+  const [form, setForm] = useState<BusinessSettings>(FALLBACK_SETTINGS);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [previewing, setPreviewing] = useState(false);
+  const [receiptOptions, setReceiptOptions] = useReceiptOptions();
+
+  useEffect(() => {
+    let current = true;
+    const t = setTimeout(async () => {
+      try {
+        const s = await getBusinessSettings(true);
+        if (current) setForm(s);
+      } catch (e) {
+        if (current) toast.error(describeError(e).message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }, 0);
+    return () => {
+      current = false;
+      clearTimeout(t);
+    };
+  }, []);
+
+  const set = <K extends keyof BusinessSettings>(key: K, value: string) => setForm((f) => ({ ...f, [key]: value }));
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setErrors({});
+    try {
+      setForm(await saveBusinessSettings(form));
+      toast.success("Business settings saved");
+    } catch (err) {
+      const { message, fields } = describeError(err);
+      setErrors(fields);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const previewHtml = useMemo(
+    () => (previewing ? buildReceiptHtml(SAMPLE_SALE, form, receiptOptions) : ""),
+    [previewing, form, receiptOptions],
+  );
+
+  if (loading) return <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+
+  const field = (key: keyof BusinessSettings, label: string, props: React.ComponentProps<typeof Input> = {}, hint?: string) => (
+    <div>
+      <Label htmlFor={key}>{label}</Label>
+      <Input id={key} value={form[key]} onChange={(e) => set(key, e.target.value)} disabled={!canEdit} {...props} />
+      {hint && <p className="text-[11px] text-muted-foreground mt-1">{hint}</p>}
+      <FieldError message={errors[key]} />
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
+    <form onSubmit={save} className="space-y-6 max-w-3xl">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Business Settings</h1>
-          <p className="text-muted-foreground mt-1">Configure your business operations and policies</p>
+          <p className="text-muted-foreground mt-1">Shop details printed on every receipt, and the standard VAT rate</p>
         </div>
-        <Button><Save className="h-4 w-4 mr-2" /> Save Changes</Button>
-      </div>
-
-      <div className="bg-card rounded-xl border border-border p-6 space-y-6">
-        <h2 className="font-semibold text-foreground text-lg">Business Type</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Business Type</label>
-            <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-              <option value="retail">Retail Pharmacy</option>
-              <option value="hospital">Hospital Pharmacy</option>
-              <option value="wholesale">Wholesale Pharmacy</option>
-              <option value="online">Online Pharmacy</option>
-            </select>
-          </div>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={() => setPreviewing(true)}>
+            <Eye className="h-4 w-4 mr-2" /> Preview receipt
+          </Button>
+          {canEdit && (
+            <Button type="submit" disabled={saving}>
+              {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+              Save Changes
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="bg-card rounded-xl border border-border p-6 space-y-6">
-        <h2 className="font-semibold text-foreground text-lg">Operating Hours</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Opening Time</label>
-            <input type="time" value={operatingHours} onChange={(e) => setOperatingHours(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Closing Time</label>
-            <input type="time" value={closingTime} onChange={(e) => setClosingTime(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Weekend Hours</label>
-            <input type="text" value={weekendHours} onChange={(e) => setWeekendHours(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
-        </div>
-      </div>
+      {!canEdit && <p className="text-sm text-muted-foreground rounded-lg bg-muted/40 p-3">Only an Admin or Manager can change these. You can still preview the receipt.</p>}
 
-      <div className="bg-card rounded-xl border border-border p-6 space-y-6">
-        <h2 className="font-semibold text-foreground text-lg">Policies &amp; Limits</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Default Reorder Level</label>
-            <input type="number" value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Default Tax Rate (%)</label>
-            <input type="number" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">Max Discount Allowed (%)</label>
-            <input type="number" value={discountLimit} onChange={(e) => setDiscountLimit(e.target.value)} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Shop</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">{field("shop_name", "Shop name", { required: true, maxLength: 120 })}</div>
+          <div className="sm:col-span-2">{field("shop_address", "Address", { maxLength: 255, placeholder: "e.g. 12 Mirpur Road, Dhaka 1216" })}</div>
+          {field("shop_phone", "Phone", { maxLength: 40, type: "tel" })}
+          {field("licence_no", "Drug licence number (DGDA)", { maxLength: 60 })}
         </div>
-      </div>
+      </section>
 
-      <div className="bg-card rounded-xl border border-border p-6 space-y-6">
-        <h2 className="font-semibold text-foreground text-lg">Receipt Settings</h2>
-        <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">Receipt Footer Message</label>
-          <textarea value={receiptFooter} onChange={(e) => setReceiptFooter(e.target.value)} rows={3} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all resize-none" />
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">VAT</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {field("bin", "BIN (Business Identification Number)", { maxLength: 20, placeholder: "000123456-0101" }, "Printed on every receipt.")}
+          {field("vat_rate", "Standard VAT rate (%)", { type: "number", step: "0.01", min: "0", max: "100", required: true }, "The default for a new medicine. Each medicine keeps its own rate, and a receipt shows the rate each item was sold at.")}
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Receipt</h2>
+        <div className="space-y-1">
+          {field("receipt_footer", "Footer message", { maxLength: 200 })}
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Paper width (58 / 80 mm) and language (English / Bangla) are chosen when you print, and remembered for this computer.
+        </p>
+      </section>
+
+      <Dialog open={previewing} onOpenChange={setPreviewing}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Receipt preview</DialogTitle>
+            <DialogDescription>A sample sale with your current (unsaved) details.</DialogDescription>
+          </DialogHeader>
+          <ReceiptOptionsControl options={receiptOptions} onChange={setReceiptOptions} />
+          <iframe
+            title="Receipt preview"
+            srcDoc={previewHtml}
+            sandbox=""
+            className="w-full h-[480px] rounded-lg border border-border bg-white"
+          />
+        </DialogContent>
+      </Dialog>
+    </form>
   );
 }

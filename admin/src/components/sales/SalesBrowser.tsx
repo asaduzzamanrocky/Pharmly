@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import ActionMenu from "@/components/ui/action-menu";
 import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
 import SaleDetailDialog from "@/components/sales/SaleDetailDialog";
+import { useReceiptOptions } from "@/components/pos/ReceiptOptions";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { METHOD_LABEL } from "@/lib/pos";
@@ -31,10 +32,11 @@ export default function SalesBrowser({ variant }: { variant: "sales" | "invoices
   const list = usePaginated<SaleRow>("/api/sales", 10, { from, to, status });
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [view, setView] = useState<{ id: number; returning: boolean } | null>(null);
+  const [receiptOptions] = useReceiptOptions();
 
   const reprint = async (row: SaleRow) => {
     try {
-      printReceipt(await api.get<SaleDetail>(`/api/sales/${row.id}`));
+      await printReceipt(await api.get<SaleDetail>(`/api/sales/${row.id}`), receiptOptions);
     } catch (e) {
       toast.error(describeError(e).message);
     }

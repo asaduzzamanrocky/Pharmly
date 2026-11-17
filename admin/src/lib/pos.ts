@@ -63,8 +63,9 @@ export interface SaleItemRow {
   base_qty: number;
   unit_price: string;
   tax_amount: string;
+  tax_rate: string;
   line_total: string;
-  medicine: { name: string };
+  medicine: { name: string; strength?: string };
 }
 
 export interface SaleResponse {
@@ -79,6 +80,7 @@ export interface SaleResponse {
   created_at: string;
   items: SaleItemRow[];
   customer: Customer | null;
+  user?: { id: number; name: string } | null;
   payments: { method: PaymentMethod; amount: string; reference: string | null }[];
 }
 

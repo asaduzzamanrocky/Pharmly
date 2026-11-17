@@ -478,3 +478,34 @@ Payment rows store that figure, so cash sales add up to the drawer.
 open shift, or, if they have none, the shift the sale was rung up in if it is still open. If
 neither is open a cash refund is refused (`422` on `shift`). Card, bKash and Nagad refunds do not
 need a shift.
+
+## Business settings and the receipt
+
+### `GET /settings/business`
+
+Admin, Manager, Pharmacist, Cashier (sellers read it to print receipts). Returns every key, with
+defaults when nothing is saved yet:
+
+| Key | Meaning |
+|---|---|
+| `shop_name` | printed at the top of the receipt (default `PharmaFlow Pharmacy`) |
+| `shop_address`, `shop_phone` | printed under the name |
+| `bin` | NBR Business Identification Number, printed on every receipt |
+| `licence_no` | DGDA drug licence number |
+| `vat_rate` | standard VAT %, the default tax rate for a new medicine (default `0.00`) |
+| `receipt_footer` | last line of the receipt |
+
+### `PUT /settings/business`
+
+Admin or Manager. Validated: `shop_name` required (max 120), `vat_rate` 0 to 100, `bin` digits and a
+dash only (for example `000123456-0101`, 8 to 20 characters) or empty, text limits on the rest.
+Only these keys are saved; anything else in the request is ignored.
+
+### What a receipt prints
+
+The admin builds the receipt from `GET /sales/{id}` (or the `POST /pos/sales` response) and the
+settings above: shop name, address, phone, BIN and licence; invoice number, date and time
+(Asia/Dhaka), cashier and customer; each item with quantity, unit price and the **VAT rate it was
+sold at** (`sale_items.tax_rate`, stored at sale time, so a reprint is unchanged if the medicine's
+rate changes later); subtotal without VAT, VAT per rate, discount, total; each payment with its
+reference, and cash tendered and change. 58 mm or 80 mm layout; English or Bangla labels.

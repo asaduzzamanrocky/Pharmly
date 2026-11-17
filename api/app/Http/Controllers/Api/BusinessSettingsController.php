@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use App\Services\BusinessSettings;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class BusinessSettingsController extends Controller
+{
+    public function __construct(private BusinessSettings $settings)
+    {
+        $this->middleware('auth:sanctum');
+    }
+
+    /** GET /api/settings/business - everyone who sells reads this to print receipts. */
+    public function show(): JsonResponse
+    {
+        $this->authorize('view', Setting::class);
+
+        return response()->json($this->settings->all());
+    }
+
+    /** PUT /api/settings/business - Admin and Manager. */
+    public function update(Request $request): JsonResponse
+    {
+        $this->authorize('update', Setting::class);
+
+        $data = $request->validate([
+            'shop_name' => ['required', 'string', 'max:120'],
+            'shop_address' => ['nullable', 'string', 'max:255'],
+            'shop_phone' => ['nullable', 'string', 'max:40'],
+            // NBR Business Identification Number, e.g. 000123456-0101: digits and a dash.
+            'bin' => ['nullable', 'string', 'max:20', 'regex:/^[0-9][0-9\-]{7,19}$/'],
+            'licence_no' => ['nullable', 'string', 'max:60'],
+            'vat_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'receipt_footer' => ['nullable', 'string', 'max:200'],
+        ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
+
+        $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');
+
+        return response()->json($this->settings->update($data));
+    }
+}

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { METHOD_LABEL, packOptions, type SaleUnitKey } from "@/lib/pos";
+import ReceiptOptionsControl, { useReceiptOptions } from "@/components/pos/ReceiptOptions";
 import { printReceipt } from "@/lib/receipt";
 import { SALE_STATUS, unitText, type SaleDetail, type SaleLine } from "@/lib/sales";
 import { breakdown, medicineLabel } from "@/lib/stock";
@@ -35,6 +36,7 @@ export default function SaleDetailDialog({
   const canReturn = hasRole("Admin", "Manager");
 
   const [sale, setSale] = useState<SaleDetail | null>(null);
+  const [receiptOptions, setReceiptOptions] = useReceiptOptions();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -283,7 +285,8 @@ export default function SaleDetailDialog({
                 </>
               ) : (
                 <>
-                  <Button variant="outline" onClick={() => printReceipt(sale)}>
+                  <ReceiptOptionsControl options={receiptOptions} onChange={setReceiptOptions} />
+                  <Button variant="outline" onClick={() => printReceipt(sale, receiptOptions)}>
                     <Printer className="h-4 w-4 mr-2" /> Print receipt
                   </Button>
                   {canReturn && returnable && (

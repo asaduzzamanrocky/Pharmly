@@ -1,0 +1,190 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\Medicine;
+use App\Models\Setting;
+use App\Models\Unit;
+use App\Models\User;
+use App\Services\StockService;
+use Database\Seeders\PosDemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\Concerns\OpensShifts;
+use Tests\TestCase;
+
+class BusinessSettingsApiTest extends TestCase
+{
+    use OpensShifts;
+    use RefreshDatabase;
+
+    private function actingAsRole(string $role): User
+    {
+        Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        $user = User::factory()->create(['name' => $role.' User']);
+        $user->assignRole($role);
+        if ($role !== 'Delivery') {
+            $this->openShiftFor($user);
+        }
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    private function valid(array $override = []): array
+    {
+        return array_merge([
+            'shop_name' => 'Rahman Pharmacy',
+            'shop_address' => '12 Mirpur Road, Dhaka 1216',
+            'shop_phone' => '01711-000000',
+            'bin' => '000123456-0101',
+            'licence_no' => 'DGDA-2026-0042',
+            'vat_rate' => '5',
+            'receipt_footer' => 'Get well soon!',
+        ], $override);
+    }
+
+    // ---- access ----
+
+    public function test_settings_need_login_and_a_selling_role(): void
+    {
+        $this->getJson('/api/settings/business')->assertUnauthorized();
+        $this->putJson('/api/settings/business', $this->valid())->assertUnauthorized();
+
+        $this->actingAsRole('Delivery');
+        $this->getJson('/api/settings/business')->assertForbidden();
+    }
+
+    public function test_everyone_who_sells_can_read_but_only_admin_and_manager_can_change(): void
+    {
+        foreach (['Cashier', 'Pharmacist'] as $role) {
+            $this->actingAsRole($role);
+            $this->getJson('/api/settings/business')->assertOk();
+            $this->putJson('/api/settings/business', $this->valid())->assertForbidden();
+        }
+        $this->assertSame(0, Setting::count());
+
+        foreach (['Manager', 'Admin'] as $role) {
+            $this->actingAsRole($role);
+            $this->putJson('/api/settings/business', $this->valid())->assertOk();
+        }
+    }
+
+    // ---- values ----
+
+    public function test_defaults_are_returned_before_anything_is_saved(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $this->getJson('/api/settings/business')->assertOk()->assertExactJson([
+            'shop_name' => 'PharmaFlow Pharmacy',
+            'shop_address' => '',
+            'shop_phone' => '',
+            'bin' => '',
+            'licence_no' => '',
+            'vat_rate' => '0.00',
+            'receipt_footer' => 'Thank you for your purchase!',
+        ]);
+    }
+
+    public function test_saved_settings_are_returned_and_can_be_changed_again(): void
+    {
+        $this->actingAsRole('Manager');
+
+        $this->putJson('/api/settings/business', $this->valid())->assertOk()
+            ->assertJsonPath('shop_name', 'Rahman Pharmacy')
+            ->assertJsonPath('bin', '000123456-0101')
+            ->assertJsonPath('vat_rate', '5.00');
+
+        $this->actingAsRole('Cashier');
+        $this->getJson('/api/settings/business')->assertJsonPath('shop_address', '12 Mirpur Road, Dhaka 1216')->assertJsonPath('vat_rate', '5.00');
+
+        $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid(['shop_name' => 'New Name', 'bin' => '', 'vat_rate' => 15]))->assertOk()
+            ->assertJsonPath('shop_name', 'New Name')->assertJsonPath('bin', '')->assertJsonPath('vat_rate', '15.00');
+        $this->assertSame(1, Setting::where('key', 'shop_name')->count());     // updated in place, not duplicated
+    }
+
+    public function test_unknown_keys_are_not_saved(): void
+    {
+        $this->actingAsRole('Admin');
+
+        $this->putJson('/api/settings/business', $this->valid(['app_secret' => 'x', 'password' => 'y']))->assertOk()->assertJsonMissingPath('app_secret');
+
+        $this->assertSame(0, Setting::whereIn('key', ['app_secret', 'password'])->count());
+    }
+
+    // ---- validation ----
+
+    public function test_settings_are_validated(): void
+    {
+        $this->actingAsRole('Admin');
+
+        $this->putJson('/api/settings/business', $this->valid(['shop_name' => '']))->assertUnprocessable()->assertJsonValidationErrors('shop_name');
+        $this->putJson('/api/settings/business', $this->valid(['shop_name' => str_repeat('a', 121)]))->assertUnprocessable()->assertJsonValidationErrors('shop_name');
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => -1]))->assertUnprocessable()->assertJsonValidationErrors('vat_rate');
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => 101]))->assertUnprocessable()->assertJsonValidationErrors('vat_rate');
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => 'abc']))->assertUnprocessable()->assertJsonValidationErrors('vat_rate');
+        $this->putJson('/api/settings/business', $this->valid(['bin' => 'ABC-123']))->assertUnprocessable()->assertJsonValidationErrors('bin');
+        $this->putJson('/api/settings/business', $this->valid(['bin' => '123']))->assertUnprocessable()->assertJsonValidationErrors('bin');
+        $this->putJson('/api/settings/business', $this->valid(['receipt_footer' => str_repeat('x', 201)]))->assertUnprocessable()->assertJsonValidationErrors('receipt_footer');
+
+        $this->assertSame(0, Setting::count());     // a refused save writes nothing
+    }
+
+    // ---- what a receipt needs from a sale ----
+
+    private function taxedMedicine(string $rate): Medicine
+    {
+        $m = Medicine::create([
+            'name' => 'Taxed '.$rate, 'dosage_form' => 'Syrup', 'strength' => '100 ml',
+            'unit_id' => Unit::firstOrCreate(['name' => 'Bottle'], ['abbreviation' => 'btl'])->id,
+            'selling_price' => '10.00', 'mrp' => '12.00', 'tax_rate' => $rate, 'is_active' => true,
+        ]);
+        app(StockService::class)->receive($m, ['batch_no' => 'T-'.$rate, 'expiry_date' => now()->addYear()->toDateString(), 'qty' => 50]);
+
+        return $m;
+    }
+
+    public function test_each_sold_item_keeps_the_vat_rate_it_was_sold_at(): void
+    {
+        $five = $this->taxedMedicine('5.00');
+        $none = $this->taxedMedicine('0.00');
+        $this->actingAsRole('Cashier');
+
+        $sale = $this->postJson('/api/pos/sales', [
+            'items' => [
+                ['medicine_id' => $five->id, 'sale_unit' => 'unit', 'quantity' => 2],
+                ['medicine_id' => $none->id, 'sale_unit' => 'unit', 'quantity' => 1],
+            ],
+            'payments' => [['method' => 'cash', 'amount' => 100]],
+        ])->assertCreated()->json();
+
+        $this->assertSame(['5.00', '0.00'], array_column($sale['items'], 'tax_rate'));
+        $this->assertSame('1.00', $sale['items'][0]['tax_amount']);
+
+        // The medicine's rate changes later: the old sale still shows what applied then.
+        $five->update(['tax_rate' => '15.00']);
+        $detail = $this->getJson("/api/sales/{$sale['id']}")->assertOk()->json();
+        $this->assertSame(['5.00', '0.00'], array_column($detail['items'], 'tax_rate'));
+    }
+
+    public function test_the_sale_includes_the_cashier_and_customer_for_the_receipt(): void
+    {
+        $this->seed(PosDemoSeeder::class);
+        $this->actingAsRole('Cashier');
+        $customer = Customer::create(['name' => 'Karim Uddin', 'phone' => '01712345678']);
+        $napa = Medicine::where('name', 'Napa')->firstOrFail();
+
+        $sale = $this->postJson('/api/pos/sales', [
+            'items' => [['medicine_id' => $napa->id, 'sale_unit' => 'strip', 'quantity' => 1]],
+            'payments' => [['method' => 'cash', 'amount' => 20]],
+            'customer_id' => $customer->id,
+        ])->assertCreated()->json();
+
+        $this->assertSame('Cashier User', $sale['user']['name']);
+        $this->assertSame('01712345678', $sale['customer']['phone']);
+        $this->assertSame('Cashier User', $this->getJson("/api/sales/{$sale['id']}")->json('cashier'));
+    }
+}

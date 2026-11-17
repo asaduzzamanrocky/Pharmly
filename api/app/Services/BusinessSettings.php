@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Setting;
+
+/**
+ * The shop's details printed on receipts and used as defaults: name, address, BIN,
+ * standard VAT rate... Stored in the `settings` table as key / value rows.
+ */
+class BusinessSettings
+{
+    /** key => default. These are the only keys the API reads or writes. */
+    public const DEFAULTS = [
+        'shop_name' => 'PharmaFlow Pharmacy',
+        'shop_address' => '',
+        'shop_phone' => '',
+        'bin' => '',                         // Business Identification Number (NBR)
+        'licence_no' => '',                  // DGDA drug licence number
+        'vat_rate' => '0.00',                // standard VAT % (default for new medicines)
+        'receipt_footer' => 'Thank you for your purchase!',
+    ];
+
+    /** @return array<string,string> */
+    public function all(): array
+    {
+        $stored = Setting::whereIn('key', array_keys(self::DEFAULTS))->pluck('value', 'key')->all();
+
+        $out = [];
+        foreach (self::DEFAULTS as $key => $default) {
+            $out[$key] = (string) ($stored[$key] ?? $default);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string,mixed>  $values  only known keys are saved
+     * @return array<string,string>
+     */
+    public function update(array $values): array
+    {
+        foreach (array_intersect_key($values, self::DEFAULTS) as $key => $value) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $value === null ? '' : (string) $value]);
+        }
+
+        return $this->all();
+    }
+}

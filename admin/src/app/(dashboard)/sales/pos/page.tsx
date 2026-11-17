@@ -17,6 +17,7 @@ import { currentShift, openShift, type Shift } from "@/lib/shifts";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerPicker from "@/components/pos/CustomerPicker";
 import DoctorPicker from "@/components/pos/DoctorPicker";
+import ReceiptOptionsControl, { useReceiptOptions } from "@/components/pos/ReceiptOptions";
 
 // ---------- money (whole paisa, never floats) ----------
 
@@ -195,6 +196,7 @@ export default function POSPage() {
   const [payments, setPayments] = useState<PayRow[]>(() => [newPayRow()]);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<SaleResponse | null>(null);
+  const [receiptOptions, setReceiptOptions] = useReceiptOptions();
 
   const [similarFor, setSimilarFor] = useState<PosMedicine | null>(null);
   const [similar, setSimilar] = useState<Alternatives | null>(null);
@@ -818,8 +820,9 @@ export default function POSPage() {
               <div className="flex justify-between"><span className="text-muted-foreground">Change</span><span>{formatCurrency(done.change_given)}</span></div>
             </div>
           )}
+          <ReceiptOptionsControl options={receiptOptions} onChange={setReceiptOptions} />
           <div className="flex gap-2 pt-2">
-            <button onClick={() => done && printReceipt(done)} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border text-sm font-semibold hover:bg-muted">
+            <button onClick={() => done && printReceipt(done, receiptOptions)} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border text-sm font-semibold hover:bg-muted">
               <Printer className="h-4 w-4" /> Print receipt
             </button>
             <button onClick={newSale} className="flex-1 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90">

@@ -87,6 +87,7 @@ class SaleService
                         'base_qty' => $allocation['qty'],
                         'unit_price' => Money::fromPaisa($unitPrice),
                         'tax_amount' => Money::fromPaisa($tax),
+                        'tax_rate' => $medicine->tax_rate,
                         'line_total' => Money::fromPaisa($lineTotal),
                     ]);
 
@@ -150,7 +151,7 @@ class SaleService
                 }
             }
 
-            return $sale->load(['items.medicine', 'items.batch', 'payments', 'customer']);
+            return $sale->load(['items.medicine', 'items.batch', 'payments', 'customer', 'user:id,name']);
         });
     }
 

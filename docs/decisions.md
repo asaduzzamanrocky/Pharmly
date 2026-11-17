@@ -216,3 +216,21 @@ that is not being counted. Non-cash refunds need no shift.
 export. There is no cash in/out feature behind them yet; add it with expenses (Phase 3).
 **`pos:demo --fresh`** now also removes the returns of demo sales and write-offs of demo batches;
 it still stops if a sale or return that is not demo data refers to demo stock.
+
+### 2026-11-19 - Settings table, BIN and VAT on the receipt
+**Decision**: Shop details live in a key / value `settings` table, read by every seller and changed
+by Admin / Manager (Settings > Business). `sale_items` now stores the `tax_rate` in force at
+the time of sale; the receipt shows VAT per line and a VAT total per rate, plus the BIN, so the
+fields an NBR tax invoice needs are all present: seller name, address and BIN, invoice number,
+date and time, item, quantity, unit price, VAT and total. The title reads "TAX INVOICE".
+**`vat_rate` setting** = the standard rate, used as the default for new medicines. Each medicine
+keeps its own `tax_rate`.
+**Receipt**: printed from the browser as HTML. 58 mm or 80 mm (`@page` size and fonts) and English or
+Bangla labels are chosen at print time and remembered per browser. Numerals stay 0-9. The print window is
+opened inside the click, then filled, so pop-up blockers allow it.
+**Open questions for the owner / accountant**: (1) In Bangladesh a medicine's MRP normally already
+includes VAT. PharmaFlow currently ADDS the medicine's `tax_rate` on top of `selling_price`. If prices
+are VAT-inclusive the calculation (and the receipt's "excl. VAT" subtotal) must change. (2) Confirm the
+exact layout NBR requires (Mushak-6.3) before relying on the receipt as a tax invoice.
+**Template features dropped** from the Business Settings page: Business Type, Operating Hours,
+Default Reorder Level and Max Discount Allowed. None is used anywhere yet.

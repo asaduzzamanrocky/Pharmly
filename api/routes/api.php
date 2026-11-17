@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BrandController;
+use App\Http\Controllers\Api\BusinessSettingsController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ControlledRegisterController;
 use App\Http\Controllers\Api\CustomerController;
@@ -47,6 +48,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('pos/search', [PosController::class, 'search']);
     Route::get('pos/medicines/{medicine}/alternatives', [PosController::class, 'alternatives']);
     Route::post('pos/sales', [PosController::class, 'store']);
+
+    Route::get('settings/business', [BusinessSettingsController::class, 'show']);
+    Route::put('settings/business', [BusinessSettingsController::class, 'update']);
 
     Route::get('shifts/current', [ShiftController::class, 'current']);
     Route::post('shifts/open', [ShiftController::class, 'open']);

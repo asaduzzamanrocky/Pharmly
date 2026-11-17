@@ -1,8 +1,26 @@
-// Receipt printing (80 mm thermal style), used by the POS and by the sales pages for reprints.
+// Receipt printing for the POS and for reprints from the sales pages.
+// 58 mm or 80 mm thermal layout, English or Bangla labels, shop details and BIN from the
+// business settings, and VAT shown per line and per rate (the fields an NBR tax invoice needs:
+// seller name, address and BIN, invoice number, date and time, item, quantity, price, VAT, total).
 
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { METHOD_LABEL, type PaymentMethod, type SaleUnitKey } from "@/lib/pos";
+import { FALLBACK_SETTINGS, getBusinessSettings, type BusinessSettings } from "@/lib/settings";
+
+export interface ReceiptItem {
+  line_no: number;
+  sale_unit: SaleUnitKey;
+  unit_size: number;
+  base_qty: number;
+  /** Per smallest unit. */
+  unit_price: string;
+  tax_amount: string;
+  /** VAT % that applied when it was sold. */
+  tax_rate: string;
+  line_total: string;
+  medicine: { name: string; strength?: string };
+}
 
 /** What a receipt needs from a sale. The POS response and the sale detail both fit. */
 export interface ReceiptSale {
@@ -14,68 +32,203 @@ export interface ReceiptSale {
   total: string;
   amount_paid: string;
   change_given: string;
-  items: { line_no: number; sale_unit: SaleUnitKey; unit_size: number; base_qty: number; line_total: string; medicine: { name: string } }[];
+  items: ReceiptItem[];
   payments: { method: PaymentMethod; amount: string; reference: string | null }[];
+  customer?: { name: string; phone: string } | null;
+  /** Sale detail has `cashier`, the POS response has `user`. */
+  cashier?: string | null;
+  user?: { name: string } | null;
 }
+
+export type ReceiptWidth = "58" | "80";
+export type ReceiptLang = "en" | "bn";
+
+export interface ReceiptOptions {
+  width: ReceiptWidth;
+  lang: ReceiptLang;
+}
+
+export const DEFAULT_RECEIPT_OPTIONS: ReceiptOptions = { width: "80", lang: "en" };
+
+const LABELS = {
+  en: {
+    title: "TAX INVOICE",
+    bin: "BIN",
+    licence: "Drug licence",
+    phone: "Phone",
+    invoice: "Invoice",
+    date: "Date",
+    cashier: "Cashier",
+    customer: "Customer",
+    item: "Item",
+    total: "Total",
+    vat: "VAT",
+    subtotal: "Subtotal (excl. VAT)",
+    discount: "Discount",
+    grandTotal: "TOTAL",
+    paid: "Paid",
+    tendered: "Cash tendered",
+    change: "Change",
+    unit: { unit: "pc", strip: "strip", box: "box" } as Record<SaleUnitKey, string>,
+    method: METHOD_LABEL as Record<PaymentMethod, string>,
+    vatNote: "VAT amounts are included in the total above",
+  },
+  bn: {
+    title: "কর চালান",
+    bin: "বিআইএন",
+    licence: "ড্রাগ লাইসেন্স",
+    phone: "ফোন",
+    invoice: "চালান নং",
+    date: "তারিখ",
+    cashier: "বিক্রেতা",
+    customer: "ক্রেতা",
+    item: "পণ্য",
+    total: "মোট",
+    vat: "ভ্যাট",
+    subtotal: "সাবটোটাল (ভ্যাট ছাড়া)",
+    discount: "ছাড়",
+    grandTotal: "সর্বমোট",
+    paid: "পরিশোধ",
+    tendered: "নগদ প্রদান",
+    change: "ফেরত",
+    unit: { unit: "পিস", strip: "স্ট্রিপ", box: "বক্স" } as Record<SaleUnitKey, string>,
+    method: { cash: "ক্যাশ", card: "কার্ড", bkash: "bKash", nagad: "Nagad" } as Record<PaymentMethod, string>,
+    vatNote: "ভ্যাট উপরের মোটের অন্তর্ভুক্ত",
+  },
+} as const;
 
 const toPaisa = (v: string | number) => Math.round(Number(v) * 100);
 const fromPaisa = (p: number) => p / 100;
-
-
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const rateText = (rate: string) => `${Number(rate)}%`;
 
-export function printReceipt(sale: ReceiptSale) {
-  const lines = new Map<number, { name: string; unit: string; qty: number; total: number }>();
+/** The receipt as a complete HTML document. Pure: the same sale always gives the same page. */
+export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, options: ReceiptOptions): string {
+  const t = LABELS[options.lang];
+  const narrow = options.width === "58";
+  const when = new Date(sale.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
+  const cashier = sale.cashier ?? sale.user?.name ?? "";
+
+  // One printed line per cart line: a line taken from two batches is still one line.
+  const lines = new Map<number, { name: string; qty: number; unit: SaleUnitKey; unitPrice: number; total: number; vat: number; rate: string }>();
   for (const it of sale.items) {
-    const row = lines.get(it.line_no) ?? { name: it.medicine.name, unit: it.sale_unit, qty: 0, total: 0 };
+    const row = lines.get(it.line_no) ?? {
+      name: it.medicine.strength ? `${it.medicine.name} ${it.medicine.strength}` : it.medicine.name,
+      qty: 0,
+      unit: it.sale_unit,
+      unitPrice: toPaisa(it.unit_price) * it.unit_size,
+      total: 0,
+      vat: 0,
+      rate: it.tax_rate,
+    };
     row.qty += it.base_qty / it.unit_size;
     row.total += toPaisa(it.line_total);
+    row.vat += toPaisa(it.tax_amount);
     lines.set(it.line_no, row);
   }
-  const rows = [...lines.values()]
+
+  const itemRows = [...lines.values()]
     .map(
-      (r) =>
-        `<tr><td>${esc(r.name)}</td><td class="r">${r.qty} ${r.unit === "unit" ? "pc" : r.unit}</td><td class="r">${formatCurrency(fromPaisa(r.total))}</td></tr>`,
+      (r) => `<div class="item">
+        <div class="name">${esc(r.name)}</div>
+        <div class="row"><span>${r.qty} ${t.unit[r.unit]} &times; ${formatCurrency(fromPaisa(r.unitPrice))}${Number(r.rate) > 0 ? ` &middot; ${t.vat} ${rateText(r.rate)}` : ""}</span><span>${formatCurrency(fromPaisa(r.total))}</span></div>
+      </div>`,
     )
     .join("");
-  const when = new Date(sale.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
-  const payLines = sale.payments
+
+  // VAT per rate. Only rates that were actually charged.
+  const byRate = new Map<string, { base: number; vat: number }>();
+  for (const it of sale.items) {
+    if (toPaisa(it.tax_amount) === 0 && Number(it.tax_rate) === 0) continue;
+    const key = String(Number(it.tax_rate));
+    const row = byRate.get(key) ?? { base: 0, vat: 0 };
+    row.base += toPaisa(it.line_total);
+    row.vat += toPaisa(it.tax_amount);
+    byRate.set(key, row);
+  }
+  const vatRows = [...byRate.entries()]
+    .sort((a, b) => Number(a[0]) - Number(b[0]))
+    .map(([rate, v]) => `<div class="row"><span>${t.vat} ${rate}%</span><span>${formatCurrency(fromPaisa(v.vat))}</span></div>`)
+    .join("");
+
+  const payRows = sale.payments
     .map(
       (p) =>
-        `<tr><td>${esc(METHOD_LABEL[p.method])}${p.reference ? ` (${esc(p.reference)})` : ""}</td><td class="r">${formatCurrency(p.amount)}</td></tr>`,
+        `<div class="row"><span>${esc(t.method[p.method])}${p.reference ? ` (${esc(p.reference)})` : ""}</span><span>${formatCurrency(p.amount)}</span></div>`,
     )
     .join("");
+  const changeRows =
+    toPaisa(sale.change_given) > 0
+      ? `<div class="row"><span>${t.tendered}</span><span>${formatCurrency(sale.amount_paid)}</span></div>
+         <div class="row"><span>${t.change}</span><span>${formatCurrency(sale.change_given)}</span></div>`
+      : "";
 
-  const html = `<!DOCTYPE html><html><head><title>${esc(sale.invoice_no)}</title><style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{width:80mm;font-family:'Courier New',monospace;font-size:11px;padding:2mm;color:#111}
-    .c{text-align:center}.r{text-align:right}.b{font-weight:700}
-    hr{border:0;border-top:1px dashed #999;margin:4px 0}
-    table{width:100%;border-collapse:collapse}td{padding:1px 0;vertical-align:top}
+  const header = [
+    settings.shop_address && `<div class="small">${esc(settings.shop_address)}</div>`,
+    settings.shop_phone && `<div class="small">${t.phone}: ${esc(settings.shop_phone)}</div>`,
+    settings.bin && `<div class="small bold">${t.bin}: ${esc(settings.bin)}</div>`,
+    settings.licence_no && `<div class="small">${t.licence}: ${esc(settings.licence_no)}</div>`,
+  ]
+    .filter(Boolean)
+    .join("");
+
+  return `<!DOCTYPE html><html lang="${options.lang}"><head><meta charset="utf-8"><title>${esc(sale.invoice_no)}</title><style>
+    @page { size: ${options.width}mm auto; margin: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: ${narrow ? 54 : 76}mm; margin: 0 auto; padding: 2mm 0; font-family: 'Nirmala UI', 'Noto Sans Bengali', 'Segoe UI', Arial, sans-serif;
+           font-size: ${narrow ? 10 : 11.5}px; line-height: 1.35; color: #111; }
+    .c { text-align: center; } .bold { font-weight: 700; } .small { font-size: ${narrow ? 9 : 10}px; }
+    .shop { font-size: ${narrow ? 14 : 17}px; font-weight: 800; }
+    .title { font-weight: 700; letter-spacing: 1px; margin: 3px 0; }
+    hr { border: 0; border-top: 1px dashed #777; margin: 4px 0; }
+    .row { display: flex; justify-content: space-between; gap: 6px; }
+    .row span:last-child { white-space: nowrap; }
+    .item { margin-bottom: 3px; } .item .name { font-weight: 600; }
+    .total { font-size: ${narrow ? 12 : 14}px; font-weight: 800; }
+    .foot { margin-top: 4px; }
   </style></head><body>
-    <div class="c b" style="font-size:15px">PHARMAFLOW</div>
-    <div class="c">SALES INVOICE</div><hr>
-    <div>Invoice: <span class="b">${esc(sale.invoice_no)}</span></div><div>${esc(when)}</div><hr>
-    <table><tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Total</td></tr>${rows}</table><hr>
-    <table>
-      <tr><td>Subtotal</td><td class="r">${formatCurrency(sale.subtotal)}</td></tr>
-      <tr><td>Tax</td><td class="r">${formatCurrency(sale.tax_total)}</td></tr>
-      ${toPaisa(sale.discount) > 0 ? `<tr><td>Discount</td><td class="r">-${formatCurrency(sale.discount)}</td></tr>` : ""}
-      <tr class="b"><td>TOTAL</td><td class="r">${formatCurrency(sale.total)}</td></tr>
-    </table><hr>
-    <table>
-      ${payLines}
-      ${toPaisa(sale.change_given) > 0 ? `<tr><td>Cash tendered</td><td class="r">${formatCurrency(sale.amount_paid)}</td></tr><tr><td>Change</td><td class="r">${formatCurrency(sale.change_given)}</td></tr>` : ""}
-    </table><hr>
-    <div class="c">Thank you!</div>
+    <div class="c shop">${esc(settings.shop_name)}</div>
+    <div class="c">${header}</div>
+    <div class="c title">${t.title}</div><hr>
+    <div class="row"><span>${t.invoice}</span><span class="bold">${esc(sale.invoice_no)}</span></div>
+    <div class="row"><span>${t.date}</span><span>${esc(when)}</span></div>
+    ${cashier ? `<div class="row"><span>${t.cashier}</span><span>${esc(cashier)}</span></div>` : ""}
+    ${sale.customer ? `<div class="row"><span>${t.customer}</span><span>${esc(sale.customer.name)}</span></div>` : ""}
+    <hr>
+    <div class="row bold"><span>${t.item}</span><span>${t.total}</span></div>
+    ${itemRows}<hr>
+    <div class="row"><span>${t.subtotal}</span><span>${formatCurrency(sale.subtotal)}</span></div>
+    ${vatRows}
+    ${toPaisa(sale.discount) > 0 ? `<div class="row"><span>${t.discount}</span><span>-${formatCurrency(sale.discount)}</span></div>` : ""}
+    <div class="row total"><span>${t.grandTotal}</span><span>${formatCurrency(sale.total)}</span></div>
+    <hr>
+    ${payRows}${changeRows}
+    <hr>
+    <div class="c foot">${esc(settings.receipt_footer)}</div>
   </body></html>`;
+}
 
-  const w = window.open("", "_blank", "width=320,height=600");
+/**
+ * Open the print window straight away (so the browser treats it as part of the click and does
+ * not block it), fill it once the shop settings are known, then print.
+ */
+export async function printReceipt(sale: ReceiptSale, options: ReceiptOptions = DEFAULT_RECEIPT_OPTIONS): Promise<void> {
+  const w = window.open("", "_blank", `width=${options.width === "58" ? 300 : 380},height=640`);
   if (!w) {
     toast.error("Pop-up blocked. Allow pop-ups to print receipts.");
     return;
   }
-  w.document.write(html);
+  w.document.write("<p style=\"font-family:sans-serif;padding:8px\">Preparing receipt...</p>");
+
+  let settings = FALLBACK_SETTINGS;
+  try {
+    settings = await getBusinessSettings();
+  } catch {
+    toast.warning("Could not load the shop details; printing with defaults.");
+  }
+
+  w.document.open();
+  w.document.write(buildReceiptHtml(sale, settings, options));
   w.document.close();
   w.focus();
   setTimeout(() => w.print(), 300);
