@@ -5,8 +5,9 @@
 ### 2026-11-17 — Admin UI: PharmaLy Next.js template
 **Decision**: Use the PharmaLy Next.js template in `/admin`, as defined in
 `AGENTS.md`.  
-**Status**: The template files have not been added yet. Login and catalog API
-integration will follow after the owner supplies those files.
+**Status (2026-11-18)**: Template added. Login, logout, route protection and the
+medicines, brands, categories, units and suppliers pages use the real API. One API
+client (`admin/src/lib/api.ts`), currency shown in BDT (৳).
 
 ### 2026-11-17 — Auth library: spatie/laravel-permission
 **Decision**: Use spatie/laravel-permission for roles and permissions.  
@@ -42,13 +43,12 @@ access logged.
 ### 2026-11-17 — API versioning
 **Decision**: All routes under /api/ prefix. No versioning in Phase 1.
 
-### 2026-11-17 — Local development: Windows and Laragon
-**Decision**: Develop and run the project on the Windows workstation using
-Laragon. Use PHP 8.3, MySQL 8, and Redis. The API is served as
-`http://pms-api.test`, WordPress as `http://pms-store.test`, and the Next.js
-admin development server at `http://localhost:3000`.  
-**Reason**: This is the owner's current development environment; Docker and a
-Linux server are not prerequisites.
+### 2026-11-18 — Local development: Windows and XAMPP (replaces Laragon)
+**Decision**: Develop on the owner's Windows PC with XAMPP (PHP 8.3+, MySQL/MariaDB).
+The API runs with `php artisan serve` on `http://127.0.0.1:8000`; the admin with
+`npm run dev` on `http://localhost:3000` and proxies `/api` and `/sanctum` to the API.
+No Redis locally: queue and cache use the database driver. See `docs/setup.md`.  
+**Reason**: The owner already uses XAMPP; no virtual hosts or Redis needed.
 
 ### 2026-11-17 — Optional Docker deployment
 **Decision**: Keep `/docker` as optional Compose/nginx configuration for a
@@ -69,3 +69,52 @@ application, but match the migration stubs shipped with the locked package
 versions. Sanctum 4.4.0 defines token names as text and indexes `expires_at`;
 Spatie Permission 6.25.0 uses configured table/column names and composite pivot
 keys.
+
+## Phase 2
+
+### 2026-11-18 - POS selling units: tablet, strip, box
+**Decision**: Stock (`batches.qty_available`), movements and `sale_items.base_qty` are all
+in the smallest unit (one tablet / capsule / bottle). Each medicine has `units_per_strip`
+and `strips_per_box` (default 1). `selling_price` and `mrp` are per smallest unit; a strip
+or box price is unit price x pack size. The POS offers Unit / Strip / Box depending on the
+pack sizes (strip needs `units_per_strip` > 1; box needs a box of more than one unit that
+differs from a strip).  
+**Reason**: One number per batch keeps FEFO and stock movements simple; selling a loose
+tablet and a full box then draw from the same stock. Per-pack price overrides can be added
+later if the owner needs prices that are not exactly proportional.  
+**Sales rows**: FEFO can take one cart line from several batches, so `sale_items` has one
+row per batch, grouped by `line_no`, with `sale_unit`, `unit_size` and `base_qty`.
+
+### 2026-11-18 - Alternatives (similar products)
+**Decision**: Alternatives are a separate, on-demand call (`/pos/medicines/{id}/alternatives`)
+so search stays fast. Levels follow AGENTS.md: 1 same generic + strength + form, 2 same
+generic with a different strength/form (warning), 3 same drug class (information only, no
+add button). Only unexpired in-stock products are listed. Controlled medicines are never
+suggested and have no alternatives; prescription items show a "pharmacist must confirm"
+note. Matching uses `generic_id`; saving a medicine with a `generic_name` links or creates
+the `generics` row automatically.  
+**Known gap**: new generics have no drug class until one is set, so level 3 only appears
+for generics that have a `drug_class_id` (demo data has some). There is no admin screen for
+generics / drug classes yet.
+
+### 2026-11-18 - Expiry and search rules
+**Decision**: `expiry_date` is the last valid day: a batch is sellable through that day and
+never after. Search is plain `LIKE` matching on name, generic, strength and barcode plus a
+small edit-distance fallback for typos, so it works on SQLite (local) and MySQL. Move to
+MySQL FULLTEXT only if the 50,000-medicine target of 300 ms is missed (not yet measured).
+
+### 2026-11-18 - Sale safety
+**Decision**: A sale is a single DB transaction (stock rows locked, so two cashiers cannot
+sell the same tablets). Money is calculated in paisa integers (`App\Support\Money`) and
+stored as DECIMAL(12,2). Prescription-only and controlled items need a pharmacist role and
+an explicit `pharmacist_confirmed` flag; the full prescription record comes with the
+prescriptions module.  
+**Not yet built**: see the "Still to do in Phase 2" list in AGENTS.md section 5.
+`stock_movements.branch_id` will be added with branches.
+
+### 2026-11-18 - POS page rewrite
+**Decision**: The template POS page was rewritten against the API. The original is kept
+in git history and in `docs/template-backup/pos-page.original.tsx.txt`. Removed for
+now (no backend yet): camera scanner, customer picker, hold/recall. USB barcode
+scanners work (they type into the search box). Bring these back as their backends
+are built.

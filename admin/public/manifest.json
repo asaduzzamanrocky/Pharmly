@@ -1,0 +1,22 @@
+{
+  "name": "PharmaLy — Pharmacy Inventory Management",
+  "short_name": "PharmaLy",
+  "description": "Professional pharmacy inventory management admin dashboard",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#F6F7F6",
+  "theme_color": "#003032",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

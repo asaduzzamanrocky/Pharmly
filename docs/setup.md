@@ -1,193 +1,134 @@
-# Windows development setup (Laragon)
+# Windows development setup (XAMPP)
 
-The supported local workflow is Laragon on Windows. Docker and `/docker` are
-optional and are not needed for development. The API is served at
-`http://pms-api.test`, WordPress at `http://pms-store.test`, and the Next.js
-admin at `http://localhost:3000`.
+Local development runs on Windows with **XAMPP** (`C:\xampp`). Docker and
+`/docker` are optional and not needed.
 
-## 1. Install and start services
+| Part | How it runs | Address |
+|---|---|---|
+| Laravel API | `php artisan serve` | http://127.0.0.1:8000 |
+| Admin (PharmaLy, Next.js) | `npm run dev` | http://localhost:3000 |
+| MySQL / MariaDB | XAMPP Control Panel | 127.0.0.1:3306 |
+| WordPress store (Phase 4) | XAMPP Apache | http://pms-store.test |
 
-1. Install Laragon and add/select PHP 8.3 and MySQL 8 from Laragon's package
-   tools. Select PHP 8.3 under **Menu > PHP > Version**.
-2. Ensure PHP extensions required by Laravel are enabled, including `pdo_mysql`,
-   `mbstring`, `openssl`, `curl`, `fileinfo`, `gd`, and `redis` (phpredis).
-   Confirm with `php -v` and `php -m`.
-3. Install/start Redis using the Redis package available for the Laragon
-   installation. Confirm the Redis server is running and `redis-cli ping`
-   returns `PONG`.
-4. Start Apache, MySQL, and Redis from Laragon.
-5. Add these entries to the Windows hosts file
-   (`C:\Windows\System32\drivers\etc\hosts`, edited as Administrator) if
-   Laragon's automatic virtual hosts do not already resolve them:
+You only open **http://localhost:3000** in the browser. The admin forwards
+`/api/*` and `/sanctum/*` to the API (see `admin/next.config.ts`), so the
+login cookie works without any CORS or virtual-host setup.
 
-   ```text
-   127.0.0.1 pms-api.test
-   127.0.0.1 pms-store.test
-   ```
+## 1. Requirements
 
-## 2. Configure Apache sites
+- XAMPP with **PHP 8.3+** (`C:\xampp\php\php.exe -v`). In `C:\xampp\php\php.ini`
+  make sure these lines are enabled (no `;` in front): `extension=pdo_mysql`,
+  `extension=mbstring`, `extension=openssl`, `extension=fileinfo`,
+  `extension=curl`, `extension=zip`, `extension=intl`.
+- Composer (uses XAMPP's PHP).
+- Node.js 20.9+ (22 LTS recommended).
+- At least ~25 GB free disk space. With a nearly full disk, Windows can't grow
+  its paging file and `npm install` fails with "JavaScript heap out of memory".
+- Redis is **not** needed locally. Queue and cache use the database. Switch
+  them to Redis on the VPS.
 
-Create Apache virtual hosts in Laragon's `sites-enabled` directory (or use its
-automatic virtual-host feature) with these document roots:
+## 2. Database
 
-```apache
-<VirtualHost *:80>
-    ServerName pms-api.test
-    DocumentRoot "C:/Users/Rocky/Desktop/PMS/api/public"
-    <Directory "C:/Users/Rocky/Desktop/PMS/api/public">
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
+1. Start **MySQL** in the XAMPP Control Panel.
+2. Open http://localhost/phpmyadmin, then **New**, create a database named
+   `pharmaflow` with collation `utf8mb4_unicode_ci`.
 
-<VirtualHost *:80>
-    ServerName pms-store.test
-    DocumentRoot "C:/Users/Rocky/Desktop/PMS/storefront"
-    <Directory "C:/Users/Rocky/Desktop/PMS/storefront">
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
-```
-
-If the checkout is in another location, change both paths to the correct
-absolute Windows paths. Restart Apache after editing virtual hosts. The
-`storefront` directory is the intended WordPress root; place the WordPress
-installation there when setting up the storefront.
-
-## 3. Set up Laravel
-
-Open PowerShell in the repository and run:
+## 3. API (first time)
 
 ```powershell
-Set-Location C:\Users\Rocky\Desktop\PMS\api
-Copy-Item .env.example .env
+cd C:\Users\Rocky\Desktop\PMS\api
+copy .env.example .env      # skip if .env already exists
 composer install
 php artisan key:generate
-```
-
-Create a MySQL database named `pharmaflow` using Laragon's database tool or
-MySQL client. Update `api/.env` if the local MySQL username/password differ
-from the Laragon defaults. The checked-in example uses `127.0.0.1:3306`, the
-`root` user, and an empty password.
-
-The example environment already sets:
-
-```dotenv
-APP_URL=http://pms-api.test
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_DATABASE=pharmaflow
-SESSION_DRIVER=database
-SESSION_DOMAIN=null
-SESSION_SECURE_COOKIE=false
-SANCTUM_STATEFUL_DOMAINS=localhost:3000,pms-api.test,pms-store.test
-CORS_ALLOWED_ORIGINS=http://localhost:3000,http://pms-store.test
-QUEUE_CONNECTION=redis
-CACHE_STORE=redis
-REDIS_HOST=127.0.0.1
-```
-
-Then migrate and seed the API:
-
-```powershell
 php artisan migrate --seed
 ```
 
-The Apache virtual host serves the API from `api/public` at
-`http://pms-api.test`.
+The seed includes POS demo data (Bangladeshi brands, pack sizes, batches). If the
+database already exists, run `php artisan migrate` and then
+`php artisan db:seed --class=PosDemoSeeder`. Demo searches: `ace` (out of stock, shows
+similar products), `reset` (only expired stock), `napa` (sell by tablet / strip / box),
+`moxacil` (prescription).
 
-After changing environment or configuration:
+`api/.env` must contain (these are the defaults in `.env.example`):
 
-```powershell
-php artisan optimize:clear
+```dotenv
+APP_URL=http://127.0.0.1:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=pharmaflow
+DB_USERNAME=root
+DB_PASSWORD=
+SESSION_DRIVER=database
+QUEUE_CONNECTION=database
+CACHE_STORE=database
+SANCTUM_STATEFUL_DOMAINS=localhost:3000,127.0.0.1:3000,pms-store.test
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,http://pms-store.test
 ```
 
-## 4. Set up WordPress
+If your existing `.env` still says `QUEUE_CONNECTION=redis` or
+`CACHE_STORE=redis`, change both to `database` (XAMPP has no Redis).
 
-Install WordPress into the repository's `storefront` directory and configure
-its database credentials in `wp-config.php` for a local MySQL database (for
-example, `pharmaflow_wordpress`). Use `http://pms-store.test` as the site URL.
-Keep this database separate from `pharmaflow`; Laravel remains the source of
-truth for medicines, pricing, and stock.
+Seeded login: **admin@pharmaflow.test** / **password123**. Change it before going
+live.
 
-## 5. Start the Next.js admin
-
-The PharmaLy template files are not in this checkout yet. Once `/admin` has
-those files, install its dependencies and start the development server:
+## 4. Admin (first time)
 
 ```powershell
-Set-Location C:\Users\Rocky\Desktop\PMS\admin
+cd C:\Users\Rocky\Desktop\PMS\admin
+copy .env.example .env.local
 npm install
+```
+
+`admin/.env.local` sets where the API runs:
+
+```dotenv
+API_PROXY_TARGET=http://127.0.0.1:8000
+```
+
+## 5. Daily start
+
+Open two PowerShell windows:
+
+```powershell
+# Window 1 – API
+cd C:\Users\Rocky\Desktop\PMS\api
+php artisan serve
+```
+
+```powershell
+# Window 2 – Admin
+cd C:\Users\Rocky\Desktop\PMS\admin
 npm run dev
 ```
 
-The admin should listen on `http://localhost:3000`.
+Then open http://localhost:3000 and log in.
 
-### Sanctum SPA cookie authentication
-
-`api/bootstrap/app.php` enables Sanctum's stateful API middleware. The API
-environment example lists the browser origins in
-`SANCTUM_STATEFUL_DOMAINS`, sets `SESSION_DOMAIN=null`, and allows credentialed
-CORS from the local admin and storefront origins. Do not set `SESSION_DOMAIN`
-to `.test` for this layout: `localhost` and `.test` are different cookie
-domains, so a `.test` cookie cannot be used by a page on `localhost`.
-
-To keep the admin at the requested `localhost:3000` and avoid third-party
-cookie restrictions, proxy the API and CSRF endpoint through Next.js so the
-browser sees same-origin requests. Add these rewrites to the existing Next.js
-configuration when the PharmaLy files are available:
-
-```javascript
-async rewrites() {
-  return [
-    {
-      source: '/sanctum/csrf-cookie',
-      destination: 'http://pms-api.test/sanctum/csrf-cookie',
-    },
-    {
-      source: '/api/:path*',
-      destination: 'http://pms-api.test/api/:path*',
-    },
-  ];
-}
-```
-
-In the admin, request `/sanctum/csrf-cookie` before login, include credentials
-on API calls, and send the decoded `XSRF-TOKEN` cookie value as the
-`X-XSRF-TOKEN` header on state-changing requests. Keep requests same-origin
-through the rewrites; don't call `pms-api.test` directly from the admin
-browser. The Laravel CORS configuration also allows `http://pms-store.test` for
-credentialed browser requests from the storefront.
-
-## 6. Run background work on Windows
-
-Use separate PowerShell windows opened in `api`:
+Optional background workers (needed from Phase 2 onwards):
 
 ```powershell
-php artisan queue:work redis --tries=3
+php artisan queue:work      # queued jobs
+php artisan schedule:work   # scheduled tasks (expiry alerts, agents)
 ```
 
-For the scheduler during development, run:
+## 6. Tests
 
 ```powershell
-php artisan schedule:work
-```
-
-Keep both processes running while using features that dispatch queued work or
-scheduled tasks. Laravel only executes scheduled tasks that have been defined
-in the application. For unattended local runs, create Windows Task Scheduler
-tasks that launch these commands at user logon; configure the working directory
-as the absolute `api` path and restart the queue worker after code changes.
-
-## 7. Smoke checks
-
-From `api`, verify database connectivity and test the API:
-
-```powershell
-php artisan migrate:status
+cd C:\Users\Rocky\Desktop\PMS\api
 php artisan test
+vendor\bin\pint --test
+
+cd C:\Users\Rocky\Desktop\PMS\admin
+npm run build
 ```
 
-Then open `http://pms-api.test/up`, `http://pms-store.test`, and
-`http://localhost:3000` after the corresponding apps are installed and running.
+## 7. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Admin shows "Can't connect to the PharmaFlow API" | `php artisan serve` isn't running, or `API_PROXY_TARGET` is wrong. |
+| Login says "CSRF token mismatch" (419) | Open the admin at `http://localhost:3000` (not 127.0.0.1), or add the host you use to `SANCTUM_STATEFUL_DOMAINS`. Then run `php artisan config:clear`. |
+| 500 errors | Read `api\storage\logs\laravel.log`. |
+| `could not find driver` | Enable `extension=pdo_mysql` in `C:\xampp\php\php.ini`. |
+| `Connection refused` to Redis | Set `QUEUE_CONNECTION=database` and `CACHE_STORE=database` in `api/.env`, then `php artisan config:clear`. |
+| `npm install` runs out of memory | Free disk space (25 GB+), close heavy apps, try again. |

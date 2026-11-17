@@ -1,0 +1,257 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-soft-bg: var(--soft-bg);
+  --font-sans: var(--font-plus-jakarta);
+}
+
+:root {
+  --background: #F6F7F6;
+  --foreground: #172B2C;
+  --primary: #003032;
+  --primary-foreground: #FFFFFF;
+  --accent: #C9F15A;
+  --accent-foreground: #003032;
+  --muted: #F1F3F2;
+  --muted-foreground: #7A8998;
+  --border: #E8ECEB;
+  --card: #FFFFFF;
+  --card-foreground: #172B2C;
+  --destructive: #EF4444;
+  --success: #2DBE68;
+  --warning: #F59E0B;
+  --info: #3B82F6;
+  --sidebar: #003032;
+  --sidebar-foreground: #CBD5E1;
+  --sidebar-accent: #C9F15A;
+  --sidebar-accent-foreground: #003032;
+  --lime: #C9F15A;
+  --lime-foreground: #003032;
+  --soft-bg: #F6F7F6;
+}
+
+.dark {
+  --background: #0F1414;
+  --foreground: #E8ECEB;
+  --primary: #C9F15A;
+  --primary-foreground: #003032;
+  --accent: #C9F15A;
+  --accent-foreground: #003032;
+  --muted: #1A2425;
+  --muted-foreground: #8A9BA0;
+  --border: #253031;
+  --card: #161E1F;
+  --card-foreground: #E8ECEB;
+  --destructive: #F87171;
+  --success: #34D399;
+  --warning: #FBBF24;
+  --info: #60A5FA;
+  --sidebar: #0A0F0F;
+  --sidebar-foreground: #94A3B8;
+  --sidebar-accent: #C9F15A;
+  --sidebar-accent-foreground: #003032;
+  --lime: #C9F15A;
+  --lime-foreground: #003032;
+  --soft-bg: #0F1414;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: hidden;
+  }
+  button, [role="button"], a {
+    @apply cursor-pointer;
+  }
+  /* Responsive images */
+  img, video, svg {
+    @apply max-w-full h-auto;
+  }
+  /* Responsive tables */
+  table {
+    @apply w-full;
+  }
+}
+
+/* Dark mode transitions */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  color-scheme: dark;
+}
+
+/* Fix dark mode for inputs and selects */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
+/* Scrollbar dark mode */
+html.dark .scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #374151;
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: #CBD5E1;
+    border-radius: 3px;
+  }
+}
+
+/* ========================================
+   RESPONSIVE UTILITIES
+   ======================================== */
+
+/* Responsive container */
+@layer utilities {
+  .container-responsive {
+    @apply w-full mx-auto px-3 sm:px-4 lg:px-6 xl:px-8;
+  }
+}
+
+/* Touch-friendly targets — minimum 44x44px on mobile */
+@layer base {
+  @media (max-width: 640px) {
+    button:not([role="menuitem"]):not(.no-touch-target),
+    a:not([role="menuitem"]):not(.no-touch-target) {
+      min-height: 44px;
+    }
+  }
+}
+
+/* Responsive card grids */
+@layer utilities {
+  .grid-stats {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4;
+  }
+  .grid-cards-2 {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4;
+  }
+  .grid-cards-3 {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4;
+  }
+  .grid-cards-4 {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4;
+  }
+}
+
+/* Responsive data tables — horizontal scroll wrapper */
+@layer utilities {
+  .table-responsive {
+    @apply w-full overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-responsive table {
+    @apply min-w-[600px];
+  }
+}
+
+/* Responsive page headers */
+@layer utilities {
+  .page-header {
+    @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4;
+  }
+  .page-title {
+    @apply text-xl sm:text-2xl font-bold text-foreground;
+  }
+  .page-subtitle {
+    @apply text-sm text-muted-foreground mt-0.5;
+  }
+}
+
+/* Responsive stat cards */
+@layer utilities {
+  .stat-card {
+    @apply bg-card rounded-xl sm:rounded-2xl border border-border p-4 sm:p-5;
+  }
+}
+
+/* Responsive filter/action bars */
+@layer utilities {
+  .filter-bar {
+    @apply flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3;
+  }
+  .filter-bar-row {
+    @apply flex flex-wrap items-center gap-2;
+  }
+}
+
+/* Responsive dialog content */
+@layer utilities {
+  .dialog-responsive {
+    @apply w-[calc(100%-2rem)] max-w-lg;
+  }
+  .dialog-responsive-lg {
+    @apply w-[calc(100%-2rem)] max-w-2xl;
+  }
+  .dialog-responsive-xl {
+    @apply w-[calc(100%-2rem)] max-w-4xl;
+  }
+}
+
+/* Skip-to-content link (accessibility + SEO) */
+.skip-link {
+  @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-accent-foreground focus:font-semibold focus:shadow-lg;
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

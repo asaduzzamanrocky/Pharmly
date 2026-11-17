@@ -134,3 +134,112 @@ Fields: `name` (required), `contact_person`, `phone`, `email`, `address`,
 
 User-management policies permit Admin and Manager only. User-management API
 routes are not exposed yet.
+
+## Listing, search and pagination
+
+All catalogue list endpoints (`GET /api/brands`, `/api/categories`, `/api/units`,
+`/api/suppliers`, `/api/medicines`) accept:
+
+| Parameter | Meaning |
+|---|---|
+| `search` | Text search. Medicines: brand name, generic name, strength, barcode. Suppliers: name, contact person, phone, email. Brands/units/categories: name (and country / abbreviation). |
+| `page` | Page number (default 1). |
+| `per_page` | Page size, 1–100 (default 25). |
+| `all=1` | Return every row as a plain JSON array sorted by name (max 1000), for dropdowns. |
+
+`GET /api/medicines` also accepts `category_id`, `brand_id`,
+`requires_prescription` (1/0) and `is_active` (1/0).
+
+Paginated responses use Laravel's standard shape: `data`, `current_page`,
+`last_page`, `per_page`, `total`, `from`, `to`.
+
+Medicine `barcode` must be unique.
+
+## Admin client
+
+The Next.js admin calls the API through its own origin (`/api/*`, `/sanctum/*`),
+proxied by `admin/next.config.ts`. It uses Sanctum cookie auth:
+`GET /sanctum/csrf-cookie`, then `POST /api/auth/login`. After that every
+request sends the session cookie plus the `X-XSRF-TOKEN` header. See
+`admin/src/lib/api.ts`.
+
+## POS, stock and sales (Phase 2)
+
+All quantities are in the **smallest unit** (one tablet / capsule / bottle). A medicine
+has `units_per_strip` and `strips_per_box` (both default 1). The POS can sell it by
+`unit`, by `strip` (only if `units_per_strip` > 1) or by `box` (only if the box holds
+more than one unit and differs from a strip). `selling_price` and `mrp` are per unit;
+a strip or box costs unit price x its size. Saving a medicine with a `generic_name`
+links it to a `generics` row (created if new), which drives the "same generic" lookups.
+
+Allowed roles: Admin, Manager, Pharmacist, Cashier (Delivery gets `403`).
+
+### `GET /pos/search?q=napa&limit=20`
+
+Matches brand name, generic name, strength and barcode (every typed word must match);
+tolerates small typos; an exact barcode returns just that product. In-stock items come
+first. "In stock" means batches with `qty_available > 0` and `expiry_date` today or later.
+
+Each result: `id, name, generic_name, brand, dosage_form, strength, barcode,
+requires_prescription, is_controlled, tax_rate, mrp, in_stock, stock_qty, next_expiry,
+sale_units[], batches[]`.
+
+```json
+"sale_units": [
+  { "key": "unit",  "label": "Tablet", "size": 1,   "price": "1.20",   "max_qty": 540 },
+  { "key": "strip", "label": "Strip",  "size": 10,  "price": "12.00",  "max_qty": 54 },
+  { "key": "box",   "label": "Box",    "size": 100, "price": "120.00", "max_qty": 5 }
+],
+"batches": [ { "id": 7, "batch_no": "NAPA-24A", "expiry_date": "2026-12-28", "qty_available": 40 } ]
+```
+
+`batches` are unexpired batches in FEFO order (earliest expiry first).
+
+### `GET /pos/medicines/{id}/alternatives`
+
+In-stock substitutes for a medicine (used when it is out of stock), in three levels:
+
+1. `Same generic, same strength and form` (other brands) - main substitutes.
+2. `Same generic, different strength or form` - with a warning.
+3. `Same drug class` - information only.
+
+Response: `{ medicine, blocked, blocked_reason, levels: [{ level, label, warning, items[] }] }`.
+Items have the same shape as search results. Only unexpired in-stock products appear and
+controlled medicines are never suggested. If the searched medicine is controlled,
+`blocked` is `true` and `levels` is empty. The system never substitutes on its own; the
+pharmacist chooses.
+
+### `POST /pos/sales`
+
+```json
+{
+  "items": [
+    { "medicine_id": 2, "sale_unit": "strip", "quantity": 2 },
+    { "medicine_id": 10, "sale_unit": "unit", "quantity": 8, "pharmacist_confirmed": true }
+  ],
+  "discount": 2.00,
+  "payment_method": "cash",
+  "amount_paid": 100
+}
+```
+
+`sale_unit`: `unit | strip | box`. `payment_method`: `cash | card | bkash | nagad`.
+Stock is taken FEFO and a line can be split across batches (one `sale_items` row per
+batch). Expired batches are never used. The whole sale is one transaction: if any line
+lacks stock, the discount is larger than the bill, or `amount_paid` is below the total,
+nothing is saved (`422`). Prescription-only and controlled medicines can only be sold by
+Admin / Manager / Pharmacist and need `pharmacist_confirmed: true`. Every sold batch
+gets a `sale` row in `stock_movements`. Returns `201` with the sale, its `items`
+(with `medicine` and `batch`) and `payments`. Totals: `subtotal + tax_total - discount = total`;
+`change_given = amount_paid - total`.
+
+### `POST /batches`
+
+Receive stock (Admin, Manager, Pharmacist). Fields: `medicine_id`, `batch_no` (unique per
+medicine), `mfg_date`, `expiry_date` (must be in the future), `purchase_price` (per unit)
+and `qty` (smallest units). Writes a `purchase` row in `stock_movements`.
+
+### Medicine fields added
+
+`generic_id`, `units_per_strip`, `strips_per_box` (integers >= 1). Medicine responses
+include `generic`.
