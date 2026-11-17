@@ -12,7 +12,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Medicine, type Paginated } from "@/lib/api";
 import { describeStock, packOptions, plural, receiveBatch, searchMedicines, type SaleUnitKey } from "@/lib/pos";
 import { describeError } from "@/lib/useResource";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 interface Received {
   medicineName: string;
@@ -289,10 +289,10 @@ export default function ReceiveStockPage() {
         <div>
           <Label htmlFor="qty">Quantity received <span className="text-destructive">*</span></Label>
           <div className="flex gap-2 mt-1.5">
-            <Input id="qty" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 5" className="flex-1" />
+            <Input id="qty" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 5" className="flex-1 min-w-0" />
             <select
               aria-label="Quantity unit"
-              className={`${selectClass} w-40`}
+              className={cn(selectClass, "w-44 shrink-0")}
               value={pack?.key ?? "unit"}
               onChange={(e) => setPackKey(e.target.value as SaleUnitKey)}
               disabled={!medicine}
