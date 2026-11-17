@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Controllers\Controller;
+use App\Models\ControlledDrugRegister;
 use App\Models\Customer;
 use App\Models\Doctor;
 use Illuminate\Http\JsonResponse;
@@ -78,6 +79,13 @@ class DoctorController extends Controller
     public function destroy(Doctor $doctor): JsonResponse
     {
         $this->authorize('delete', $doctor);
+
+        // The register points at the doctor and is never edited, so a doctor who appears in it stays.
+        if (ControlledDrugRegister::where('doctor_id', $doctor->id)->exists()) {
+            return response()->json([
+                'message' => 'This doctor appears in the controlled drug register and cannot be deleted.',
+            ], 422);
+        }
 
         $doctor->delete();
 

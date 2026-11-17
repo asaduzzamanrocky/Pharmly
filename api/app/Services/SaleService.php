@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ControlledDrugRegister;
+use App\Models\Doctor;
 use App\Models\Medicine;
 use App\Models\Payment;
 use App\Models\Sale;
@@ -34,6 +36,7 @@ class SaleService
 
             $subtotal = 0;
             $taxTotal = 0;
+            $controlled = null;
 
             foreach ($data['items'] as $index => $line) {
                 $medicine = Medicine::find($line['medicine_id']);
@@ -44,6 +47,10 @@ class SaleService
                 }
 
                 $this->guardRestricted($user, $medicine, $line, $field);
+
+                if ($medicine->is_controlled) {
+                    $controlled ??= $this->controlledDetails($data);
+                }
 
                 $size = $medicine->saleUnitSizes()[$line['sale_unit']] ?? null;
                 if ($size === null) {
@@ -62,7 +69,7 @@ class SaleService
                     $lineTotal = $unitPrice * $allocation['qty'];
                     $tax = (int) round($lineTotal * (float) $medicine->tax_rate / 100);
 
-                    SaleItem::create([
+                    $item = SaleItem::create([
                         'sale_id' => $sale->id,
                         'line_no' => $index + 1,
                         'medicine_id' => $medicine->id,
@@ -76,6 +83,25 @@ class SaleService
                     ]);
 
                     $this->stock->issueForSale($allocation['batch'], $allocation['qty'], $sale, $user);
+
+                    // One register row for every batch a controlled medicine was taken from.
+                    if ($medicine->is_controlled) {
+                        ControlledDrugRegister::create([
+                            'sale_id' => $sale->id,
+                            'sale_item_id' => $item->id,
+                            'medicine_id' => $medicine->id,
+                            'batch_id' => $allocation['batch']->id,
+                            'quantity' => $allocation['qty'],
+                            'patient_name' => $controlled['patient_name'],
+                            'patient_phone' => $controlled['patient_phone'],
+                            'customer_id' => $sale->customer_id,
+                            'doctor_id' => $controlled['doctor']->id,
+                            'doctor_name' => $controlled['doctor']->name,
+                            'doctor_registration_no' => $controlled['doctor']->registration_no,
+                            'pharmacist_id' => $user->id,
+                            'dispensed_at' => now(),
+                        ]);
+                    }
 
                     $subtotal += $lineTotal;
                     $taxTotal += $tax;
@@ -190,6 +216,37 @@ class SaleService
         }
 
         return [$rows, $tendered];
+    }
+
+    /**
+     * A controlled medicine needs the patient and the prescribing doctor on record.
+     *
+     * @return array{patient_name:string,patient_phone:string,doctor:Doctor}
+     */
+    private function controlledDetails(array $data): array
+    {
+        $details = $data['controlled'] ?? [];
+
+        $missing = [];
+        foreach (['patient_name' => 'Patient name', 'patient_phone' => 'Patient phone', 'doctor_id' => 'Doctor'] as $key => $label) {
+            if (trim((string) ($details[$key] ?? '')) === '') {
+                $missing["controlled.$key"] = "$label is required for a controlled medicine.";
+            }
+        }
+        if ($missing) {
+            throw ValidationException::withMessages($missing);
+        }
+
+        $doctor = Doctor::find($details['doctor_id']);
+        if (! $doctor || trim($doctor->registration_no) === '') {
+            $this->fail('controlled.doctor_id', 'The doctor must have a registration number.');
+        }
+
+        return [
+            'patient_name' => trim($details['patient_name']),
+            'patient_phone' => $details['patient_phone'],
+            'doctor' => $doctor,
+        ];
     }
 
     private function referenceKey(?string $reference): string

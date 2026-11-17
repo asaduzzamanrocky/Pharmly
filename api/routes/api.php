@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ControlledRegisterController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DrugClassController;
@@ -27,6 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('categories', CategoryController::class);
     Route::apiResource('units', UnitController::class);
     Route::apiResource('suppliers', SupplierController::class);
+    Route::get('controlled-register', [ControlledRegisterController::class, 'index']);
     Route::apiResource('customers', CustomerController::class);
     Route::apiResource('doctors', DoctorController::class);
     Route::apiResource('generics', GenericController::class);

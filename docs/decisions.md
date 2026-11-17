@@ -169,3 +169,20 @@ A customer with sales cannot be deleted, so the sale history never loses its cus
 **POS**: the customer picker searches by phone or name and can add a new customer without
 leaving the sale. A cashier may add customers; only a pharmacist, manager or admin may add
 doctors (they are needed for controlled medicines, see the controlled-drug register).
+
+### 2026-11-19 - Controlled drug register
+**Decision**: `controlled_drug_register` gets one row per batch a controlled medicine was
+sold from, written inside the sale transaction. It stores copies of the doctor's name and
+registration number, so the entry stays true if the doctor is edited later. A controlled sale
+needs the patient name and phone, a doctor and the pharmacist tick (and a pharmacy role).
+**Append-only, in three layers**: (1) the Eloquent model throws on update / delete, (2) a custom
+query builder blocks mass `update`, `delete`, `increment`, `upsert`, (3) database triggers
+(SQLite and MySQL / MariaDB) reject raw `UPDATE` and `DELETE`. Foreign keys are `restrict`, so a
+sale, batch, doctor or user that is in the register cannot be deleted.
+**Consequences**: `pos:demo --fresh` stops, without deleting anything, if the register refers
+to demo sales or batches. The register is not changed by sales returns; the return is a
+separate record (the legal entry of what was dispensed stays as it was).
+**Not verified here**: the MySQL trigger statements follow the documented
+`SIGNAL SQLSTATE '45000'` form but were only run on SQLite in this environment. Check `php
+artisan migrate` on the production MySQL (creating triggers can need extra privileges when the
+binary log is on).

@@ -23,6 +23,19 @@ export function formatDate(date: Date | string): string {
   });
 }
 
+/** Date and time in the shop's timezone (Asia/Dhaka), e.g. "19 Nov 2026, 02:30 am". */
+export function formatDhakaTime(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleString("en-GB", {
+    timeZone: "Asia/Dhaka",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function formatDateTime(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return d.toLocaleDateString("en-US", {

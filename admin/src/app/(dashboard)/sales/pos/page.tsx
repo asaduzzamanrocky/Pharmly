@@ -7,13 +7,14 @@ import {
   CheckCircle, Layers, AlertTriangle, ShieldAlert, Loader2, Info,
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
-import { ApiError, type Customer } from "@/lib/api";
+import { ApiError, type Customer, type Doctor } from "@/lib/api";
 import {
   Alternatives, PaymentMethod, PosMedicine, SaleResponse, SaleUnit, SaleUnitKey,
   createSale, describeStock, getAlternatives, searchMedicines,
 } from "@/lib/pos";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerPicker from "@/components/pos/CustomerPicker";
+import DoctorPicker from "@/components/pos/DoctorPicker";
 
 // ---------- money (whole paisa, never floats) ----------
 
@@ -244,6 +245,9 @@ export default function POSPage() {
 
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  // Controlled medicines: who it is for and who prescribed it (goes into the register).
+  const [patient, setPatient] = useState({ name: "", phone: "" });
+  const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [discount, setDiscount] = useState("");
   const [payments, setPayments] = useState<PayRow[]>(() => [newPayRow()]);
   const [paying, setPaying] = useState(false);
@@ -374,8 +378,10 @@ export default function POSPage() {
   const nonCashTooHigh = nonCash > totals.total;
   const overStock = cart.some((l) => l.qty > lineMax(cart, l));
   const unconfirmed = cart.some((l) => needsPharmacist(l.med) && !l.confirmed);
+  const hasControlled = cart.some((l) => l.med.is_controlled);
+  const controlledReady = !hasControlled || (patient.name.trim() !== "" && patient.phone.trim() !== "" && doctor !== null);
   const canCharge =
-    cart.length > 0 && !paying && !overStock && !unconfirmed && totals.total > 0 &&
+    cart.length > 0 && !paying && !overStock && !unconfirmed && controlledReady && totals.total > 0 &&
     tendered >= totals.total && !missingRef && !noAmount && !nonCashTooHigh;
 
   const updatePay = (id: number, patch: Partial<PayRow>) =>
@@ -409,6 +415,9 @@ export default function POSPage() {
     try {
       const sale = await createSale({
         ...(customer ? { customer_id: customer.id } : {}),
+        ...(hasControlled && doctor
+          ? { controlled: { patient_name: patient.name.trim(), patient_phone: patient.phone.trim(), doctor_id: doctor.id } }
+          : {}),
         items: cart.map((l) => ({
           medicine_id: l.med.id,
           sale_unit: l.unit,
@@ -426,6 +435,8 @@ export default function POSPage() {
       setCart([]);
       setDiscount("");
       setCustomer(null);
+      setPatient({ name: "", phone: "" });
+      setDoctor(null);
       setPayments([newPayRow()]);
       runSearch(query); // stock changed: refresh what is on screen
     } catch (e) {
@@ -600,6 +611,36 @@ export default function POSPage() {
             );
           })}
         </div>
+
+        {hasControlled && (
+          <div className="mx-3 mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 space-y-2.5">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-destructive">
+              <ShieldAlert className="h-3.5 w-3.5" /> Controlled medicine: patient and doctor are recorded in the register
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text" value={patient.name} onChange={(e) => setPatient({ ...patient, name: e.target.value })}
+                placeholder="Patient name" aria-label="Patient name" maxLength={255}
+                className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
+              />
+              <input
+                type="tel" value={patient.phone} onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
+                placeholder="Patient phone" aria-label="Patient phone" maxLength={20}
+                className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
+              />
+            </div>
+            {customer && (patient.name !== customer.name || patient.phone !== customer.phone) && (
+              <button
+                type="button" onClick={() => setPatient({ name: customer.name, phone: customer.phone })}
+                className="text-[11px] font-semibold text-accent hover:underline"
+              >
+                Patient is {customer.name}
+              </button>
+            )}
+            <DoctorPicker value={doctor} onChange={setDoctor} />
+            {!controlledReady && <p className="text-[11px] text-destructive">Enter the patient name, phone and choose the doctor.</p>}
+          </div>
+        )}
 
         {/* Totals and payment */}
         <div className="p-4 border-t border-border space-y-3">

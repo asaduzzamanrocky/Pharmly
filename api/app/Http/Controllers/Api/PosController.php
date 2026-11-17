@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Medicine;
 use App\Models\Sale;
 use App\Services\PosSearchService;
@@ -47,6 +48,13 @@ class PosController extends Controller
     {
         $this->authorize('create', Sale::class);
 
+        // Same phone format as the customers list: 017-1234 5678 and +8801712345678 are one number.
+        $controlled = $request->input('controlled');
+        if (is_array($controlled) && isset($controlled['patient_phone'])) {
+            $controlled['patient_phone'] = Customer::normalizePhone($controlled['patient_phone']);
+            $request->merge(['controlled' => $controlled]);
+        }
+
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.medicine_id' => ['required', 'integer', 'exists:medicines,id'],
@@ -54,6 +62,11 @@ class PosController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'items.*.pharmacist_confirmed' => ['nullable', 'boolean'],
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
+            // Required when the cart holds a controlled medicine (checked in SaleService).
+            'controlled' => ['nullable', 'array'],
+            'controlled.patient_name' => ['nullable', 'string', 'max:255'],
+            'controlled.patient_phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{7,15}$/'],
+            'controlled.doctor_id' => ['nullable', 'integer', 'exists:doctors,id'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'payments' => ['required', 'array', 'min:1', 'max:5'],
             'payments.*.method' => ['required', 'in:cash,card,bkash,nagad'],

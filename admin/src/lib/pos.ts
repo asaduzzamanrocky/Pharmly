@@ -82,6 +82,8 @@ export interface SaleResponse {
 
 export interface SalePayload {
   customer_id?: number;
+  /** Required when the cart has a controlled medicine: goes into the controlled drug register. */
+  controlled?: { patient_name: string; patient_phone: string; doctor_id: number };
   items: { medicine_id: number; sale_unit: SaleUnitKey; quantity: number; pharmacist_confirmed?: boolean }[];
   discount?: number;
   /** Split payment: card, bKash and Nagad need a reference; together they must cover the total. */

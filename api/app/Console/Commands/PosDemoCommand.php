@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Batch;
+use App\Models\ControlledDrugRegister;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
@@ -59,6 +60,13 @@ class PosDemoCommand extends Command
                 'Stopped, nothing was deleted: sale(s) '.$realSales->implode(', ').
                 ' mix demo stock with real stock. Resolve them by hand first.'
             );
+
+            return false;
+        }
+
+        // The controlled drug register is append-only; sales it refers to cannot be removed.
+        if (ControlledDrugRegister::whereIn('sale_id', $saleIds)->orWhereIn('batch_id', $batchIds)->exists()) {
+            $this->components->error('Stopped, nothing was deleted: the controlled drug register refers to demo sales or batches, and it can never be edited.');
 
             return false;
         }

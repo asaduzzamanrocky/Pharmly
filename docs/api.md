@@ -350,3 +350,36 @@ Same list pattern as the catalogue (`search`, `page`, `per_page`, `all=1`).
   added and edited by Admin, Manager and Pharmacist (Cashier can only view them). Only Admin and
   Manager can delete. Delivery has no access.
 - `POST /pos/sales` accepts an optional `customer_id`; the sale response includes `customer`.
+
+## Controlled drug register
+
+### Selling a controlled medicine (`POST /pos/sales`)
+
+When the cart has an `is_controlled` medicine the request must also contain:
+
+```json
+"controlled": { "patient_name": "Karim Uddin", "patient_phone": "01712345678", "doctor_id": 4 }
+```
+
+plus `pharmacist_confirmed: true` on the controlled line, and the seller must be an Admin,
+Manager or Pharmacist. Missing patient name, patient phone or doctor are all reported at once
+(`controlled.patient_name`, `controlled.patient_phone`, `controlled.doctor_id`, `422`) and
+nothing is sold. `controlled` is ignored when the cart has no controlled medicine. The phone is
+stored in the normal form (`+8801712345678` becomes `01712345678`).
+
+For **every batch** a controlled medicine is taken from, one row is written to
+`controlled_drug_register` in the same transaction as the sale: sale, sale line, medicine,
+batch, quantity (smallest unit), patient name and phone, doctor id plus a **copy** of the
+doctor's name and registration number, the pharmacist, and the time. If the sale fails, no row
+is written.
+
+### `GET /controlled-register`
+
+Read-only (Admin, Manager, Pharmacist). Newest first. Filters: `from` and `to` (`YYYY-MM-DD`
+Asia/Dhaka days, inclusive), `search` (patient, phone, doctor, registration no, medicine,
+invoice), `per_page`. There is no endpoint to create, change or delete entries.
+
+**The register is append-only.** Rows can never be updated or deleted: the model throws, mass
+`update()` / `delete()` through the model throw, and database triggers reject raw `UPDATE` and
+`DELETE`. A doctor who appears in the register cannot be deleted. Sales, batches and users in
+the register cannot be deleted either (restricted foreign keys).
