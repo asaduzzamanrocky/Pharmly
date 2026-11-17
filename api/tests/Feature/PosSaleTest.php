@@ -11,10 +11,12 @@ use App\Services\StockService;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
 
 class PosSaleTest extends TestCase
 {
+    use OpensShifts;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -28,6 +30,9 @@ class PosSaleTest extends TestCase
         Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         $user = User::factory()->create();
         $user->assignRole($role);
+        if ($role !== 'Delivery') {
+            $this->openShiftFor($user);
+        }
         $this->actingAs($user);
 
         return $user;

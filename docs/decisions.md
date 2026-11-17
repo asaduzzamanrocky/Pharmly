@@ -199,3 +199,20 @@ any discount.
 mobile-money and card refunds traceable to their original transaction.
 **Template features dropped**: the template's "Delete Sale" and "Edit" actions. A sale is a
 financial and stock record and is never edited or deleted; a mistake is corrected with a return.
+
+### 2026-11-19 - Cash register shifts
+**Decision**: `cash_shifts` with opening cash, and at closing the expected figures, the
+counted cash and the difference. One open shift per user, enforced by a unique `open_user_id`
+column that is NULL once the shift is closed. Every sale links to the seller's open shift and
+**POS sales are blocked without one**; the shift row is locked while a sale is saved or the shift
+is closed, so a sale lands either in the shift or is refused.
+**Expected cash** = opening cash + cash received by sales (cash handed over minus change, which is
+what the payment rows hold) - cash refunds paid from that shift. Card, bKash and Nagad nets are
+saved for matching against statements. `difference` = counted - expected.
+**Refunds**: a cash refund comes out of the refunding user's own open shift (or the original
+sale's shift if that is still open); otherwise it is refused, because cash cannot leave a drawer
+that is not being counted. Non-cash refunds need no shift.
+**Template features dropped**: the cash-register page's petty-cash deposit / withdrawal entries and
+export. There is no cash in/out feature behind them yet; add it with expenses (Phase 3).
+**`pos:demo --fresh`** now also removes the returns of demo sales and write-offs of demo batches;
+it still stops if a sale or return that is not demo data refers to demo stock.

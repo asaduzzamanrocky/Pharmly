@@ -16,10 +16,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
 
 class ControlledRegisterTest extends TestCase
 {
+    use OpensShifts;
     use RefreshDatabase;
 
     private Medicine $diazepam;
@@ -50,6 +52,9 @@ class ControlledRegisterTest extends TestCase
         Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         $user = User::factory()->create(['name' => $role.' User']);
         $user->assignRole($role);
+        if ($role !== 'Delivery') {
+            $this->openShiftFor($user);
+        }
         $this->actingAs($user);
 
         return $user;

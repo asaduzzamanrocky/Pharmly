@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashShift;
 use App\Models\ControlledDrugRegister;
 use App\Models\Doctor;
 use App\Models\Medicine;
@@ -28,8 +29,15 @@ class SaleService
     public function create(User $user, array $data): Sale
     {
         return DB::transaction(function () use ($user, $data) {
+            // Takings are counted per shift, so a sale needs the seller's open shift (locked while we sell).
+            $shift = CashShift::where('user_id', $user->id)->where('status', 'open')->lockForUpdate()->first();
+            if (! $shift) {
+                $this->fail('shift', 'Open a cash register shift before selling.');
+            }
+
             $sale = Sale::create([
                 'user_id' => $user->id,
+                'cash_shift_id' => $shift->id,
                 'customer_id' => $data['customer_id'] ?? null,
                 'status' => 'completed',
             ]);

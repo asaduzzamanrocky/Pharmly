@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class SaleReturn extends Model
 {
-    protected $fillable = ['sale_id', 'user_id', 'reason', 'refund_total'];
+    protected $fillable = ['sale_id', 'user_id', 'reason', 'refund_total', 'cash_shift_id'];
 
     protected $casts = ['refund_total' => 'decimal:2'];
 

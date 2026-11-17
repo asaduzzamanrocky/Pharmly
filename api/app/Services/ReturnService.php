@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashShift;
 use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -104,7 +105,19 @@ class ReturnService
                 SaleReturnItem::whereKey($id)->update(['refund_amount' => Money::fromPaisa($amount)]);
             }
 
-            foreach ($this->splitAcrossPayments($sale, $refundTotal) as $paymentId => [$method, $amount]) {
+            $shares = $this->splitAcrossPayments($sale, $refundTotal);
+
+            // Cash goes out of a drawer: the refunding user's own open shift, or else the shift the
+            // sale was rung up in if it is still open. Card / bKash / Nagad refunds do not need one.
+            $shift = CashShift::openFor($user)
+                ?? ($sale->cash_shift_id ? CashShift::where('id', $sale->cash_shift_id)->where('status', 'open')->first() : null);
+            $paysCash = collect($shares)->contains(fn ($s) => $s[0] === 'cash');
+            if ($paysCash && ! $shift) {
+                $this->fail('shift', 'Open a cash register shift to pay a cash refund.');
+            }
+            $return->update(['cash_shift_id' => $shift?->id]);
+
+            foreach ($shares as $paymentId => [$method, $amount]) {
                 SaleReturnRefund::create([
                     'sale_return_id' => $return->id,
                     'payment_id' => $paymentId,

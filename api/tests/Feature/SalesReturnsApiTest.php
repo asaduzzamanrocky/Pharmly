@@ -20,10 +20,12 @@ use Carbon\Carbon;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
 
 class SalesReturnsApiTest extends TestCase
 {
+    use OpensShifts;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -37,6 +39,9 @@ class SalesReturnsApiTest extends TestCase
         Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         $user = User::factory()->create(['name' => $role.' User']);
         $user->assignRole($role);
+        if ($role !== 'Delivery') {
+            $this->openShiftFor($user);
+        }
         $this->actingAs($user);
 
         return $user;

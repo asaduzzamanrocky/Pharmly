@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Batch;
 use App\Models\Brand;
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\ControlledDrugRegister;
 use App\Models\Customer;
@@ -17,6 +18,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Policies\BatchPolicy;
 use App\Policies\BrandPolicy;
+use App\Policies\CashShiftPolicy;
 use App\Policies\CategoryPolicy;
 use App\Policies\ControlledDrugRegisterPolicy;
 use App\Policies\CustomerPolicy;
@@ -48,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Batch::class, BatchPolicy::class);
         Gate::policy(Brand::class, BrandPolicy::class);
+        Gate::policy(CashShift::class, CashShiftPolicy::class);
         Gate::policy(Category::class, CategoryPolicy::class);
         Gate::policy(ControlledDrugRegister::class, ControlledDrugRegisterPolicy::class);
         Gate::policy(Customer::class, CustomerPolicy::class);

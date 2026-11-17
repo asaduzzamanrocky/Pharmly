@@ -6,6 +6,9 @@ use App\Models\Batch;
 use App\Models\ControlledDrugRegister;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\SaleReturn;
+use App\Models\SaleReturnItem;
+use App\Models\SaleReturnRefund;
 use App\Models\StockMovement;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Console\Command;
@@ -71,30 +74,36 @@ class PosDemoCommand extends Command
             return false;
         }
 
-        // Movements that point at something other than a demo sale (e.g. a return) block the reset too.
+        // Returns of demo sales are demo too. A movement caused by a sale or a return that is NOT
+        // part of the demo set blocks the reset. Purchases, adjustments and write-offs on demo
+        // batches are the batches' own history and go with them.
+        $returnIds = SaleReturn::whereIn('sale_id', $saleIds)->pluck('id');
         $foreign = StockMovement::whereIn('batch_id', $batchIds)
-            ->where('type', '!=', StockMovement::PURCHASE)
-            ->where(fn ($q) => $q->whereNull('reference_type')
-                ->orWhere('reference_type', '!=', (new Sale)->getMorphClass())
-                ->orWhereNotIn('reference_id', $saleIds))
+            ->whereNotNull('reference_type')
+            ->where(fn ($q) => $q
+                ->where(fn ($s) => $s->where('reference_type', (new Sale)->getMorphClass())->whereNotIn('reference_id', $saleIds))
+                ->orWhere(fn ($s) => $s->where('reference_type', (new SaleReturn)->getMorphClass())->whereNotIn('reference_id', $returnIds)))
             ->exists();
 
         if ($foreign) {
-            $this->components->error('Stopped, nothing was deleted: demo batches have movements not caused by demo sales.');
+            $this->components->error('Stopped, nothing was deleted: demo batches have movements caused by sales or returns that are not demo data.');
 
             return false;
         }
 
-        $counts = DB::transaction(function () use ($batchIds, $saleIds) {
+        $counts = DB::transaction(function () use ($batchIds, $saleIds, $returnIds) {
+            SaleReturnRefund::whereIn('sale_return_id', $returnIds)->delete();
+            SaleReturnItem::whereIn('sale_return_id', $returnIds)->delete();
+            $returns = SaleReturn::whereIn('id', $returnIds)->delete();
             $movements = StockMovement::whereIn('batch_id', $batchIds)->delete();
             $sales = Sale::whereIn('id', $saleIds)->delete(); // items and payments cascade
             $batches = Batch::whereIn('id', $batchIds)->delete();
 
-            return compact('sales', 'movements', 'batches');
+            return compact('sales', 'returns', 'movements', 'batches');
         });
 
         $this->components->info(
-            "Deleted {$counts['sales']} demo sale(s), {$counts['movements']} movement(s), {$counts['batches']} batch(es)."
+            "Deleted {$counts['sales']} demo sale(s), {$counts['returns']} return(s), {$counts['movements']} movement(s), {$counts['batches']} batch(es)."
         );
 
         return true;

@@ -12,10 +12,12 @@ use App\Services\SaleService;
 use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
 
 class PosDemoCommandTest extends TestCase
 {
+    use OpensShifts;
     use RefreshDatabase;
 
     private function cashier(): User
@@ -23,6 +25,7 @@ class PosDemoCommandTest extends TestCase
         Role::firstOrCreate(['name' => 'Cashier', 'guard_name' => 'web']);
         $user = User::factory()->create();
         $user->assignRole('Cashier');
+        $this->openShiftFor($user);
 
         return $user;
     }
@@ -113,6 +116,53 @@ class PosDemoCommandTest extends TestCase
         $this->artisan('pos:demo', ['--fresh' => true])->assertFailed();
 
         $this->assertSame($before, [Batch::count(), Sale::count(), StockMovement::count()]);
+    }
+
+    public function test_fresh_also_clears_returns_and_write_offs_of_demo_stock(): void
+    {
+        $this->artisan('pos:demo')->assertSuccessful();
+        $napa = Medicine::where('name', 'Napa')->firstOrFail();
+        $sale = $this->sell($napa, 20);
+
+        Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
+        $manager = User::factory()->create();
+        $manager->assignRole('Manager');
+        $this->openShiftFor($manager);
+        $this->actingAs($manager);
+        $this->postJson("/api/sales/{$sale->id}/returns", ['items' => [['line_no' => 1, 'unit' => 'unit', 'quantity' => 5]]])->assertCreated();
+        $expired = Batch::where('batch_no', 'RST-OLD')->firstOrFail();
+        $this->postJson("/api/batches/{$expired->id}/write-off")->assertOk();
+
+        $this->artisan('pos:demo', ['--fresh' => true])->assertSuccessful();
+
+        $this->assertSame(540, (int) Batch::where('medicine_id', $napa->id)->sum('qty_available'));
+        $this->assertSame(100, Batch::where('batch_no', 'RST-OLD')->value('qty_available'));   // re-seeded, the write-off is gone
+        $this->assertSame(0, Sale::count());
+        $this->assertDatabaseCount('sale_returns', 0);
+        $this->assertDatabaseCount('sale_return_items', 0);
+        $this->assertDatabaseCount('sale_return_refunds', 0);
+        $this->assertSame(0, StockMovement::whereIn('type', ['return', 'expiry_write_off', 'sale'])->count());
+    }
+
+    public function test_fresh_keeps_everything_when_a_return_belongs_to_real_stock(): void
+    {
+        $this->artisan('pos:demo')->assertSuccessful();
+        $real = $this->realMedicine();
+        $sale = $this->sell($real, 4);
+
+        Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
+        $manager = User::factory()->create();
+        $manager->assignRole('Manager');
+        $this->openShiftFor($manager);
+        $this->actingAs($manager);
+        $this->postJson("/api/sales/{$sale->id}/returns", ['items' => [['line_no' => 1, 'unit' => 'unit', 'quantity' => 1]]])->assertCreated();
+
+        $this->artisan('pos:demo', ['--fresh' => true])->assertSuccessful();
+
+        // The real sale, its return and its stock are untouched.
+        $this->assertSame(27, Batch::where('batch_no', 'REAL-1')->value('qty_available'));
+        $this->assertSame(1, Sale::count());
+        $this->assertDatabaseCount('sale_returns', 1);
     }
 
     public function test_it_refuses_to_run_in_production(): void

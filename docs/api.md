@@ -432,3 +432,49 @@ Response `201`: the return with `refund_total`, `refunds` (`method`, `amount`) a
 
 Admin or Manager. Every return, newest first, with `invoice_no`, `refund_total`, `refunds`,
 `user` and `reason`. Filter `search` (invoice number or reason).
+
+## Cash register shifts
+
+A user opens a shift with the cash in the drawer, sells, then counts the drawer and closes it.
+Roles: Admin, Manager, Pharmacist, Cashier (Delivery has no access).
+
+**`POST /pos/sales` now needs the seller's open shift.** Without one the sale is refused
+(`422`, error key `shift`: "Open a cash register shift before selling.") and nothing changes.
+Every sale stores `cash_shift_id`.
+
+### `GET /shifts/current`
+
+`{ "shift": null }` or the signed-in user's open shift with live figures.
+
+### `POST /shifts/open`
+
+`{ "opening_cash": 500 }` (number, 0 or more). `201` with the shift. A user can have only one open
+shift (`422` on `shift`); this is also enforced by a unique index.
+
+### `POST /shifts/{id}/close`
+
+`{ "counted_cash": 615, "notes": "..." }`. The owner of the shift, a Manager or an Admin. Saves
+what the system expected and what was counted, and returns the shift:
+
+| Field | Meaning |
+|---|---|
+| `expected_cash` | opening cash + cash sales - cash refunds |
+| `counted_cash` | what was counted |
+| `difference` | counted - expected (negative = the drawer is short) |
+| `methods.{cash,card,bkash,nagad}` | `sales`, `refunds`, `net` for the shift |
+
+Closing an already closed shift is `422`.
+
+### `GET /shifts` and `GET /shifts/{id}`
+
+History, newest first. A Manager or Admin sees everyone's (filter `user_id`); everyone else only
+their own. Filters: `status` (`open` / `closed`), `from`, `to` (Asia/Dhaka days the shift was
+opened), `per_page`. Same fields as above.
+
+**Cash in the drawer** is what the till actually received: cash handed over minus change.
+Payment rows store that figure, so cash sales add up to the drawer.
+
+**Refunds and shifts.** A cash refund (see Sales returns) is paid out of the refunding user's own
+open shift, or, if they have none, the shift the sale was rung up in if it is still open. If
+neither is open a cash refund is refused (`422` on `shift`). Card, bKash and Nagad refunds do not
+need a shift.

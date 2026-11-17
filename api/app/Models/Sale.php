@@ -10,6 +10,7 @@ class Sale extends Model
         'invoice_no',
         'user_id',
         'customer_id',
+        'cash_shift_id',
         'subtotal',
         'tax_total',
         'discount',

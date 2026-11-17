@@ -13,6 +13,7 @@ import {
   createSale, describeStock, getAlternatives, searchMedicines,
 } from "@/lib/pos";
 import { printReceipt } from "@/lib/receipt";
+import { currentShift, openShift, type Shift } from "@/lib/shifts";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerPicker from "@/components/pos/CustomerPicker";
 import DoctorPicker from "@/components/pos/DoctorPicker";
@@ -183,6 +184,10 @@ export default function POSPage() {
 
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  // The seller's open cash register shift (undefined while loading). Selling needs one.
+  const [shift, setShift] = useState<Shift | null | undefined>(undefined);
+  const [openingCash, setOpeningCash] = useState("");
+  const [openingShift, setOpeningShift] = useState(false);
   // Controlled medicines: who it is for and who prescribed it (goes into the register).
   const [patient, setPatient] = useState({ name: "", phone: "" });
   const [doctor, setDoctor] = useState<Doctor | null>(null);
@@ -194,6 +199,30 @@ export default function POSPage() {
   const [similarFor, setSimilarFor] = useState<PosMedicine | null>(null);
   const [similar, setSimilar] = useState<Alternatives | null>(null);
   const [similarLoading, setSimilarLoading] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        setShift(await currentShift());
+      } catch {
+        setShift(null);
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  const startShift = async () => {
+    setOpeningShift(true);
+    try {
+      setShift(await openShift(Number(openingCash || 0)));
+      setOpeningCash("");
+      toast.success("Shift opened. You can sell now.");
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setOpeningShift(false);
+    }
+  };
 
   // ----- search -----
 
@@ -319,7 +348,7 @@ export default function POSPage() {
   const hasControlled = cart.some((l) => l.med.is_controlled);
   const controlledReady = !hasControlled || (patient.name.trim() !== "" && patient.phone.trim() !== "" && doctor !== null);
   const canCharge =
-    cart.length > 0 && !paying && !overStock && !unconfirmed && controlledReady && totals.total > 0 &&
+    shift != null && cart.length > 0 && !paying && !overStock && !unconfirmed && controlledReady && totals.total > 0 &&
     tendered >= totals.total && !missingRef && !noAmount && !nonCashTooHigh;
 
   const updatePay = (id: number, patch: Partial<PayRow>) =>
@@ -395,6 +424,25 @@ export default function POSPage() {
     <div className="flex flex-col lg:flex-row gap-4 lg:gap-5 min-h-[calc(100vh-8rem)]">
       {/* Left: search and results */}
       <div className="flex-1 flex flex-col min-w-0">
+        {shift === null && (
+          <div className="rounded-2xl border border-warning/40 bg-warning/10 p-4 mb-4 flex flex-col sm:flex-row sm:items-end gap-3">
+            <div className="flex-1">
+              <p className="text-sm font-semibold">No open cash register shift</p>
+              <p className="text-xs text-muted-foreground">Open a shift with the cash in the drawer to start selling.</p>
+            </div>
+            <input
+              type="number" min={0} step="0.01" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)}
+              placeholder="Opening cash" aria-label="Opening cash"
+              className="sm:w-36 py-2 px-3 rounded-lg border border-border bg-background text-sm"
+            />
+            <button
+              onClick={startShift} disabled={openingShift}
+              className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+            >
+              {openingShift ? "Opening..." : "Open shift"}
+            </button>
+          </div>
+        )}
         <div className="bg-card rounded-2xl border border-border p-4 mb-4">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -9,10 +9,12 @@ use App\Models\User;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
 
 class CustomersDoctorsApiTest extends TestCase
 {
+    use OpensShifts;
     use RefreshDatabase;
 
     private function actingAsRole(string $role): User
@@ -20,6 +22,9 @@ class CustomersDoctorsApiTest extends TestCase
         Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         $user = User::factory()->create();
         $user->assignRole($role);
+        if ($role !== 'Delivery') {
+            $this->openShiftFor($user);
+        }
         $this->actingAs($user);
 
         return $user;
