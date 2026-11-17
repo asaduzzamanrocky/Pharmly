@@ -52,6 +52,31 @@ const PAYMENT_METHODS: { key: PaymentMethod; label: string }[] = [
   { key: "nagad", label: "Nagad" },
 ];
 
+const METHOD_LABEL: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", bkash: "bKash", nagad: "Nagad" };
+
+const REFERENCE_HINT: Record<PaymentMethod, string> = {
+  cash: "Receipt no. (optional)",
+  card: "Card approval code / last 4 digits",
+  bkash: "bKash transaction ID (TrxID)",
+  nagad: "Nagad transaction ID",
+};
+
+/** One payment toward the bill. A bill can be paid with several (split payment). */
+interface PayRow {
+  id: number;
+  method: PaymentMethod;
+  amount: string;
+  reference: string;
+}
+
+let payRowSeq = 0;
+const newPayRow = (method: PaymentMethod = "cash", amount = ""): PayRow => ({
+  id: ++payRowSeq,
+  method,
+  amount,
+  reference: "",
+});
+
 function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     const first = Object.values(e.errors)[0]?.[0];
@@ -80,7 +105,12 @@ function printReceipt(sale: SaleResponse) {
     )
     .join("");
   const when = new Date(sale.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
-  const method = (sale.payments[0]?.method ?? "cash").toUpperCase();
+  const payLines = sale.payments
+    .map(
+      (p) =>
+        `<tr><td>${esc(METHOD_LABEL[p.method])}${p.reference ? ` (${esc(p.reference)})` : ""}</td><td class="r">${formatCurrency(p.amount)}</td></tr>`,
+    )
+    .join("");
 
   const html = `<!DOCTYPE html><html><head><title>${esc(sale.invoice_no)}</title><style>
     *{margin:0;padding:0;box-sizing:border-box}
@@ -100,8 +130,8 @@ function printReceipt(sale: SaleResponse) {
       <tr class="b"><td>TOTAL</td><td class="r">${formatCurrency(sale.total)}</td></tr>
     </table><hr>
     <table>
-      <tr><td>Paid (${method})</td><td class="r">${formatCurrency(sale.amount_paid)}</td></tr>
-      <tr><td>Change</td><td class="r">${formatCurrency(sale.change_given)}</td></tr>
+      ${payLines}
+      ${toPaisa(sale.change_given) > 0 ? `<tr><td>Cash tendered</td><td class="r">${formatCurrency(sale.amount_paid)}</td></tr><tr><td>Change</td><td class="r">${formatCurrency(sale.change_given)}</td></tr>` : ""}
     </table><hr>
     <div class="c">Thank you!</div>
   </body></html>`;
@@ -213,8 +243,7 @@ export default function POSPage() {
 
   const [cart, setCart] = useState<CartLine[]>([]);
   const [discount, setDiscount] = useState("");
-  const [method, setMethod] = useState<PaymentMethod>("cash");
-  const [received, setReceived] = useState("");
+  const [payments, setPayments] = useState<PayRow[]>(() => [newPayRow()]);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<SaleResponse | null>(null);
 
@@ -324,12 +353,45 @@ export default function POSPage() {
     return { subtotal, tax, discount: disc, total: gross - disc };
   }, [cart, discount]);
 
-  const receivedPaisa = method === "cash" ? toPaisa(received || 0) : totals.total;
-  const change = Math.max(0, receivedPaisa - totals.total);
+  // Payments. A lone card / bKash / Nagad payment with no amount typed means "the full bill".
+  const rowPaisa = (r: PayRow) =>
+    r.amount.trim() !== "" ? toPaisa(r.amount) : payments.length === 1 && r.method !== "cash" ? totals.total : 0;
+  const tendered = payments.reduce((sum, r) => sum + rowPaisa(r), 0);
+  const nonCash = payments.filter((r) => r.method !== "cash").reduce((sum, r) => sum + rowPaisa(r), 0);
+  const remaining = Math.max(0, totals.total - tendered);
+  const change = Math.max(0, tendered - totals.total);
+  const missingRef = payments.some((r) => r.method !== "cash" && r.reference.trim() === "");
+  const noAmount = payments.some((r) => rowPaisa(r) <= 0);
+  const nonCashTooHigh = nonCash > totals.total;
   const overStock = cart.some((l) => l.qty > lineMax(cart, l));
   const unconfirmed = cart.some((l) => needsPharmacist(l.med) && !l.confirmed);
   const canCharge =
-    cart.length > 0 && !paying && !overStock && !unconfirmed && receivedPaisa >= totals.total && totals.total > 0;
+    cart.length > 0 && !paying && !overStock && !unconfirmed && totals.total > 0 &&
+    tendered >= totals.total && !missingRef && !noAmount && !nonCashTooHigh;
+
+  const updatePay = (id: number, patch: Partial<PayRow>) =>
+    setPayments((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+
+  /** Add another payment, starting from whatever is still unpaid. */
+  const addSplit = () => {
+    if (payments.length >= 5) return;
+    setPayments((prev) => {
+      // Make an implied full-bill amount explicit before splitting it.
+      const rows = prev.map((r) =>
+        prev.length === 1 && r.amount.trim() === "" && r.method !== "cash" ? { ...r, amount: String(fromPaisa(totals.total)) } : r,
+      );
+      const paid = rows.reduce((sum, r) => sum + (r.amount.trim() !== "" ? toPaisa(r.amount) : 0), 0);
+      const left = Math.max(0, totals.total - paid);
+      const method: PaymentMethod = rows.some((r) => r.method === "cash") ? "bkash" : "cash";
+      return [...rows, newPayRow(method, left > 0 ? String(fromPaisa(left)) : "")];
+    });
+  };
+
+  /** Put the unpaid amount (the bill minus the other rows) into this row. */
+  const fillRemaining = (id: number) => {
+    const others = payments.filter((r) => r.id !== id).reduce((sum, r) => sum + rowPaisa(r), 0);
+    updatePay(id, { amount: String(fromPaisa(Math.max(0, totals.total - others))) });
+  };
 
   // ----- checkout -----
 
@@ -344,13 +406,16 @@ export default function POSPage() {
           ...(needsPharmacist(l.med) ? { pharmacist_confirmed: l.confirmed } : {}),
         })),
         discount: fromPaisa(totals.discount),
-        payment_method: method,
-        amount_paid: fromPaisa(receivedPaisa),
+        payments: payments.map((r) => ({
+          method: r.method,
+          amount: fromPaisa(rowPaisa(r)),
+          ...(r.reference.trim() ? { reference: r.reference.trim() } : {}),
+        })),
       });
       setDone(sale);
       setCart([]);
       setDiscount("");
-      setReceived("");
+      setPayments([newPayRow()]);
       runSearch(query); // stock changed: refresh what is on screen
     } catch (e) {
       toast.error(errorText(e));
@@ -538,29 +603,80 @@ export default function POSPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5">
-            {PAYMENT_METHODS.map((p) => (
-              <button
-                key={p.key}
-                onClick={() => setMethod(p.key)}
-                className={cn(
-                  "py-2 rounded-lg border text-xs font-semibold transition-colors",
-                  method === p.key ? "border-accent bg-accent/10 text-accent" : "border-border text-muted-foreground hover:bg-muted",
+          <div className="space-y-2">
+            {payments.map((row) => (
+              <div key={row.id} className="rounded-xl border border-border p-2 space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <div className="grid grid-cols-4 gap-1.5 flex-1">
+                    {PAYMENT_METHODS.map((p) => (
+                      <button
+                        key={p.key}
+                        onClick={() => updatePay(row.id, { method: p.key })}
+                        className={cn(
+                          "py-1.5 rounded-lg border text-xs font-semibold transition-colors",
+                          row.method === p.key ? "border-accent bg-accent/10 text-accent" : "border-border text-muted-foreground hover:bg-muted",
+                        )}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                  {payments.length > 1 && (
+                    <button
+                      onClick={() => setPayments((prev) => prev.filter((r) => r.id !== row.id))}
+                      aria-label="Remove payment"
+                      className="p-1 text-muted-foreground hover:text-destructive"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number" min={0} value={row.amount} onChange={(e) => updatePay(row.id, { amount: e.target.value })}
+                    placeholder={row.method === "cash" ? "Cash received" : payments.length === 1 ? String(fromPaisa(totals.total)) : "Amount"}
+                    aria-label="Payment amount"
+                    className="flex-1 min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
+                  />
+                  <button onClick={() => fillRemaining(row.id)} className="px-2.5 py-2 rounded-lg border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+                    Exact
+                  </button>
+                </div>
+                {(row.method !== "cash" || row.reference !== "") && (
+                  <input
+                    type="text" maxLength={100} value={row.reference} onChange={(e) => updatePay(row.id, { reference: e.target.value })}
+                    placeholder={REFERENCE_HINT[row.method]}
+                    aria-label="Payment reference"
+                    className={cn(
+                      "w-full py-2 px-3 rounded-lg border bg-background text-sm",
+                      row.method !== "cash" && row.reference.trim() === "" ? "border-warning/60" : "border-border",
+                    )}
+                  />
                 )}
-              >
-                {p.label}
-              </button>
+              </div>
             ))}
+
+            <div className="flex items-center justify-between text-sm">
+              {payments.length < 5 ? (
+                <button onClick={addSplit} className="flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+                  <Plus className="h-3.5 w-3.5" /> Split payment
+                </button>
+              ) : <span />}
+              {remaining > 0 && tendered > 0 ? (
+                <span className="text-warning font-medium">Remaining {formatCurrency(fromPaisa(remaining))}</span>
+              ) : (
+                <span className="text-muted-foreground">Change <b className="text-foreground">{formatCurrency(fromPaisa(change))}</b></span>
+              )}
+            </div>
           </div>
 
-          {method === "cash" && (
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <input
-                type="number" min={0} value={received} onChange={(e) => setReceived(e.target.value)} placeholder="Cash received"
-                className="flex-1 py-2 px-3 rounded-lg border border-border bg-background"
-              />
-              <span className="text-muted-foreground">Change <b className="text-foreground">{formatCurrency(fromPaisa(change))}</b></span>
-            </div>
+          {(missingRef || nonCashTooHigh) && cart.length > 0 && (
+            <p className="flex items-center gap-1.5 text-[11px] text-warning">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {nonCashTooHigh
+                ? "Card, bKash and Nagad cannot be more than the bill. Only cash gives change."
+                : "Enter the transaction reference for card, bKash and Nagad."}
+            </p>
           )}
 
           {(overStock || unconfirmed) && (

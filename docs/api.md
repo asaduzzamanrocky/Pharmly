@@ -218,20 +218,42 @@ pharmacist chooses.
     { "medicine_id": 10, "sale_unit": "unit", "quantity": 8, "pharmacist_confirmed": true }
   ],
   "discount": 2.00,
-  "payment_method": "cash",
-  "amount_paid": 100
+  "payments": [
+    { "method": "bkash", "amount": 100, "reference": "TRX9A81K2" },
+    { "method": "cash", "amount": 50 }
+  ]
 }
 ```
 
-`sale_unit`: `unit | strip | box`. `payment_method`: `cash | card | bkash | nagad`.
+`sale_unit`: `unit | strip | box`.
+
+**Payments** (one or more, up to 5 - a split payment):
+
+| Field | Rule |
+|---|---|
+| `method` | `cash`, `card`, `bkash` or `nagad` |
+| `amount` | greater than 0, the amount tendered |
+| `reference` | **required** for `card`, `bkash` and `nagad` (bKash / Nagad transaction ID, card approval code or last digits); optional for `cash`; max 100 characters; blank counts as missing |
+
+Together the payments must cover the total. Only cash can be overpaid (cash is the only
+thing that can be handed back as change), so the total of card + bKash + Nagad payments
+must not be more than the bill. The sale keeps `amount_paid` (everything tendered) and
+`change_given`. The `payments` rows record what the sale actually received, so they always
+add up to `total` (cash tendered minus change); in the example above the bill is 120.00,
+bKash covers 100.00 and the cash row is stored as 20.00 with 30.00 change given.
+
 Stock is taken FEFO and a line can be split across batches (one `sale_items` row per
 batch). Expired batches are never used. The whole sale is one transaction: if any line
-lacks stock, the discount is larger than the bill, or `amount_paid` is below the total,
-nothing is saved (`422`). Prescription-only and controlled medicines can only be sold by
-Admin / Manager / Pharmacist and need `pharmacist_confirmed: true`. Every sold batch
-gets a `sale` row in `stock_movements`. Returns `201` with the sale, its `items`
-(with `medicine` and `batch`) and `payments`. Totals: `subtotal + tax_total - discount = total`;
-`change_given = amount_paid - total`.
+lacks stock, the discount is larger than the bill, or the payments are short, over for
+non-cash, or missing a reference, nothing is saved (`422`; errors are keyed
+`payments`, `payments.0.reference` and so on). Prescription-only and controlled medicines
+can only be sold by Admin / Manager / Pharmacist and need `pharmacist_confirmed: true`.
+Every sold batch gets a `sale` row in `stock_movements`. Returns `201` with the sale, its
+`items` (with `medicine` and `batch`) and `payments` (`method`, `amount`, `reference`).
+Totals: `subtotal + tax_total - discount = total`; `change_given = amount_paid - total`.
+
+> Changed from the first version: `payment_method` and `amount_paid` are replaced by the
+> `payments` array.
 
 ### `POST /batches`
 

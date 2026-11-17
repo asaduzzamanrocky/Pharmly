@@ -118,3 +118,17 @@ in git history and in `docs/template-backup/pos-page.original.tsx.txt`. Removed 
 now (no backend yet): camera scanner, customer picker, hold/recall. USB barcode
 scanners work (they type into the search box). Bring these back as their backends
 are built.
+
+### 2026-11-18 - Payment reference and split payment
+**Decision**: A sale has one or more `payments` rows, each with `method`, `amount` and a
+nullable `reference` (bKash / Nagad transaction ID, card approval code). The reference is
+required for card, bKash and Nagad and optional for cash. Only cash may be overpaid, so the
+non-cash total can never exceed the bill; the payments together must cover it.
+**Reason**: Mobile-money and card payments must be traceable to a transaction at the end of
+the day, and a customer often pays part in cash and part by bKash. Change can only come out
+of the till, never out of an overpaid bKash/card payment.
+**Recording**: payment rows store what the sale received (cash tendered minus change), so
+`SUM(payments.amount) = sales.total` and the cash-register totals by method are right.
+`sales.amount_paid` keeps the total tendered and `change_given` the change.
+**Not done**: reference uniqueness (the same TrxID reused on two sales) is not checked.
+

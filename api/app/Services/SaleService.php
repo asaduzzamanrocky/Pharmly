@@ -20,7 +20,7 @@ class SaleService
      * to the smallest unit, and taken from batches earliest-expiry-first.
      * Everything happens in one transaction: either the whole sale is saved or nothing.
      *
-     * @param  array{items:array,payment_method:string,amount_paid:mixed,discount?:mixed}  $data
+     * @param  array{items:array,payments:array,discount?:mixed}  $data
      */
     public function create(User $user, array $data): Sale
     {
@@ -84,10 +84,7 @@ class SaleService
             }
 
             $total = $gross - $discount;
-            $paid = Money::toPaisa($data['amount_paid']);
-            if ($paid < $total) {
-                $this->fail('amount_paid', 'Amount paid is less than the total.');
-            }
+            [$rows, $tendered] = $this->settlePayments($data['payments'], $total);
 
             $sale->update([
                 'invoice_no' => sprintf('INV-%s-%06d', now('Asia/Dhaka')->format('Ymd'), $sale->id),
@@ -95,18 +92,81 @@ class SaleService
                 'tax_total' => Money::fromPaisa($taxTotal),
                 'discount' => Money::fromPaisa($discount),
                 'total' => Money::fromPaisa($total),
-                'amount_paid' => Money::fromPaisa($paid),
-                'change_given' => Money::fromPaisa($paid - $total),
+                'amount_paid' => Money::fromPaisa($tendered),
+                'change_given' => Money::fromPaisa($tendered - $total),
             ]);
 
-            Payment::create([
-                'sale_id' => $sale->id,
-                'method' => $data['payment_method'],
-                'amount' => Money::fromPaisa($total),
-            ]);
+            foreach ($rows as $row) {
+                Payment::create([
+                    'sale_id' => $sale->id,
+                    'method' => $row['method'],
+                    'amount' => Money::fromPaisa($row['amount']),
+                    'reference' => $row['reference'],
+                ]);
+            }
 
             return $sale->load(['items.medicine', 'items.batch', 'payments']);
         });
+    }
+
+    /**
+     * Check the (possibly split) payment and work out what each payment covers.
+     *
+     * - card, bKash and Nagad need a reference (transaction ID / approval code);
+     * - they can never be more than the bill: only cash can be overpaid, because
+     *   only cash can be handed back as change;
+     * - together the payments must cover the total.
+     *
+     * Payment rows store what the sale actually received, so their sum equals the
+     * sale total (cash tendered minus the change given back). `amount_paid` on the
+     * sale keeps the full amount tendered.
+     *
+     * @return array{0:array<int,array{method:string,amount:int,reference:?string}>,1:int}  rows and total tendered
+     */
+    private function settlePayments(array $payments, int $total): array
+    {
+        $tendered = 0;
+        $nonCash = 0;
+
+        foreach ($payments as $i => $payment) {
+            $amount = Money::toPaisa($payment['amount']);
+            $tendered += $amount;
+
+            if ($payment['method'] !== 'cash') {
+                $nonCash += $amount;
+
+                if (trim((string) ($payment['reference'] ?? '')) === '') {
+                    $this->fail("payments.$i.reference", 'A transaction reference is required for '.$payment['method'].'.');
+                }
+            }
+        }
+
+        if ($nonCash > $total) {
+            $this->fail('payments', 'Card, bKash and Nagad payments cannot be more than the bill. Only cash can give change.');
+        }
+
+        if ($tendered < $total) {
+            $this->fail('payments', 'Payments do not cover the total.');
+        }
+
+        $cashToApply = $total - $nonCash;
+        $rows = [];
+
+        foreach ($payments as $payment) {
+            $amount = Money::toPaisa($payment['amount']);
+
+            if ($payment['method'] === 'cash') {
+                $amount = min($amount, $cashToApply);
+                $cashToApply -= $amount;
+            }
+
+            if ($amount > 0) {
+                $reference = trim((string) ($payment['reference'] ?? ''));
+                $rows[] = ['method' => $payment['method'], 'amount' => $amount, 'reference' => $reference !== '' ? $reference : null];
+            }
+        }
+
+        return [$rows, $tendered];
     }
 
     /** Prescription-only and controlled medicines need a pharmacist's confirmation. */

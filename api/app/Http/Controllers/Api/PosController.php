@@ -54,8 +54,10 @@ class PosController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'items.*.pharmacist_confirmed' => ['nullable', 'boolean'],
             'discount' => ['nullable', 'numeric', 'min:0'],
-            'payment_method' => ['required', 'in:cash,card,bkash,nagad'],
-            'amount_paid' => ['required', 'numeric', 'min:0'],
+            'payments' => ['required', 'array', 'min:1', 'max:5'],
+            'payments.*.method' => ['required', 'in:cash,card,bkash,nagad'],
+            'payments.*.amount' => ['required', 'numeric', 'gt:0'],
+            'payments.*.reference' => ['nullable', 'string', 'max:100', 'required_if:payments.*.method,card,bkash,nagad'],
         ]);
 
         return response()->json($this->sales->create($request->user(), $data), 201);

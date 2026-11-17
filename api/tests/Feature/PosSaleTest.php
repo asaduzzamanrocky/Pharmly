@@ -41,8 +41,7 @@ class PosSaleTest extends TestCase
     {
         return $this->postJson('/api/pos/sales', array_merge([
             'items' => $items,
-            'payment_method' => 'cash',
-            'amount_paid' => '1000',
+            'payments' => [['method' => 'cash', 'amount' => 1000]],
         ], $extra));
     }
 
@@ -204,11 +203,118 @@ class PosSaleTest extends TestCase
     {
         $this->actingAsRole('Cashier');
 
-        $this->sale([['medicine_id' => $this->med('Napa')->id, 'sale_unit' => 'box', 'quantity' => 1]], ['amount_paid' => '50'])
+        $this->sale([['medicine_id' => $this->med('Napa')->id, 'sale_unit' => 'box', 'quantity' => 1]], ['payments' => [['method' => 'cash', 'amount' => 50]]])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('amount_paid');
+            ->assertJsonValidationErrors('payments');
 
         $this->assertSame(540, $this->stockOf('Napa'));
+    }
+
+    private function napaBox(): array
+    {
+        return [['medicine_id' => $this->med('Napa')->id, 'sale_unit' => 'box', 'quantity' => 1]]; // 120.00
+    }
+
+    public function test_single_payment_is_stored_with_its_reference(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $response = $this->sale($this->napaBox(), ['payments' => [['method' => 'bkash', 'amount' => 120, 'reference' => 'TRX9A81K2']]])
+            ->assertCreated()
+            ->assertJsonPath('change_given', '0.00');
+
+        $this->assertDatabaseHas('payments', [
+            'sale_id' => $response->json('id'), 'method' => 'bkash', 'amount' => '120.00', 'reference' => 'TRX9A81K2',
+        ]);
+    }
+
+    public function test_reference_is_required_for_bkash_nagad_and_card(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        foreach (['bkash', 'nagad', 'card'] as $method) {
+            $this->sale($this->napaBox(), ['payments' => [['method' => $method, 'amount' => 120]]])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('payments.0.reference');
+
+            // A blank reference is the same as none.
+            $this->sale($this->napaBox(), ['payments' => [['method' => $method, 'amount' => 120, 'reference' => '   ']]])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('payments.0.reference');
+        }
+
+        $this->assertSame(540, $this->stockOf('Napa'));
+        $this->assertDatabaseCount('sales', 0);
+    }
+
+    public function test_reference_is_optional_for_cash(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'cash', 'amount' => 120]]])->assertCreated();
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'cash', 'amount' => 120, 'reference' => 'Receipt 15']]])
+            ->assertCreated();
+    }
+
+    public function test_split_payment_cash_and_bkash_covers_the_sale(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $response = $this->sale($this->napaBox(), ['payments' => [
+            ['method' => 'bkash', 'amount' => 100, 'reference' => 'TRX1'],
+            ['method' => 'cash', 'amount' => 50],
+        ]])->assertCreated()
+            ->assertJsonPath('total', '120.00')
+            ->assertJsonPath('amount_paid', '150.00')
+            ->assertJsonPath('change_given', '30.00');
+
+        // Payment rows record what the sale received: bKash 100 + cash 20 = 120.
+        $payments = collect($response->json('payments'))->keyBy('method');
+        $this->assertSame('100.00', $payments['bkash']['amount']);
+        $this->assertSame('TRX1', $payments['bkash']['reference']);
+        $this->assertSame('20.00', $payments['cash']['amount']);
+        $this->assertSame(12000, (int) round(collect($response->json('payments'))->sum(fn ($p) => (float) $p['amount']) * 100));
+    }
+
+    public function test_split_payment_that_is_short_is_rejected(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $this->sale($this->napaBox(), ['payments' => [
+            ['method' => 'bkash', 'amount' => 100, 'reference' => 'TRX1'],
+            ['method' => 'cash', 'amount' => 19.99],
+        ]])->assertUnprocessable()->assertJsonValidationErrors('payments');
+
+        $this->assertSame(540, $this->stockOf('Napa'));
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_only_cash_can_be_overpaid(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        // bKash alone for more than the bill: nothing to give change from.
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'bkash', 'amount' => 150, 'reference' => 'TRX2']]])
+            ->assertUnprocessable()->assertJsonValidationErrors('payments');
+
+        // Two non-cash payments that together exceed the bill.
+        $this->sale($this->napaBox(), ['payments' => [
+            ['method' => 'bkash', 'amount' => 100, 'reference' => 'TRX3'],
+            ['method' => 'card', 'amount' => 50, 'reference' => '4242'],
+        ]])->assertUnprocessable()->assertJsonValidationErrors('payments');
+    }
+
+    public function test_payments_are_validated(): void
+    {
+        $this->actingAsRole('Cashier');
+
+        $this->sale($this->napaBox(), ['payments' => []])->assertUnprocessable()->assertJsonValidationErrors('payments');
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'cheque', 'amount' => 120]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('payments.0.method');
+        $this->sale($this->napaBox(), ['payments' => [['method' => 'cash', 'amount' => 0]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('payments.0.amount');
+        $this->sale($this->napaBox(), ['payments' => array_fill(0, 6, ['method' => 'cash', 'amount' => 20])])
+            ->assertUnprocessable()->assertJsonValidationErrors('payments');
     }
 
     public function test_discount_cannot_exceed_the_bill(): void

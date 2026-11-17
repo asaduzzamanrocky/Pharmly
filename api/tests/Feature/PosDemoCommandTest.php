@@ -32,8 +32,7 @@ class PosDemoCommandTest extends TestCase
     {
         return app(SaleService::class)->create($this->cashier(), [
             'items' => [['medicine_id' => $m->id, 'sale_unit' => 'unit', 'quantity' => $qty]],
-            'payment_method' => 'cash',
-            'amount_paid' => 1000,
+            'payments' => [['method' => 'cash', 'amount' => 1000]],
         ]);
     }
 
@@ -108,8 +107,7 @@ class PosDemoCommandTest extends TestCase
                 ['medicine_id' => $real->id, 'sale_unit' => 'unit', 'quantity' => 1],
                 ['medicine_id' => $napa->id, 'sale_unit' => 'unit', 'quantity' => 1],
             ],
-            'payment_method' => 'cash',
-            'amount_paid' => 500,
+            'payments' => [['method' => 'cash', 'amount' => 500]],
         ]);
         $before = [Batch::count(), Sale::count(), StockMovement::count()];
 

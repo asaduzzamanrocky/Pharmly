@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Payment extends Model
 {
-    protected $fillable = ['sale_id', 'method', 'amount'];
+    protected $fillable = ['sale_id', 'method', 'amount', 'reference'];
 
     protected $casts = ['amount' => 'decimal:2'];
 }

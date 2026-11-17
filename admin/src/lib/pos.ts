@@ -76,14 +76,14 @@ export interface SaleResponse {
   change_given: string;
   created_at: string;
   items: SaleItemRow[];
-  payments: { method: PaymentMethod }[];
+  payments: { method: PaymentMethod; amount: string; reference: string | null }[];
 }
 
 export interface SalePayload {
   items: { medicine_id: number; sale_unit: SaleUnitKey; quantity: number; pharmacist_confirmed?: boolean }[];
   discount?: number;
-  payment_method: PaymentMethod;
-  amount_paid: number;
+  /** Split payment: card, bKash and Nagad need a reference; together they must cover the total. */
+  payments: { method: PaymentMethod; amount: number; reference?: string }[];
 }
 
 export const searchMedicines = (q: string) =>
