@@ -286,24 +286,19 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Next step to do:** the written build plan (Parts A to F, with its "Before going live" checklist) is **not in
-the repository**, so Parts B, D, E and F could not be started. Put the plan text in `docs/build-plan.md`
-(or paste it in chat), then continue from it. Do not guess what the parts contain.
+**Next step to do:** Part D step 13 of `docs/build-plan.md` (agent framework: `agent_tasks`, `audit_logs`, Claude client with a fake
+default, Agent Inbox page). Parts A, B and C are finished in code (build mode: syntax checks only; every skipped test is listed in
+`docs/testing-backlog.md`). After D (steps 13 to 15) come Part E (steps 16 to 22) and then Part F (full testing).
 
-Done so far (build mode: syntax checks only, tests for new work go to `docs/testing-backlog.md`):
-- Phase 2 and Phase 4 as listed in section 5; Part C (the Next.js store) is complete in code.
-- Part A step 1: VAT mode. Also done in the last session: separate unverified store accounts + OTP, password
-  reset by OTP, store search with typo tolerance, "Mark refunded", real prescription queue (mock pages removed).
+Working mode (from the plan): no new tests until Part F; `php -l` on changed PHP files, `npx tsc --noEmit` in `/admin` and `/storefront` at
+the end of each Part; running the existing test suite as a regression check is allowed; commit after each step; add skipped tests to
+`docs/testing-backlog.md`; list removed template features and "Decisions for the owner" in `docs/decisions.md`; never call real paid
+services or send real messages (fake / sandbox drivers by default).
 
-Still open, from the checklists above (probably Part A / B in the plan, confirm with it):
-- `medicine:import {csv}` and the 50,000-medicine search speed test (target under 300 ms).
-- Phase 3: purchasing, goods received, supplier returns, expenses, customer dues, reports (sales, purchase, stock
-  value, expiry, P&L, VAT, controlled-drug register export). VAT reports must use `App\Support\Vat` and the
-  stored `sales.prices_include_vat` / `orders.prices_include_vat`; they must include `order_refunds`.
-- Phase 5 agents, Phase 6 hardening.
-- Part F (full testing): write every test in `docs/testing-backlog.md`, run the whole suite, check the MySQL
-  migrations and the append-only triggers on MySQL, the 50,000-medicine speed test, Playwright e2e for admin and
-  storefront, then the "Before going live" checklist.
+Done since the plan was added: VAT mode, POS discount, medicine import and bulk seeder, purchase orders, goods received, supplier returns,
+supplier dues and payments, customer dues (baki khata), expenses, nine reports with Excel / PDF export, dashboard on real data, plus
+OTP / separate store accounts, store search typo tolerance, "Mark refunded" and the real prescription queue.
 
-Known risks to carry into testing: payment and courier drivers are unverified against live sandboxes (Nagad least
-certain); the MySQL trigger SQL has never been run on MySQL; the dev database has had migrations applied by hand.
+Known risks to carry into testing: payment and courier drivers are unverified against live sandboxes (Nagad least certain); the MySQL
+trigger SQL has never been run on MySQL; the dev database has had migrations applied by hand; `composer require` added openspout and
+dompdf (free libraries) for the report exports.
