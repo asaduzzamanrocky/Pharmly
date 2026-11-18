@@ -222,10 +222,11 @@ status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, cust
 **Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
 **Phase 6 — Hardening**
-Backups, rate limits, monitoring, multi-branch, Bangla translations.
-Offline billing — **to decide**: (A) run the system on a PC inside the shop (works on
-the local network without internet) or (B) browser offline mode with sync (risk of
-stock conflicts between devices).
+Done (build + tests): login / API rate limits, audit log with viewer, idle timeout, stock adjustments, `backup:run` (nightly, local folder),
+multi-branch (branch-scoped stock, approved transfers), staff accounts / roles, Bangla admin for menus and POS, offline Option A (shop PC on
+the local network, docs/setup.md 5c), deployment guide (docs/deploy.md).
+Still to do: real monitoring / alerting on the VPS, Bangla for the other admin screens, encrypted off-site backup copies, a desktop / offline
+app (NativePHP) only if the owner asks. Offline billing decision: Option A is the supported approach; browser offline mode with sync is NOT built.
 
 ---
 
@@ -286,9 +287,11 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Next step to do:** Part F (full testing) of `docs/build-plan.md`. Parts A to E are finished in code (build mode: syntax checks only; every skipped
-test is listed in `docs/testing-backlog.md`). Part E added branches, staff management, security (rate limits, audit log, idle timeout, stock
-adjustments), backups (`backup:run`), a Bangla admin (menus + POS), the offline Option A notes (docs/setup.md 5c) and `docs/deploy.md`.
+**Next step to do:** the owner reads the **Final report** (end of the last chat message and the Part F notes in `docs/decisions.md`: "Decisions for the
+owner", bugs found by the tests, MySQL result, speed numbers), then works through the "Before going live" checklist in `docs/deploy.md`.
+Parts A to F are finished: 490+ feature / unit tests pass on SQLite and MariaDB, `pint --test` passes, both Next.js apps build, and the
+Playwright flows in `admin/e2e` and `storefront/e2e` pass (`npm run e2e` in each app; they use a throw-away database and fake drivers).
+Open items are listed in `docs/testing-backlog.md` ("Status after Part F") and in the final report.
 
 Working mode (from the plan): no new tests until Part F; `php -l` on changed PHP files, `npx tsc --noEmit` in `/admin` and `/storefront` at
 the end of each Part; running the existing test suite as a regression check is allowed; commit after each step; add skipped tests to
@@ -300,6 +303,7 @@ supplier dues and payments, customer dues (baki khata), expenses, nine reports w
 agents with the Agent Inbox and chat webhooks, refill reminders, plus
 OTP / separate store accounts, store search typo tolerance, "Mark refunded" and the real prescription queue.
 
-Known risks to carry into testing: payment and courier drivers are unverified against live sandboxes (Nagad least certain); the MySQL
-trigger SQL has never been run on MySQL; the dev database has had migrations applied by hand; `composer require` added openspout and
-dompdf (free libraries) for the report exports.
+Known risks: payment and courier drivers are unverified against live sandboxes (Nagad least certain); the MySQL trigger SQL now runs on MariaDB
+10.4 (all tests pass) but not yet on the production MySQL 8; XAMPP's own MariaDB on this PC does not start (stray replication files in its data
+folder, see docs/decisions.md); `openspout` and `dompdf` (free libraries) are used for report exports (after `composer install` run
+`composer dump-autoload -o` if "OpenSpout class not found" appears).
