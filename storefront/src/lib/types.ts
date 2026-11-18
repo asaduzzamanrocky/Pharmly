@@ -49,6 +49,7 @@ export interface ShopSettings {
   shop_phone: string;
   licence_no: string;
   delivery_fee: string;
+  prices_include_vat: boolean;
   online_rx_enabled: boolean;
   payment_methods: string[];
 }
@@ -77,6 +78,7 @@ export interface Order {
   order_no: string;
   status: OrderStatus;
   placed_at: string;
+  prices_include_vat: boolean;
   subtotal: string;
   tax_total: string;
   delivery_fee: string;
@@ -85,7 +87,7 @@ export interface Order {
   delivery_option: "delivery" | "pickup";
   address: { recipient_name: string; recipient_phone: string; address_line: string; area: string; city: string } | null;
   requires_prescription: boolean;
-  items: { id: number; name: string; sale_unit: string; quantity: number; line_total: string }[];
+  items: { id: number; name: string; sale_unit: string; quantity: number; line_total: string; tax_amount: string }[];
   delivery: { courier: string; tracking_no: string | null; status: string } | null;
   prescriptions: { id: number; status: string; reject_reason: string | null }[];
   needs_prescription_upload: boolean;

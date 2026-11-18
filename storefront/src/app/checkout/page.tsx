@@ -27,7 +27,7 @@ function Checkout() {
   const [doctor, setDoctor] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [quote, setQuote] = useState<{ subtotal: string; tax_total: string; delivery_fee: string; total: string } | null>(null);
+  const [quote, setQuote] = useState<{ subtotal: string; tax_total: string; delivery_fee: string; total: string; prices_include_vat: boolean } | null>(null);
 
   useEffect(() => {
     api.get<ShopSettings>("settings").then(setShop).catch(() => {});
@@ -50,7 +50,7 @@ function Checkout() {
     let current = true;
     const t0 = setTimeout(() => {
       api
-        .post<{ subtotal: string; tax_total: string; delivery_fee: string; total: string }>("checkout/quote", { items, delivery_option: delivery })
+        .post<{ subtotal: string; tax_total: string; delivery_fee: string; total: string; prices_include_vat: boolean }>("checkout/quote", { items, delivery_option: delivery })
         .then((q) => {
           if (current) {
             setQuote(q);
@@ -192,8 +192,17 @@ function Checkout() {
         <hr className="border-border" />
         {quote && (
           <div className="text-sm space-y-1">
-            <p className="flex justify-between"><span>{t("cart.subtotal")}</span><span>{taka(quote.subtotal)}</span></p>
-            <p className="flex justify-between"><span>{t("co.vat")}</span><span>{taka(quote.tax_total)}</span></p>
+            {quote.prices_include_vat ? (
+              <>
+                <p className="flex justify-between"><span>{t("cart.subtotalIncl")}</span><span>{taka(Number(quote.subtotal) + Number(quote.tax_total))}</span></p>
+                <p className="flex justify-between text-muted-foreground"><span>{t("co.vatIncl")}</span><span>{taka(quote.tax_total)}</span></p>
+              </>
+            ) : (
+              <>
+                <p className="flex justify-between"><span>{t("cart.subtotal")}</span><span>{taka(quote.subtotal)}</span></p>
+                <p className="flex justify-between"><span>{t("co.vat")}</span><span>{taka(quote.tax_total)}</span></p>
+              </>
+            )}
             <p className="flex justify-between"><span>{t("co.fee")}</span><span>{taka(quote.delivery_fee)}</span></p>
             <p className="flex justify-between font-bold text-base"><span>{t("co.total")}</span><span>{taka(quote.total)}</span></p>
           </div>

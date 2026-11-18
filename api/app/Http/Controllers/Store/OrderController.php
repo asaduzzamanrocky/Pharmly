@@ -85,6 +85,7 @@ class OrderController extends Controller
             'delivery_fee' => Money::fromPaisa($q['delivery_fee']),
             'total' => Money::fromPaisa($q['total']),
             'requires_prescription' => $q['requires_prescription'],
+            'prices_include_vat' => $q['prices_include_vat'],
         ]);
     }
 

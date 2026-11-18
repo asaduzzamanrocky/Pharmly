@@ -14,6 +14,7 @@ import {
 } from "@/lib/pos";
 import { printReceipt } from "@/lib/receipt";
 import { currentShift, openShift, type Shift } from "@/lib/shifts";
+import { getBusinessSettings } from "@/lib/settings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerPicker from "@/components/pos/CustomerPicker";
 import DoctorPicker from "@/components/pos/DoctorPicker";
@@ -202,6 +203,14 @@ export default function POSPage() {
   const [similar, setSimilar] = useState<Alternatives | null>(null);
   const [similarLoading, setSimilarLoading] = useState(false);
 
+  // VAT mode from the shop settings (default: prices include VAT). The server decides the real amounts.
+  const [includeVat, setIncludeVat] = useState(true);
+  useEffect(() => {
+    getBusinessSettings()
+      .then((s) => setIncludeVat(s.prices_include_vat === "1"))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
@@ -326,14 +335,17 @@ export default function POSPage() {
     let subtotal = 0;
     let tax = 0;
     for (const l of cart) {
-      const lineTotal = toPaisa(unitOf(l).price) * l.qty;
-      subtotal += lineTotal;
-      tax += Math.round((lineTotal * Number(l.med.tax_rate)) / 100);
+      const base = toPaisa(unitOf(l).price) * l.qty;
+      const rate = Number(l.med.tax_rate);
+      // Prices include VAT: the VAT is inside the price. Otherwise it is added on top.
+      const lineTax = includeVat ? Math.round((base * rate) / (100 + rate)) : Math.round((base * rate) / 100);
+      subtotal += includeVat ? base - lineTax : base;
+      tax += lineTax;
     }
     const gross = subtotal + tax;
     const disc = Math.min(toPaisa(discount || 0), gross);
     return { subtotal, tax, discount: disc, total: gross - disc };
-  }, [cart, discount]);
+  }, [cart, discount, includeVat]);
 
   // Payments. A lone card / bKash / Nagad payment with no amount typed means "the full bill".
   const rowPaisa = (r: PayRow) =>
@@ -638,8 +650,8 @@ export default function POSPage() {
         {/* Totals and payment */}
         <div className="p-4 border-t border-border space-y-3">
           <div className="space-y-1 text-sm">
-            <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatCurrency(fromPaisa(totals.subtotal))}</span></div>
-            <div className="flex justify-between text-muted-foreground"><span>Tax</span><span>{formatCurrency(fromPaisa(totals.tax))}</span></div>
+            <div className="flex justify-between text-muted-foreground"><span>Subtotal (excl. VAT)</span><span>{formatCurrency(fromPaisa(totals.subtotal))}</span></div>
+            <div className="flex justify-between text-muted-foreground"><span>{includeVat ? "VAT (included)" : "VAT"}</span><span>{formatCurrency(fromPaisa(totals.tax))}</span></div>
             <div className="flex justify-between items-center text-muted-foreground">
               <span>Discount (৳)</span>
               <input

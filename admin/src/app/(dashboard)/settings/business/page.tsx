@@ -140,6 +140,28 @@ export default function BusinessSettingsPage() {
         </div>
       </section>
 
+      <section className="bg-card rounded-xl border border-border p-5 space-y-3">
+        <h2 className="font-semibold text-foreground text-lg">VAT on prices</h2>
+        {([
+          ["prices_include_vat", "Prices include VAT", "On (default): the price you set for a medicine is what the customer pays, and the VAT inside it is shown on the receipt. Off: VAT is added on top of the price. Past sales keep the mode they were made with."],
+          ["tax_invoice_enabled", "Receipts are tax invoices", "Off (default): the receipt is titled \"Receipt\". Turn on only when the shop may issue NBR tax invoices (Mushak 6.3)."],
+        ] as const).map(([key, label, help]) => (
+          <label key={key} className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              disabled={!canEdit}
+              checked={form[key] === "1"}
+              onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.checked ? "1" : "0" }))}
+            />
+            <span>
+              <b>{label}</b>
+              <span className="block text-[11px] text-muted-foreground">{help}</span>
+            </span>
+          </label>
+        ))}
+      </section>
+
       <section className="bg-card rounded-xl border border-border p-5 space-y-4">
         <h2 className="font-semibold text-foreground text-lg">Receipt</h2>
         <div className="space-y-1">

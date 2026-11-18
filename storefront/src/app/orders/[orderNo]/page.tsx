@@ -131,11 +131,11 @@ function OrderPage() {
         {order.items.map((i) => (
           <p key={i.id} className="flex justify-between gap-2">
             <span>{i.quantity} × {i.name} ({t(`unit.${i.sale_unit as "unit" | "strip" | "box"}` as Key)})</span>
-            <span>{taka(i.line_total)}</span>
+            <span>{taka(order.prices_include_vat ? Number(i.line_total) + Number(i.tax_amount) : Number(i.line_total))}</span>
           </p>
         ))}
         <hr className="border-border my-2" />
-        <p className="flex justify-between"><span>{t("co.vat")}</span><span>{taka(order.tax_total)}</span></p>
+        <p className="flex justify-between"><span>{t(order.prices_include_vat ? "co.vatIncl" : "co.vat")}</span><span>{taka(order.tax_total)}</span></p>
         <p className="flex justify-between"><span>{t("co.fee")}</span><span>{taka(order.delivery_fee)}</span></p>
         <p className="flex justify-between font-bold text-base"><span>{t("co.total")}</span><span>{taka(order.total)}</span></p>
         <p className="text-muted-foreground">

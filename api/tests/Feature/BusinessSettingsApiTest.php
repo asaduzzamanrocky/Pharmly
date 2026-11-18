@@ -85,6 +85,8 @@ class BusinessSettingsApiTest extends TestCase
             'licence_no' => '',
             'vat_rate' => '0.00',
             'receipt_footer' => 'Thank you for your purchase!',
+            'prices_include_vat' => '1',
+            'tax_invoice_enabled' => '0',
             'online_rx_enabled' => '0',
             'delivery_fee' => '60.00',
         ]);
@@ -161,6 +163,7 @@ class BusinessSettingsApiTest extends TestCase
 
     public function test_each_sold_item_keeps_the_vat_rate_it_was_sold_at(): void
     {
+        Setting::updateOrCreate(['key' => 'prices_include_vat'], ['value' => '0']);   // these tests are about VAT added on top
         $five = $this->taxedMedicine('5.00');
         $none = $this->taxedMedicine('0.00');
         $this->actingAsRole('Cashier');

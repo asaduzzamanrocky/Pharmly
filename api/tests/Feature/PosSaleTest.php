@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Batch;
 use App\Models\Medicine;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\User;
@@ -133,6 +134,7 @@ class PosSaleTest extends TestCase
 
     public function test_tax_is_added_per_line(): void
     {
+        Setting::updateOrCreate(['key' => 'prices_include_vat'], ['value' => '0']);   // these tests are about VAT added on top
         $this->actingAsRole('Cashier');
         $medicine = Medicine::create([
             'name' => 'Taxed Syrup', 'dosage_form' => 'Syrup', 'strength' => '100 ml',

@@ -13,6 +13,7 @@ use App\Services\BusinessSettings;
 use App\Services\Couriers\CourierManager;
 use App\Services\StockService;
 use App\Support\Money;
+use App\Support\Vat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,13 +34,14 @@ class OrderService
      * Work out lines and totals for a cart, or explain what is wrong with it.
      *
      * @param  array<int,array{medicine_id:int,sale_unit:string,quantity:int}>  $items
-     * @return array{lines:array<int,array<string,mixed>>,subtotal:int,tax:int,delivery_fee:int,total:int,requires_prescription:bool}
+     * @return array{lines:array<int,array<string,mixed>>,subtotal:int,tax:int,delivery_fee:int,total:int,requires_prescription:bool,prices_include_vat:bool}
      */
     public function quote(array $items, string $deliveryOption): array
     {
         $medicines = Medicine::with('generic')->whereIn('id', collect($items)->pluck('medicine_id'))->get()->keyBy('id');
         $stock = $this->catalogue->stockFor($medicines->keys());
         $rxEnabled = $this->catalogue->rxEnabled();
+        $includeVat = $this->settings->pricesIncludeVat();
 
         $errors = [];
         $lines = [];
@@ -82,8 +84,7 @@ class OrderService
                 continue;
             }
 
-            $line = Money::toPaisa($m->selling_price) * $base;
-            $lineTax = (int) round($line * (float) $m->tax_rate / 100);
+            ['net' => $line, 'tax' => $lineTax] = Vat::line(Money::toPaisa($m->selling_price), $base, $m->tax_rate, $includeVat);
             $subtotal += $line;
             $tax += $lineTax;
             $rx = $rx || $m->requires_prescription;
@@ -112,6 +113,7 @@ class OrderService
             'delivery_fee' => $fee,
             'total' => $subtotal + $tax + $fee,
             'requires_prescription' => $rx,
+            'prices_include_vat' => $includeVat,
         ];
     }
 
@@ -130,6 +132,7 @@ class OrderService
                 'tax_total' => Money::fromPaisa($quote['tax']),
                 'delivery_fee' => Money::fromPaisa($quote['delivery_fee']),
                 'total' => Money::fromPaisa($quote['total']),
+                'prices_include_vat' => $quote['prices_include_vat'],
                 'payment_method' => $data['payment_method'],
                 'payment_status' => 'unpaid',
                 'delivery_option' => $data['delivery_option'],

@@ -18,10 +18,17 @@ class BusinessSettings
         'bin' => '',                         // Business Identification Number (NBR)
         'licence_no' => '',                  // DGDA drug licence number
         'vat_rate' => '0.00',                // standard VAT % (default for new medicines)
+        'prices_include_vat' => '1',         // 1 = a price already contains VAT (shown inside it); 0 = VAT is added on top
+        'tax_invoice_enabled' => '0',        // 1 = the receipt is titled TAX INVOICE (only when the shop may issue one)
         'receipt_footer' => 'Thank you for your purchase!',
         'online_rx_enabled' => '0',          // 1 = prescription medicines may be ordered online (DGDA rules confirmed)
         'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders
     ];
+
+    public function pricesIncludeVat(): bool
+    {
+        return $this->all()['prices_include_vat'] === '1';
+    }
 
     /** @return array<string,string> */
     public function all(): array

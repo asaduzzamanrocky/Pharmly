@@ -11,13 +11,14 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Vat;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SaleService
 {
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private BusinessSettings $settings) {}
 
     /**
      * Complete a POS sale. Each cart line is sold as unit / strip / box, converted
@@ -35,7 +36,11 @@ class SaleService
                 $this->fail('shift', 'Open a cash register shift before selling.');
             }
 
+            // VAT mode is remembered on the sale: prices include VAT (default) or VAT is added on top.
+            $includeVat = $this->settings->pricesIncludeVat();
+
             $sale = Sale::create([
+                'prices_include_vat' => $includeVat,
                 'user_id' => $user->id,
                 'cash_shift_id' => $shift->id,
                 'customer_id' => $data['customer_id'] ?? null,
@@ -74,8 +79,8 @@ class SaleService
                 $unitPrice = Money::toPaisa($medicine->selling_price);
 
                 foreach ($allocations as $allocation) {
-                    $lineTotal = $unitPrice * $allocation['qty'];
-                    $tax = (int) round($lineTotal * (float) $medicine->tax_rate / 100);
+                    // line_total is the amount before VAT, tax_amount the VAT; together they are what the customer pays.
+                    ['net' => $lineTotal, 'tax' => $tax] = Vat::line($unitPrice, $allocation['qty'], $medicine->tax_rate, $includeVat);
 
                     $item = SaleItem::create([
                         'sale_id' => $sale->id,

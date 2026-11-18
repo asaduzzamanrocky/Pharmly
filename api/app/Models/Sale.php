@@ -18,6 +18,7 @@ class Sale extends Model
         'amount_paid',
         'change_given',
         'status',
+        'prices_include_vat',
     ];
 
     protected $casts = [
@@ -27,6 +28,7 @@ class Sale extends Model
         'total' => 'decimal:2',
         'amount_paid' => 'decimal:2',
         'change_given' => 'decimal:2',
+        'prices_include_vat' => 'boolean',
     ];
 
     public function items()

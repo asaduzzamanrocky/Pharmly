@@ -38,12 +38,16 @@ class BusinessSettingsController extends Controller
             'vat_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'online_rx_enabled' => ['sometimes', 'boolean'],
+            'prices_include_vat' => ['sometimes', 'boolean'],
+            'tax_invoice_enabled' => ['sometimes', 'boolean'],
             'delivery_fee' => ['sometimes', 'numeric', 'min:0', 'max:100000'],
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
         $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');
-        if (array_key_exists('online_rx_enabled', $data)) {
-            $data['online_rx_enabled'] = $data['online_rx_enabled'] ? '1' : '0';
+        foreach (['online_rx_enabled', 'prices_include_vat', 'tax_invoice_enabled'] as $flag) {
+            if (array_key_exists($flag, $data)) {
+                $data[$flag] = $data[$flag] ? '1' : '0';
+            }
         }
         if (array_key_exists('delivery_fee', $data)) {
             $data['delivery_fee'] = number_format((float) $data['delivery_fee'], 2, '.', '');

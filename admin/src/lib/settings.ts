@@ -12,6 +12,10 @@ export interface BusinessSettings {
   licence_no: string;
   /** Standard VAT %, the default for new medicines. */
   vat_rate: string;
+  /** "1" = a price already contains VAT (default); "0" = VAT is added on top of the price. */
+  prices_include_vat: string;
+  /** "1" = receipts are titled TAX INVOICE; otherwise just Receipt. */
+  tax_invoice_enabled: string;
   receipt_footer: string;
   /** "1" when prescription medicines may be ordered online (only after the owner confirms the DGDA rules). */
   online_rx_enabled: string;
@@ -46,6 +50,8 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   bin: "",
   licence_no: "",
   vat_rate: "0.00",
+  prices_include_vat: "1",
+  tax_invoice_enabled: "0",
   receipt_footer: "Thank you for your purchase!",
   online_rx_enabled: "0",
   delivery_fee: "60.00",

@@ -6,6 +6,7 @@ use App\Models\Batch;
 use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\Prescription;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -40,6 +41,7 @@ class OnlineOrdersApiTest extends TestCase
 
     public function test_an_order_is_priced_by_the_server_with_vat_and_delivery_fee(): void
     {
+        Setting::updateOrCreate(['key' => 'prices_include_vat'], ['value' => '0']);   // these tests are about VAT added on top
         $m = $this->medicine('Napa', ['selling_price' => '1.50', 'tax_rate' => 5]);
         $this->batch($m, 1000);
         $this->setting('delivery_fee', '60.00');

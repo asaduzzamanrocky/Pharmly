@@ -18,6 +18,7 @@ class OrderPresenter
             'order_no' => $order->order_no,
             'status' => $order->status,
             'placed_at' => $order->created_at->toIso8601String(),
+            'prices_include_vat' => (bool) $order->prices_include_vat,
             'subtotal' => $order->subtotal,
             'tax_total' => $order->tax_total,
             'delivery_fee' => $order->delivery_fee,

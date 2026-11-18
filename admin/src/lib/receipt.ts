@@ -1,4 +1,6 @@
 // Receipt printing for the POS and for reprints from the sales pages.
+// The title is "Receipt" unless the shop has turned on tax_invoice_enabled (then "TAX INVOICE").
+// A sale remembers its VAT mode: prices_include_vat = VAT is inside the price, otherwise it was added on top.
 // 58 mm or 80 mm thermal layout, English or Bangla labels, shop details and BIN from the
 // business settings, and VAT shown per line and per rate (the fields an NBR tax invoice needs:
 // seller name, address and BIN, invoice number, date and time, item, quantity, price, VAT, total).
@@ -28,6 +30,8 @@ export interface ReceiptSale {
   created_at: string;
   subtotal: string;
   tax_total: string;
+  /** true = the prices on this sale already contain VAT. Missing on old data = VAT was added on top. */
+  prices_include_vat?: boolean;
   discount: string;
   total: string;
   amount_paid: string;
@@ -52,7 +56,8 @@ export const DEFAULT_RECEIPT_OPTIONS: ReceiptOptions = { width: "80", lang: "en"
 
 const LABELS = {
   en: {
-    title: "TAX INVOICE",
+    title: "RECEIPT",
+    taxInvoice: "TAX INVOICE",
     bin: "BIN",
     licence: "Drug licence",
     phone: "Phone",
@@ -71,10 +76,12 @@ const LABELS = {
     change: "Change",
     unit: { unit: "pc", strip: "strip", box: "box" } as Record<SaleUnitKey, string>,
     method: METHOD_LABEL as Record<PaymentMethod, string>,
-    vatNote: "VAT amounts are included in the total above",
+    vatIncluded: "Prices include VAT",
+    vatAdded: "VAT is added to the prices",
   },
   bn: {
-    title: "কর চালান",
+    title: "রসিদ",
+    taxInvoice: "কর চালান",
     bin: "বিআইএন",
     licence: "ড্রাগ লাইসেন্স",
     phone: "ফোন",
@@ -93,7 +100,8 @@ const LABELS = {
     change: "ফেরত",
     unit: { unit: "পিস", strip: "স্ট্রিপ", box: "বক্স" } as Record<SaleUnitKey, string>,
     method: { cash: "ক্যাশ", card: "কার্ড", bkash: "bKash", nagad: "Nagad" } as Record<PaymentMethod, string>,
-    vatNote: "ভ্যাট উপরের মোটের অন্তর্ভুক্ত",
+    vatIncluded: "মূল্যে ভ্যাট অন্তর্ভুক্ত",
+    vatAdded: "মূল্যের সাথে ভ্যাট যোগ হয়েছে",
   },
 } as const;
 
@@ -108,6 +116,8 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
   const narrow = options.width === "58";
   const when = new Date(sale.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" });
   const cashier = sale.cashier ?? sale.user?.name ?? "";
+  const includeVat = sale.prices_include_vat === true;
+  const title = settings.tax_invoice_enabled === "1" ? t.taxInvoice : t.title;
 
   // One printed line per cart line: a line taken from two batches is still one line.
   const lines = new Map<number, { name: string; qty: number; unit: SaleUnitKey; unitPrice: number; total: number; vat: number; rate: string }>();
@@ -122,7 +132,8 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
       rate: it.tax_rate,
     };
     row.qty += it.base_qty / it.unit_size;
-    row.total += toPaisa(it.line_total);
+    // What the customer paid for the line: the net amount plus its VAT (in both VAT modes).
+    row.total += toPaisa(it.line_total) + (includeVat ? toPaisa(it.tax_amount) : 0);
     row.vat += toPaisa(it.tax_amount);
     lines.set(it.line_no, row);
   }
@@ -189,7 +200,7 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
   </style></head><body>
     <div class="c shop">${esc(settings.shop_name)}</div>
     <div class="c">${header}</div>
-    <div class="c title">${t.title}</div><hr>
+    <div class="c title">${title}</div><hr>
     <div class="row"><span>${t.invoice}</span><span class="bold">${esc(sale.invoice_no)}</span></div>
     <div class="row"><span>${t.date}</span><span>${esc(when)}</span></div>
     ${cashier ? `<div class="row"><span>${t.cashier}</span><span>${esc(cashier)}</span></div>` : ""}
@@ -199,6 +210,7 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
     ${itemRows}<hr>
     <div class="row"><span>${t.subtotal}</span><span>${formatCurrency(sale.subtotal)}</span></div>
     ${vatRows}
+    ${vatRows ? `<div class="small">${includeVat ? t.vatIncluded : t.vatAdded}</div>` : ""}
     ${toPaisa(sale.discount) > 0 ? `<div class="row"><span>${t.discount}</span><span>-${formatCurrency(sale.discount)}</span></div>` : ""}
     <div class="row total"><span>${t.grandTotal}</span><span>${formatCurrency(sale.total)}</span></div>
     <hr>

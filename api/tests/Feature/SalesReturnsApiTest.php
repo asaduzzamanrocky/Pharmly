@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnRefund;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\User;
@@ -423,6 +424,7 @@ class SalesReturnsApiTest extends TestCase
 
     public function test_tax_is_refunded_with_the_goods(): void
     {
+        Setting::updateOrCreate(['key' => 'prices_include_vat'], ['value' => '0']);   // these tests are about VAT added on top
         $taxed = Medicine::create([
             'name' => 'Taxed Syrup', 'dosage_form' => 'Syrup', 'strength' => '100 ml',
             'unit_id' => Unit::first()->id, 'selling_price' => '10.00', 'mrp' => '12.00', 'tax_rate' => '5.00', 'is_active' => true,

@@ -65,8 +65,8 @@ class ReturnService
                     }
                     $take = min($left, $available);
 
-                    $rowGross = Money::toPaisa($row->unit_price) * $take
-                        + (int) round(Money::toPaisa($row->tax_amount) * $take / $row->base_qty);
+                    // line_total (before VAT) + tax_amount is what was paid for the row, whichever VAT mode applied.
+                    $rowGross = (int) round((Money::toPaisa($row->line_total) + Money::toPaisa($row->tax_amount)) * $take / $row->base_qty);
                     $refund = $gross > 0 ? (int) round($rowGross * $total / $gross) : 0;   // shares the bill's discount
 
                     $this->stock->returnToBatch($row->batch()->lockForUpdate()->first(), $take, $return, $user, 'Sales return');

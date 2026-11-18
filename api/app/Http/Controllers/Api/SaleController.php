@@ -111,6 +111,7 @@ class SaleController extends Controller
             'invoice_no' => $sale->invoice_no,
             'created_at' => $sale->created_at->toIso8601String(),
             'status' => $sale->status,
+            'prices_include_vat' => (bool) $sale->prices_include_vat,
             'subtotal' => $sale->subtotal,
             'tax_total' => $sale->tax_total,
             'discount' => $sale->discount,

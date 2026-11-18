@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { taka, useI18n, type Key } from "@/lib/i18n";
+import { useShop } from "@/lib/useShop";
 
 export default function CartPage() {
   const { t } = useI18n();
   const cart = useCart();
+  const incl = useShop()?.prices_include_vat ?? true;
 
   if (cart.lines.length === 0) {
     return (
@@ -47,10 +49,10 @@ export default function CartPage() {
       </ul>
       <div className="card p-4 space-y-1">
         <p className="flex justify-between font-semibold">
-          <span>{t("cart.subtotal")}</span>
+          <span>{t(incl ? "cart.subtotalIncl" : "cart.subtotal")}</span>
           <span>{taka(cart.subtotal)}</span>
         </p>
-        <p className="text-xs text-muted-foreground">{t("cart.note")}</p>
+        <p className="text-xs text-muted-foreground">{t(incl ? "cart.noteIncl" : "cart.note")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Link href="/checkout" className="btn btn-lime">{t("cart.checkout")}</Link>

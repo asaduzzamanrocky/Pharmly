@@ -159,7 +159,7 @@ export default function SaleDetailDialog({
                         </td>
                         <td className="px-3 py-2.5">{unitText(line.medicine, line.sale_unit, line.base_qty / line.unit_size)}</td>
                         <td className="px-3 py-2.5 text-right hidden sm:table-cell">{formatCurrency(Number(line.unit_price) * line.unit_size)}</td>
-                        <td className="px-3 py-2.5 text-right">{formatCurrency(line.line_total)}</td>
+                        <td className="px-3 py-2.5 text-right">{formatCurrency(Number(line.line_total) + (sale.prices_include_vat ? Number(line.tax_amount) : 0))}</td>
                         <td className="px-3 py-2.5">
                           {returning ? (
                             line.remaining_base_qty > 0 ? (
@@ -229,8 +229,8 @@ export default function SaleDetailDialog({
               {/* Totals */}
               <div className="space-y-1 text-sm">
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Totals</h3>
-                <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatCurrency(sale.subtotal)}</span></div>
-                <div className="flex justify-between text-muted-foreground"><span>Tax</span><span>{formatCurrency(sale.tax_total)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>Subtotal (excl. VAT)</span><span>{formatCurrency(sale.subtotal)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>{sale.prices_include_vat ? "VAT (included in prices)" : "VAT (added)"}</span><span>{formatCurrency(sale.tax_total)}</span></div>
                 {Number(sale.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-{formatCurrency(sale.discount)}</span></div>}
                 <div className="flex justify-between font-bold text-base pt-1 border-t border-border"><span>Total</span><span>{formatCurrency(sale.total)}</span></div>
               </div>

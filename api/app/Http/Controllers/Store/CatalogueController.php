@@ -25,6 +25,7 @@ class CatalogueController extends Controller
             'shop_phone' => $s['shop_phone'],
             'licence_no' => $s['licence_no'],
             'delivery_fee' => $s['delivery_fee'],
+            'prices_include_vat' => $s['prices_include_vat'] === '1',
             'online_rx_enabled' => $s['online_rx_enabled'] === '1',
             'payment_methods' => $payments->keys(),
         ]);
