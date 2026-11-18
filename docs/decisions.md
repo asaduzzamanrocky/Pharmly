@@ -345,3 +345,10 @@ in paisa; revenue and VAT read the amounts stored on each sale and order item, n
 Tax and Customers were replaced by the real ones; originals are in `docs/template-backup/reports-*.original.tsx.txt`. Menu: "Customer Reports" became
 "Customer Dues Report"; "Supplier Dues Report" and "Controlled Drug Report" were added.
 **Template features dropped (dashboard)**: the dashboard's demo cards and charts (total purchases, revenue, pending POs mock, sales-and-purchases area chart with Daily/Weekly/Monthly/Yearly switch, category chart) were replaced by real figures; the original components are in `docs/template-backup/` (`dashboard-page`, `dashboard-RecentSalesTable`, `dashboard-TopSellingMedicines`, `charts-*`). The category chart and the period switch are not rebuilt.
+
+### 2026-11-25 - Part D: AI agents
+**Decision**: agents are classes behind one rule, "propose, never act": they read data and write `agent_tasks`; the action lives in `execute()` and runs only
+after a person approves in the Agent Inbox. The model sits behind `LlmClient`: a fake model by default (no network, no key), a Claude driver only with keys in `.env`.
+The audit log keeps the prompt, tools used, result, tokens and cost of every call. **Decisions for the owner**: audit rows store the first 2,000 characters of
+each prompt and answer, which for the chat agent can contain customers' messages (phone numbers, medicine names); decide a retention period before launch.
+Real model prices must be set in `.env` for the cost column to mean anything. A real Claude call costs money: switch `AGENTS_DRIVER` on only on purpose.

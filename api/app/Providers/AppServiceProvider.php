@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Agents\Llm\AnthropicClient;
+use App\Agents\Llm\FakeLlmClient;
+use App\Agents\Llm\LlmClient;
+use App\Models\AgentTask;
 use App\Models\Batch;
 use App\Models\Brand;
 use App\Models\CashShift;
@@ -25,6 +29,7 @@ use App\Models\SupplierPayment;
 use App\Models\SupplierReturn;
 use App\Models\Unit;
 use App\Models\User;
+use App\Policies\AgentTaskPolicy;
 use App\Policies\BatchPolicy;
 use App\Policies\BrandPolicy;
 use App\Policies\CashShiftPolicy;
@@ -58,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // The model behind the agents: "fake" (default, no network) or "anthropic" (needs keys in .env).
+        $this->app->bind(LlmClient::class, fn () => config('agents.driver') === 'anthropic' ? new AnthropicClient : new FakeLlmClient);
+
         // SMS / WhatsApp sending. Only the fake driver (writes to storage/logs) exists so far.
         $this->app->bind(MessageProvider::class, fn () => match (config('store.message_driver', 'fake')) {
             default => new FakeMessageProvider,
@@ -73,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-report', fn (User $user, string $report) => $user->hasAnyRole(['Admin', 'Manager'])
             || ($user->hasRole('Pharmacist') && in_array($report, ReportService::PHARMACIST, true)));
 
+        Gate::policy(AgentTask::class, AgentTaskPolicy::class);
         Gate::policy(Batch::class, BatchPolicy::class);
         Gate::policy(Brand::class, BrandPolicy::class);
         Gate::policy(CashShift::class, CashShiftPolicy::class);

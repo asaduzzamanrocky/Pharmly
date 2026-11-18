@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   Globe,
+  Bot,
   Pill,
   Tags,
   Building2,
@@ -158,6 +159,12 @@ export const navigation: NavItem[] = [
       { title: "Supplier Dues Report", href: "/reports/supplier-dues", icon: Truck },
       { title: "Controlled Drug Report", href: "/reports/controlled", icon: Lock },
     ],
+  },
+  {
+    title: "AI Agents",
+    href: "/agents",
+    icon: Bot,
+    children: [{ title: "Agent Inbox", href: "/agents/inbox", icon: Bot }],
   },
   {
     title: "Staff & Access",

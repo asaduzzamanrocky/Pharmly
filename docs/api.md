@@ -750,3 +750,21 @@ loss report for information only, because that order was never revenue.
 | `recent_sales` | Admin, Manager, Pharmacist, Cashier | the last 6 sales |
 
 "Low stock" and "out of stock" count medicines that have had stock (at least one batch) and are active: low = sellable stock above 0 and at or below the reorder level.
+
+## AI agents
+
+Agents are classes in `api/app/Agents/` (system prompt, tools, schedule). They **only propose**: a proposal is a row in `agent_tasks`
+(`proposed` -> `approved` -> `done`, or `rejected` / `failed`). Nothing changes stock, money or orders until a person approves it.
+
+- `GET /agents` (Admin, Manager, Pharmacist): the agents with schedule, approver roles and how many proposals wait.
+- `GET /agent-tasks?status=&agent=`, `GET /agent-tasks/{id}`: the Agent Inbox. Each task has `title`, `summary` (plain language), `proposal`
+  (`display` lines say what approval will do), `result`, `error`, and `can_decide` for the caller.
+- `POST /agent-tasks/{id}/approve {note}` carries the action out now (if it cannot run the task becomes `failed` with the reason, 422);
+  `POST /agent-tasks/{id}/reject {reason}`. Only roles listed for that agent (and Admin) can decide; others get 403. A decided task cannot be decided again.
+- `POST /agents/{agent}/run` (Admin, Manager): run a scheduled agent now. `php artisan agents:run [agent]` does the same from the command line; the
+  scheduler runs each agent on its own schedule (needs `php artisan schedule:run` every minute, see docs/setup.md).
+- **Model.** `AGENTS_DRIVER=fake` (default) uses a built-in fake model: no network, no key, no cost. `AGENTS_DRIVER=anthropic` calls the Claude API and needs
+  `ANTHROPIC_API_KEY` and `CLAUDE_MODEL` in `.env` (the model name is never in the code); optional `CLAUDE_PRICE_INPUT` / `CLAUDE_PRICE_OUTPUT` (USD per
+  million tokens) for the cost log. The real driver has never been run against the live API.
+- **Audit log.** Every model call is written to `audit_logs` (actor `agent`): prompt, tools used, result, model, token counts and cost. So are
+  proposals, approvals, rejections and failures. `audit_logs` is append-only (the model refuses update and delete).

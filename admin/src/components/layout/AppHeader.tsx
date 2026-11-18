@@ -37,6 +37,8 @@ const breadcrumbMap: Record<string, string> = {
   shifts: "Shift History",
   "online-orders": "Online Orders",
   dues: "Dues",
+  agents: "AI Agents",
+  inbox: "Agent Inbox",
   controlled: "Controlled Drug Report",
   "supplier-dues": "Supplier Dues Report",
   "controlled-register": "Controlled Drug Register",

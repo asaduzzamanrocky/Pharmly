@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AgentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BrandController;
@@ -100,6 +101,14 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
 
     Route::get('dashboard', [DashboardController::class, 'show']);
+
+    Route::get('agents', [AgentController::class, 'agents']);
+    Route::post('agents/{agent}/run', [AgentController::class, 'run']);
+    Route::get('agent-tasks', [AgentController::class, 'index']);
+    Route::get('agent-tasks/{agentTask}', [AgentController::class, 'show']);
+    Route::post('agent-tasks/{agentTask}/approve', [AgentController::class, 'approve']);
+    Route::post('agent-tasks/{agentTask}/reject', [AgentController::class, 'reject']);
+
     Route::get('reports', [ReportController::class, 'index']);
     Route::get('reports/{report}', [ReportController::class, 'show']);
 

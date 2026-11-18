@@ -132,3 +132,14 @@ step only as a regression check.
 - Chart has exactly 14 entries including days without sales; top sellers net of returns; low/out/expiring counts agree with the Stock Levels and Expiry pages.
 - Dues figures equal the dues reports' totals; negative customer balances are not counted as owed.
 - Admin (Playwright): dashboard loads for Admin and for Cashier, with the right cards.
+
+## Agent framework (Part D step 13)
+- `propose()` makes a `proposed` task and writes an audit row; the same `dedupe_key` while one is open makes none; after a decision a new one can be made.
+- Approval runs `execute()` exactly once; double approve / approve after reject is 422; a throwing `execute()` marks the task `failed` with the message and returns 422, and rolls back the action's own changes (no half-done stock changes).
+- Permissions: only the agent's approver roles and Admin can approve / reject (others 403); Pharmacist can view; Cashier / Delivery 403; guests 401.
+- Agents never change stock, money or orders before approval: assert stock movements, orders and purchase orders are unchanged after `run()` for every agent (the core "approval required" test).
+- `AgentRunner`: tool loop stops at `max_tool_rounds`; an unknown tool name and a throwing tool give an error result, not a crash; every call writes one `agent.llm_call` audit row with prompt, tools_used, result, tokens and cost (price config applied).
+- Fake model: no tools returns the prompt text; tool hint match calls the tool then reports its result; `AnthropicClient` throws a clear message without key/model and uses `Http::fake` in its own test (request shape: headers, system, tools, tool_result turn).
+- `audit_logs`: update and delete throw (LogicException); logging failure never breaks the caller.
+- `php artisan agents:run` runs only enabled scheduled agents; an unknown agent key fails; `agents.enabled.*` switches work; the scheduler registers the cron lines.
+- Admin (Playwright): Agent Inbox lists proposals, Approve and Reject (with reason) work, "Run now" for Admin/Manager only.
