@@ -179,6 +179,32 @@ schtasks /Create /SC MINUTE /MO 1 /TN "PharmaFlow scheduler" /TR "C:\xampp\php\p
 Restore: unzip, import `database.sql` into an empty database (`mysql pharmaflow < database.sql`) or replace the sqlite
 file with `database.sqlite`, and copy `private/` back to `api/storage/app/private`. Test a restore before you need it.
 
+## 5c. Working without internet: the shop PC (Option A)
+
+This is the supported way to keep billing when the internet is down. The whole system (MySQL, API, admin) runs
+on **one PC inside the shop**, and the billing counters open it over the shop's local network. Nothing is
+synced, so there is only one copy of the stock and no stock conflicts between devices.
+
+1. Pick one always-on PC as the **shop server**. Give it a fixed local address in the router (for example `192.168.0.10`).
+2. Install XAMPP (MySQL) and set up the API and admin as in sections 1-4. Run them in production mode:
+   `npm run build` then `npm run start` in `/admin`, and `php artisan serve --host=0.0.0.0 --port=8000` (or an Apache virtual host).
+3. In `admin/.env.local` set `API_PROXY_TARGET=http://127.0.0.1:8000`, and in `api/.env` set `SESSION_DOMAIN=` empty and
+   `SANCTUM_STATEFUL_DOMAINS=192.168.0.10:3000`.
+4. Allow ports 3000 (and 8000 if the API is opened directly) in Windows Firewall for **Private networks** only.
+5. On every counter PC or tablet open `http://192.168.0.10:3000`. Receipts print from the browser on that device.
+6. Start everything automatically after a power cut: Task Scheduler "At startup" tasks for MySQL, the API, the admin and
+   the scheduler (section 5b). Put the server PC on a UPS.
+7. Backups (section 5b) are even more important here: the shop PC is the only copy. Copy the backup folder to a USB drive or
+   cloud-synced folder every day.
+
+What still needs the internet: the online store, online payments, couriers, SMS / WhatsApp, and the AI agents' Claude calls.
+Point of sale, stock, receipts, returns, the controlled-drug register and reports work without it. A shop that runs
+the online store should host that part on the VPS (docs/deploy.md); the two systems then have separate databases, so
+decide first which one is the master for stock (a decision for the owner).
+
+**Not built (later project):** a separate desktop app (NativePHP) and browser offline mode with sync. Offline sync risks
+stock conflicts between devices and is deliberately not attempted now.
+
 ## 6. Tests
 
 ```powershell
