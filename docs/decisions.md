@@ -330,3 +330,17 @@ a return after part payment can leave a negative balance (shown as credit in the
 **Menu change**: "Customer Dues" was added under Customers.
 
 **Template features dropped (Expenses page)**: the mock Expenses page (recurring expenses, receipt attachments, approval status, export, mock charts) was replaced by the real list with categories; the original is in `docs/template-backup/finance-expenses.original.tsx.txt`. Expenses are plain entries (date, category, amount, method, note) that Admin and Manager can edit or delete; the audit log (Part E) will record changes.
+
+### 2026-11-24 - Reports
+**Decision**: one `ReportService` produces every report as plain data; JSON, Excel (openspout) and PDF (dompdf) are views of the same data. Money is summed
+in paisa; revenue and VAT read the amounts stored on each sale and order item, never recompute from today's settings.
+**Decisions for the owner**:
+- **Profit and loss and online refunds.** The plan says "minus online refunds". An online order is counted as revenue only when delivered, and only
+  cancelled orders are ever refunded, so subtracting the refund would count the loss twice. The refund is therefore shown as an information line and not
+  subtracted. Say if you want cash-basis treatment instead.
+- Online orders are counted on the delivery date; counter returns reduce revenue and cost on the day the return is made.
+- The VAT report shows output VAT only (input VAT on purchases is not recorded) and is a working report, not the NBR return layout.
+- PDF files label amounts "BDT" because the PDF font has no taka sign.
+**Template features dropped**: the mock report pages (charts, scheduled / emailed reports, mock data) for Sales, Purchases, Inventory, Expiry, Profit & Loss,
+Tax and Customers were replaced by the real ones; originals are in `docs/template-backup/reports-*.original.tsx.txt`. Menu: "Customer Reports" became
+"Customer Dues Report"; "Supplier Dues Report" and "Controlled Drug Report" were added.

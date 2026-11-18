@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\OnlineOrderController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\PurchaseOrderController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
@@ -96,6 +97,9 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::get('goods-receipts', [GoodsReceiptController::class, 'index']);
     Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
+
+    Route::get('reports', [ReportController::class, 'index']);
+    Route::get('reports/{report}', [ReportController::class, 'show']);
 
     Route::get('expense-categories', [ExpenseController::class, 'categories']);
     Route::post('expense-categories', [ExpenseController::class, 'storeCategory']);

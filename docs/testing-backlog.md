@@ -114,3 +114,14 @@ step only as a regression check.
 - Permissions: Admin and Manager only; Pharmacist, Cashier, Delivery get 403 on every route; guests 401.
 - Expenses feed the profit & loss report by `expense_date` (see Reports step).
 - Admin (Playwright): add an expense, filter by category and month, edit, delete, manage categories.
+
+## Reports (Part B step 11)
+- Fixture shop: 2 days of POS sales (several VAT rates, a discount, a split payment, one return, one sale on account), one delivered and one cancelled+refunded online order, 2 goods receipts, a supplier return, expenses. Check every report by hand-calculated numbers.
+- Sales by day / cashier / method / medicine: totals equal the sum of the sales; day boundaries use Dhaka midnight (a sale at 23:30 Dhaka and one at 00:30 land on different days); returns attributed to the original sale; `due` shows in "by method" and not in the shift totals.
+- Profit & loss: revenue excludes VAT in both VAT modes; COGS uses the batch's 4-decimal cost; a partial return reduces both revenue and cost by the returned share; online revenue only when delivered; delivery fee line; expenses by `expense_date`; cancelled+refunded order does not change net profit but appears in the info line.
+- VAT: per-rate totals equal the sum of `tax_amount` of the rows; discounted sales use post-discount VAT; return reduces VAT; online delivered included; changing `prices_include_vat` afterwards does not change an old period.
+- Stock value and expiry: expired quantity separated; value at cost = sum of qty x batch cost; the `days` filter includes expired batches; depleted batches never listed.
+- Controlled register report: same rows as the register page, newest filter bounds, Dhaka times.
+- Exports: `format=xlsx` opens as a valid workbook (numbers stored as numbers, header bold, totals row, notes); `format=pdf` starts with `%PDF`, wide reports are landscape, special characters (& < >) are escaped, Content-Disposition names; temp xlsx file is deleted after sending.
+- Permissions: Pharmacist gets the 3 allowed reports and 403 on the rest; Cashier / Delivery 403; unknown report 404; bad `group_by`, `days` or `to` before `from` is 422; `GET /reports` only lists allowed ones.
+- Admin (Playwright): each report page loads, filters change the table, Excel and PDF links download.

@@ -154,7 +154,9 @@ export const navigation: NavItem[] = [
       { title: "Expiry Reports", href: "/reports/expiry", icon: CalendarClock },
       { title: "Profit & Loss", href: "/reports/profit-loss", icon: BarChart3 },
       { title: "Tax Reports", href: "/reports/tax", icon: ReceiptText },
-      { title: "Customer Reports", href: "/reports/customers", icon: Users },
+      { title: "Customer Dues Report", href: "/reports/customers", icon: Users },
+      { title: "Supplier Dues Report", href: "/reports/supplier-dues", icon: Truck },
+      { title: "Controlled Drug Report", href: "/reports/controlled", icon: Lock },
     ],
   },
   {

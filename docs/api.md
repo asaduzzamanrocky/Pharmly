@@ -710,3 +710,26 @@ Admin and Manager only.
   `POST /expenses` and `PUT /expenses/{id}`: `{expense_category_id, amount (> 0), method: cash|bank|bkash|nagad|card, expense_date (not in the future), note}`;
   `DELETE /expenses/{id}`.
 - `expense_date` is the shop's calendar day (Asia/Dhaka), so reports filter by plain dates.
+
+## Reports
+
+`GET /reports` lists the reports the signed-in user may open; `GET /reports/{report}?from=&to=&group_by=&days=&format=json|xlsx|pdf` returns one.
+Admin and Manager open all of them; a Pharmacist only `stock-value`, `expiry` and `controlled-register`; others get 403. Dates are the shop's
+calendar days (Asia/Dhaka), both ends included. `format=xlsx` / `pdf` download the same data (the PDF labels amounts BDT). Every report returns
+`{title, subtitle, columns:[{key,label,type}], rows, totals, notes}`.
+
+| Report | Filters | What it shows |
+|---|---|---|
+| `sales` | from, to, `group_by` day / cashier / method / medicine | counter sales: bills, total incl. VAT, discounts, VAT, returns (counted against the sale they came from), net; by method: received and refunded |
+| `purchases` | from, to | per supplier: deliveries, purchased, return credits, net |
+| `stock-value` | (as of now) | per medicine: quantity, expired quantity, value at batch cost and at selling price |
+| `expiry` | `days` 0 / 7 / 30 / 60 / 90 / 180 / 365 | expired and expiring batches with their value |
+| `profit-loss` | from, to | revenue (excl. VAT) - returns + delivered online orders, cost of goods from batch purchase prices, gross profit, delivery fees, expenses by category, net profit |
+| `vat` | from, to | output VAT per rate: counter, online (delivered), VAT returned, VAT to pay |
+| `controlled-register` | from, to | the controlled drug register for DGDA |
+| `customer-dues` | - | customers who owe (baki khata) |
+| `supplier-dues` | - | what is owed to suppliers |
+
+VAT and revenue come from the amounts stored on each sale / order item (after discounts, in the VAT mode of that sale), so they never change
+when the setting changes. Online orders count on the day they are delivered; an online refund (cancelled paid order) is shown in the profit and
+loss report for information only, because that order was never revenue.

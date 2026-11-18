@@ -47,6 +47,7 @@ use App\Policies\UnitPolicy;
 use App\Policies\UserPolicy;
 use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
+use App\Services\Reports\ReportService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -68,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Reports: Admin and Manager open all of them; a Pharmacist only the stock and compliance ones.
+        Gate::define('view-report', fn (User $user, string $report) => $user->hasAnyRole(['Admin', 'Manager'])
+            || ($user->hasRole('Pharmacist') && in_array($report, ReportService::PHARMACIST, true)));
+
         Gate::policy(Batch::class, BatchPolicy::class);
         Gate::policy(Brand::class, BrandPolicy::class);
         Gate::policy(CashShift::class, CashShiftPolicy::class);
