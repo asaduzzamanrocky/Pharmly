@@ -352,3 +352,12 @@ after a person approves in the Agent Inbox. The model sits behind `LlmClient`: a
 The audit log keeps the prompt, tools used, result, tokens and cost of every call. **Decisions for the owner**: audit rows store the first 2,000 characters of
 each prompt and answer, which for the chat agent can contain customers' messages (phone numbers, medicine names); decide a retention period before launch.
 Real model prices must be set in `.env` for the cost column to mean anything. A real Claude call costs money: switch `AGENTS_DRIVER` on only on purpose.
+
+### 2026-11-25 - The six agents
+**Decisions for the owner**:
+- **Prescription images and the Claude API.** The prescription reader is **off** (`AGENT_RX_READER=false`). Turning it on (with `AGENTS_DRIVER=anthropic`) sends patients' prescription images to a third party. Decide if that is acceptable under your privacy duties and the DGDA rules before enabling it. With it off, the pharmacist reads every prescription as before.
+- **Customer chat cost and risk.** Every chat message with the Claude driver costs money and can be wrong; the code blocks health advice and dosing text, never offers prescription / controlled medicines and never creates an order without staff approval, but test the real model with your own questions before connecting WhatsApp.
+- **Chat orders** are pickup / pay-on-collection only, for a verified online account with the same WhatsApp number; anything else is handled by staff.
+- **Reorder suggestions** assume 21 days of cover and the last supplier and price; the manager sends the draft PO.
+- **Expiry returns** are suggested for batches that have 15 to 90 days left; check your suppliers' real return windows.
+- WhatsApp and Messenger drivers were written from the public documentation and never run live.

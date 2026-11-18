@@ -11,6 +11,7 @@ class AgentRegistry
         'expiry' => ExpiryAgent::class,
         'prescription_reader' => PrescriptionReaderAgent::class,
         'order_assistant' => OrderAssistantAgent::class,
+        'customer_chat' => CustomerChatAgent::class,
         'weekly_report' => WeeklyReportAgent::class,
     ];
 

@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\SupplierDuesController;
 use App\Http\Controllers\Api\SupplierReturnController;
 use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Store;
+use App\Http\Controllers\Webhooks\ChatWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -176,4 +177,12 @@ Route::prefix('store')->group(function () {
         Route::post('orders/{orderNo}/cancel', [Store\OrderController::class, 'cancel']);
         Route::post('orders/{orderNo}/prescriptions', [Store\OrderController::class, 'uploadPrescription']);
     });
+});
+
+/*
+| Chat webhooks (WhatsApp Cloud API, Messenger). Public, but every POST must carry a valid signature.
+*/
+Route::prefix('webhooks')->middleware('throttle:120,1')->group(function () {
+    Route::get('{channel}', [ChatWebhookController::class, 'verify'])->whereIn('channel', ['whatsapp', 'messenger']);
+    Route::post('{channel}', [ChatWebhookController::class, 'receive'])->whereIn('channel', ['whatsapp', 'messenger']);
 });

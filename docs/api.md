@@ -768,3 +768,26 @@ Agents are classes in `api/app/Agents/` (system prompt, tools, schedule). They *
   million tokens) for the cost log. The real driver has never been run against the live API.
 - **Audit log.** Every model call is written to `audit_logs` (actor `agent`): prompt, tools used, result, model, token counts and cost. So are
   proposals, approvals, rejections and failures. `audit_logs` is append-only (the model refuses update and delete).
+
+### The six agents
+
+| Agent | Runs | Proposes | Approving does | Who approves |
+|---|---|---|---|---|
+| `reorder` | daily 08:00 | one purchase order per supplier (stock at or below reorder level, sales of the last 30 days, 21 days of cover, minus what is already on order; supplier and price from the last delivery) | creates a **draft** purchase order (not sent) | Manager, Admin |
+| `expiry` | daily 07:30 | write off an expired batch; return a batch expiring in 15 to 90 days to its supplier; one list of batches expiring within 30 days (information) | expiry write-off movement / supplier return / nothing | Manager, Admin |
+| `prescription_reader` | when a prescription is uploaded | a reading: medicines as written, matches in the catalogue, unclear items | saves the reading on the prescription for the pharmacist. **Never verifies it.** Off by default (`AGENT_RX_READER`) | Pharmacist, Admin |
+| `order_assistant` | when an online order is pending (placed, paid, or its prescription verified) | confirm the order with the batch picking (earliest expiry first), or a shortage note | the normal "confirm order" step (takes the stock) | Admin, Manager, Pharmacist |
+| `customer_chat` | when a customer writes on WhatsApp / Messenger | a pharmacist hand-off, or an order request | records the hand-off, or creates a pending **pickup** order (pay on collection) for the verified account with that phone number | Admin, Manager, Pharmacist |
+| `weekly_report` | Sunday 09:00 | nothing to approve: a finished plain-language summary of the week in the Inbox | - | - |
+
+**Chat webhooks.** `GET|POST /webhooks/whatsapp` and `/webhooks/messenger`. The GET answers Meta's handshake with the verify token. Every POST needs a valid
+`X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the app secret); with no secret configured the endpoint refuses (403), except on a local or test machine with
+the fake channel driver. At most 20 messages a minute are handled per sender; the endpoint always answers 200 so Meta does not retry. `CHAT_CHANNEL_DRIVER=fake`
+(default) only logs the replies; `real` sends through the WhatsApp Cloud API / Messenger Send API with the keys in `.env`.
+
+**Chat limits (in code, not only in the prompt).** A health question (English and Bangla keywords: dose, side effects, pregnancy, symptoms, "can I take"...) is not
+answered: the customer is told a pharmacist will contact them and a hand-off proposal is made. A reply that looks like dosing instructions is replaced the same way.
+Prescription-only and controlled medicines are never offered or ordered through chat. Order status is shown only to the verified online account whose phone number is the
+WhatsApp sender; Messenger senders cannot be matched, so they get no order information. Conversations are stored in `chat_messages`.
+
+**Queue.** The event-driven agents run on the queue (`php artisan queue:work`; with `QUEUE_CONNECTION=sync` they run at once). A failure never stops the checkout, upload or payment that triggered it.
