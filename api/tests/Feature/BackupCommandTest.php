@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Tests\TestCase;
 
 /** backup:run on a file database (no RefreshDatabase: it needs its own connection). */
@@ -96,7 +97,7 @@ class BackupCommandTest extends TestCase
 
     public function test_the_nightly_backup_is_scheduled(): void
     {
-        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
+        $events = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
         $this->assertStringContainsString('backup:run', $events);
     }
 }

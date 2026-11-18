@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Batch;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Services\SupplierLedger;
@@ -58,7 +59,7 @@ class SupplierDuesController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'max:100000000'],
             'method' => ['required', 'in:cash,bank,bkash,nagad'],
             'reference' => ['nullable', 'string', 'max:100'],
-            'paid_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.\App\Models\Batch::today()],
+            'paid_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.Batch::today()],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 

@@ -6,6 +6,8 @@ use App\Models\Batch;
 use App\Models\Medicine;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\MedicineImporter;
+use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
@@ -78,7 +80,7 @@ class ImportSeedBackupCommandsTest extends TestCase
 
     public function test_the_match_key_ignores_case_and_spaces_but_not_the_manufacturer(): void
     {
-        $importer = app(\App\Services\MedicineImporter::class);
+        $importer = app(MedicineImporter::class);
         $file = $this->csv(self::HEAD
             ."Napa,Paracetamol,Analgesic,500 mg,Tablet,Beximco,Pain,Tablet,1,1,0,10,10,no,no,\n"
             ."  napa ,Paracetamol,Analgesic,500  MG,tablet,BEXIMCO,Pain,Tablet,1,1,0,10,10,no,no,\n"
@@ -99,7 +101,7 @@ class ImportSeedBackupCommandsTest extends TestCase
             ."Pack,Gen,Cls,5 mg,Tablet,Maker,Cat,Tablet,1,1,0,2.5,10,no,no,\n"
             ."Good,Gen,Cls,5 mg,Tablet,Maker,Cat,Tablet,1,1,0,10,10,no,no,\n"
             ."Another,Gen,Cls,5 mg,Tablet,Maker,Cat,Tablet,1,1,0,10,10,no,no,\n");
-        $r = app(\App\Services\MedicineImporter::class)->import($file);
+        $r = app(MedicineImporter::class)->import($file);
         $this->assertSame(2, $r['created']);
         $this->assertSame(6, $r['skipped']);   // missing name, 3 bad numbers, bad pack size, duplicate in file
         $lines = collect($r['reasons'])->flatMap(fn ($x) => $x['examples'])->sort()->values()->all();
@@ -110,7 +112,7 @@ class ImportSeedBackupCommandsTest extends TestCase
     public function test_controlled_forces_prescription_and_imports_are_offline_with_the_default_reorder_level(): void
     {
         $this->setting('default_reorder_level', '25');
-        app(\App\Services\MedicineImporter::class)->import($this->csv(self::HEAD."Calmex,Dia,Cls,5 mg,Tablet,Maker,Cat,Tablet,1,1,0,10,10,no,yes,\n"));
+        app(MedicineImporter::class)->import($this->csv(self::HEAD."Calmex,Dia,Cls,5 mg,Tablet,Maker,Cat,Tablet,1,1,0,10,10,no,yes,\n"));
         $m = Medicine::firstOrFail();
         $this->assertTrue((bool) $m->is_controlled);
         $this->assertTrue((bool) $m->requires_prescription);
@@ -122,7 +124,7 @@ class ImportSeedBackupCommandsTest extends TestCase
     {
         $this->artisan('medicine:import', ['file' => $this->csv("name,strength\nNapa,500 mg\n")])->assertFailed();
         $file = $this->csv("\xEF\xBB\xBF".str_replace("\n", "\r\n", self::HEAD).'"Napa, Forte",Para,Cls,500 mg,Tablet,Maker,Cat,Tablet,1,1,0,10,10,no,no,'."\r\n");
-        app(\App\Services\MedicineImporter::class)->import($file);
+        app(MedicineImporter::class)->import($file);
         $this->assertSame('Napa, Forte', Medicine::value('name'));
     }
 
@@ -162,7 +164,7 @@ class ImportSeedBackupCommandsTest extends TestCase
 
     public function test_pos_demo_fresh_refuses_when_a_supplier_return_refers_to_a_demo_batch(): void
     {
-        $this->seed(\Database\Seeders\PosDemoSeeder::class);
+        $this->seed(PosDemoSeeder::class);
         Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
         $u = User::factory()->create();
         $u->assignRole('Manager');

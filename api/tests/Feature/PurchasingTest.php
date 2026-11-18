@@ -45,7 +45,7 @@ class PurchasingTest extends TestCase
         return Carbon::parse(Batch::today())->addDays($days)->toDateString();
     }
 
-    private function po(array $items = null, array $extra = [])
+    private function po(?array $items = null, array $extra = [])
     {
         return $this->postJson('/api/purchase-orders', array_merge([
             'supplier_id' => $this->supplier->id,

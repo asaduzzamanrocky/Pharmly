@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Batch;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Services\AuditLogger;
@@ -39,7 +40,7 @@ class ExpenseController extends Controller
             'expense_category_id' => ['required', 'integer', 'exists:expense_categories,id'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:100000000'],
             'method' => ['required', 'in:cash,bank,bkash,nagad,card'],
-            'expense_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.\App\Models\Batch::today()],
+            'expense_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.Batch::today()],
             'note' => ['nullable', 'string', 'max:255'],
         ];
     }

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Agents\CustomerChatAgent;
+use App\Agents\Llm\LlmClient;
+use App\Agents\Llm\LlmResponse;
 use App\Models\AgentTask;
 use App\Models\Medicine;
 use App\Services\Messaging\MessageProvider;
@@ -56,11 +58,11 @@ class ChatAndRemindersTest extends TestCase
 
     public function test_a_model_reply_that_looks_like_dosing_advice_is_blocked(): void
     {
-        $this->app->bind(\App\Agents\Llm\LlmClient::class, fn () => new class implements \App\Agents\Llm\LlmClient
+        $this->app->bind(LlmClient::class, fn () => new class implements LlmClient
         {
-            public function complete(string $system, array $messages, array $tools = []): \App\Agents\Llm\LlmResponse
+            public function complete(string $system, array $messages, array $tools = []): LlmResponse
             {
-                return new \App\Agents\Llm\LlmResponse('You should take 2 tablets twice daily after food.');
+                return new LlmResponse('You should take 2 tablets twice daily after food.');
             }
         });
         $reply = $this->handle('hello there, do you have napa?');

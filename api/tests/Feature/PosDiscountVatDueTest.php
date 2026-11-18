@@ -8,6 +8,7 @@ use App\Models\CustomerDue;
 use App\Models\Medicine;
 use App\Models\Sale;
 use App\Models\SaleReturn;
+use App\Models\SaleReturnRefund;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -204,7 +205,7 @@ class PosDiscountVatDueTest extends TestCase
         $this->getJson("/api/customers/{$c->id}/dues")->assertJsonPath('balance', '0.00');
         $this->assertDatabaseHas('customer_dues', ['customer_id' => $c->id, 'type' => 'credit', 'amount' => '7.00']);
         $this->assertEqualsWithDelta(12.0, (float) SaleReturn::firstOrFail()->refund_total, 0.001);
-        $this->assertEqualsWithDelta(5.0, (float) \App\Models\SaleReturnRefund::where('method', 'cash')->sum('amount'), 0.001, 'only the cash share is paid out');
+        $this->assertEqualsWithDelta(5.0, (float) SaleReturnRefund::where('method', 'cash')->sum('amount'), 0.001, 'only the cash share is paid out');
     }
 
     public function test_due_permissions_and_dues_list(): void

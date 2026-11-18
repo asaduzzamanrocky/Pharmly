@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\StoreAccount;
+use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
@@ -161,11 +163,11 @@ class StoreOtpTest extends TestCase
 
     public function test_the_fake_driver_writes_the_code_to_the_log(): void
     {
-        $this->app->bind(MessageProvider::class, fn () => new \App\Services\Messaging\FakeMessageProvider);
-        \Illuminate\Support\Facades\Log::spy();
+        $this->app->bind(MessageProvider::class, fn () => new FakeMessageProvider);
+        Log::spy();
         [$token] = $this->register();
         $this->send($token)->assertOk();
-        \Illuminate\Support\Facades\Log::shouldHaveReceived('info')->atLeast()->once();
+        Log::shouldHaveReceived('info')->atLeast()->once();
     }
 
     // ---- unverified accounts cannot order ----
