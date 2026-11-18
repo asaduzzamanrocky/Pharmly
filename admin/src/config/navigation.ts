@@ -106,6 +106,7 @@ export const navigation: NavItem[] = [
       { title: "All Purchases", href: "/purchases/all", icon: PackageCheck },
       { title: "Purchase Returns", href: "/purchases/returns", icon: RotateCcw },
       { title: "Suppliers", href: "/purchases/suppliers", icon: Truck },
+      { title: "Supplier Dues", href: "/purchases/dues", icon: Landmark },
       { title: "Goods Received", href: "/purchases/goods-received", icon: PackageCheck },
     ],
   },

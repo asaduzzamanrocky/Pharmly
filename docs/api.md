@@ -672,3 +672,13 @@ Admin and Manager create and change; Admin, Manager and Pharmacist can read.
   (batches that did not come from a goods receipt can go to any supplier).
 - `credit_amount` is what the supplier credits; if left out it is the batch's cost x quantity. The credit lowers what is owed to the supplier (supplier dues).
 - Return numbers look like `SR-20261123-000012`. `pos:demo --fresh` refuses to run when goods received or supplier returns refer to demo batches.
+
+### Supplier dues and payments
+
+What is owed to a supplier is **calculated, never stored**: goods received - return credits - payments.
+
+- `GET /supplier-dues?owed=1` (Admin, Manager, Pharmacist): one row per supplier with activity (`purchased`, `credits`, `paid`, `balance`) and `total_owed`.
+- `GET /supplier-dues/{supplier}`: totals plus the ledger (deliveries, return credits, payments) oldest first with a running balance.
+- `POST /supplier-payments` (Admin, Manager): `{supplier_id, amount, method: cash|bank|bkash|nagad, reference, paid_date, note}`.
+  The reference (bank slip / transaction ID) is required unless the method is `cash`. A payment larger than what is owed is refused (422).
+  Payments are not linked to a cash register shift (see docs/decisions.md).

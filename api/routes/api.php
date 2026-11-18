@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\SupplierDuesController;
 use App\Http\Controllers\Api\SupplierReturnController;
 use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Store;
@@ -90,6 +91,10 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::get('goods-receipts', [GoodsReceiptController::class, 'index']);
     Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
+
+    Route::get('supplier-dues', [SupplierDuesController::class, 'index']);
+    Route::get('supplier-dues/{supplier}', [SupplierDuesController::class, 'show']);
+    Route::post('supplier-payments', [SupplierDuesController::class, 'pay']);
 
     Route::get('supplier-returns', [SupplierReturnController::class, 'index']);
     Route::post('supplier-returns', [SupplierReturnController::class, 'store']);

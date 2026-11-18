@@ -317,3 +317,7 @@ export, mock data) were replaced by real ones; originals are in `docs/template-b
 **Decisions for the owner**: receiving more than the ordered quantity on a purchase order is refused (extra stock is received without an order);
 a delivery must carry an expiry date in the future.
 **Template features dropped (purchase returns)**: the mock Purchase Returns page (return status workflow, refund-method columns, mock data) was replaced; the original is in `docs/template-backup/purchases-returns.original.tsx.txt`. A supplier return takes effect at once (stock out, credit recorded).
+**Decisions for the owner (supplier dues)**: supplier payments and (later) expenses paid in cash are NOT taken out of the cash register shift's expected cash,
+because the shift only counts sales and customer cash. If cash for suppliers or expenses comes out of the drawer, the shift difference will show it; say
+if you want them linked to the open shift. Overpaying a supplier is refused rather than kept as a credit balance.
+**Menu change**: "Supplier Dues" was added under Purchases.

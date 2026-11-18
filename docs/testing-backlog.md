@@ -89,3 +89,11 @@ step only as a regression check.
 - Permissions: Admin/Manager create; Pharmacist list only; others 403.
 - Stock pages (Batches, Stock Levels) show the reduced quantity; the stock movement list explains it.
 - `pos:demo --fresh` refuses when goods received / supplier returns refer to demo batches.
+
+## Supplier dues and payments (Part B step 8)
+- Balance = receipts - return credits - payments, to the paisa, with several receipts / returns / payments; a supplier with no activity is absent from `supplier-dues`.
+- Pay part, then the rest: balance 0; paying more than owed is 422 and writes nothing; two payments at the same moment cannot overpay (lock on the supplier row).
+- Non-cash payment without a reference is 422; cash needs none; future dates refused.
+- Ledger running balance matches `totals()`; ordering by date then creation time; return credit appears as a negative entry.
+- Permissions: Admin/Manager pay; Pharmacist can view; Cashier/Delivery 403.
+- Admin (Playwright): receive goods, see the supplier owed, record a payment, balance drops.
