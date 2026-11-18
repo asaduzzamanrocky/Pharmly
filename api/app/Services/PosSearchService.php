@@ -15,6 +15,28 @@ use Illuminate\Support\Facades\DB;
  */
 class PosSearchService
 {
+    /**
+     * The POS text matching, for other searches (the online store) to reuse: every word typed must
+     * appear in the name, generic name, strength or barcode of `medicines`.
+     */
+    public function matchText(Builder $query, string $term): Builder
+    {
+        return $this->applyTextSearch($query, trim($term));
+    }
+
+    /**
+     * Medicine ids whose name is close to what was typed (forgives typing mistakes such as
+     * "paracetmol"). Empty for very short terms. The caller still applies its own visibility rules.
+     *
+     * @return array<int,int>
+     */
+    public function typoIds(string $term): array
+    {
+        $term = trim($term);
+
+        return mb_strlen($term) >= 3 ? $this->fuzzyIds($term) : [];
+    }
+
     /** Search brand name, generic name, strength and barcode. In-stock items come first. */
     public function search(string $term, int $limit = 20): array
     {

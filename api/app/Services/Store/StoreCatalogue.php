@@ -67,14 +67,15 @@ class StoreCatalogue
             $q->where('medicines.requires_prescription', false);
         }
 
+        // Same matching as the POS search (name, generic, strength, typo tolerance). The visibility
+        // rules above (online, active, not controlled, in stock) are already on $q and still apply.
         if ($term = trim($filters['search'] ?? '')) {
-            foreach (preg_split('/\s+/', $term) as $word) {
-                $like = '%'.str_replace(['%', '_', '\\'], '', $word).'%';
-                $q->where(fn (Builder $w) => $w->where('medicines.name', 'like', $like)
-                    ->orWhere('medicines.generic_name', 'like', $like)
-                    ->orWhere('medicines.strength', 'like', $like)
-                    ->orWhereIn('medicines.generic_id', fn ($g) => $g->select('id')->from('generics')->where('name', 'like', $like))
-                    ->orWhereIn('medicines.brand_id', fn ($b) => $b->select('id')->from('brands')->where('name', 'like', $like)));
+            $matched = $this->pos->matchText(clone $q, $term);
+
+            if ($matched->toBase()->getCountForPagination() === 0 && ($ids = $this->pos->typoIds($term))) {
+                $q->whereIn('medicines.id', $ids);
+            } else {
+                $q = $matched;
             }
         }
 

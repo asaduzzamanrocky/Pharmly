@@ -15,3 +15,7 @@ step only as a regression check.
 - `PUT /settings/business` saves `prices_include_vat` and `tax_invoice_enabled` as "1"/"0".
 - Receipt (admin, Playwright): title "Receipt" by default, "TAX INVOICE" when `tax_invoice_enabled`; item lines show the
   price paid in inclusive mode; the note "Prices include VAT" appears.
+
+## Store search (typo tolerance)
+- `GET /store/products?search=paracetmol` finds Paracetamol; a controlled, offline, inactive or out-of-stock medicine
+  never appears even when its name is the closest match; multi-word search; very short terms (under 3 letters) do not use typo matching.
