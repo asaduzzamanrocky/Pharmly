@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Customer;
+use App\Models\StoreAccount;
 use App\Models\User;
 
 return [
@@ -80,7 +80,7 @@ return [
 
         'customers' => [
             'driver' => 'eloquent',
-            'model' => Customer::class,
+            'model' => StoreAccount::class,
         ],
 
         // 'users' => [

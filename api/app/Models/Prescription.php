@@ -18,9 +18,10 @@ class Prescription extends Model
         return $this->belongsTo(Order::class);
     }
 
+    /** The online account that uploaded it. */
     public function customer()
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(StoreAccount::class, 'store_account_id');
     }
 
     public function verifier()

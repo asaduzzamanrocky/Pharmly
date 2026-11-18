@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Batch;
-use App\Models\Customer;
 use App\Models\Medicine;
 use App\Models\Sale;
 use App\Models\StockMovement;
+use App\Models\StoreAccount;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\SaleService;
@@ -173,7 +173,9 @@ class PosDemoCommandTest extends TestCase
         $batch = Batch::where('qty_available', '>', 20)->firstOrFail();
         $batch->medicine->update(['is_online' => true, 'is_active' => true, 'requires_prescription' => false, 'is_controlled' => false]);
 
-        $customer = Customer::create(['name' => 'Online Buyer', 'phone' => '01712345678']);
+        $customer = new StoreAccount(['name' => 'Online Buyer', 'phone' => '01712345678']);
+        $customer->password = 'online-pass-123';
+        $customer->save();
         $orders = app(OrderService::class);
         $order = $orders->place($customer, [
             'items' => [['medicine_id' => $batch->medicine_id, 'sale_unit' => 'unit', 'quantity' => 2]],

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import RequireLogin from "@/components/RequireLogin";
 import { api, ApiError } from "@/lib/api";
+import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import type { Address } from "@/lib/types";
@@ -16,8 +17,13 @@ function Account() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<{ linked: boolean; purchases: { invoice_no: string; date: string; total: string }[] } | null>(null);
 
   const load = useCallback(() => api.get<Address[]>("addresses").then(setList).catch(() => {}), []);
+  useEffect(() => {
+    api.get<{ linked: boolean; purchases: { invoice_no: string; date: string; total: string }[] }>("me/history").then(setHistory).catch(() => {});
+  }, [customer?.phone_verified]);
+
   useEffect(() => {
     const t0 = setTimeout(load, 0);
     return () => clearTimeout(t0);
@@ -45,7 +51,30 @@ function Account() {
       <div>
         <h1 className="text-2xl font-bold">{t("acct.title")}</h1>
         <p className="text-muted-foreground">{customer?.name} · {customer?.phone}</p>
+        {customer?.phone_verified ? (
+          <p className="text-sm text-success">{t("verify.badge")}</p>
+        ) : (
+          <p className="text-sm text-destructive">
+            {t("verify.not")} · <Link href="/verify?next=%2Faccount" className="underline">{t("verify.now")}</Link>
+          </p>
+        )}
       </div>
+
+      <section className="space-y-2">
+        <h2 className="font-bold">{t("acct.history")}</h2>
+        {!history?.linked ? (
+          <p className="text-muted-foreground text-sm">{t("acct.historyUnlinked")}</p>
+        ) : history.purchases.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("acct.historyNone")}</p>
+        ) : (
+          history.purchases.map((p) => (
+            <p key={p.invoice_no} className="card p-3 text-sm flex justify-between">
+              <span><span className="font-mono">{p.invoice_no}</span> · {new Date(p.date).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })}</span>
+              <b>৳{p.total}</b>
+            </p>
+          ))
+        )}
+      </section>
 
       <section className="space-y-3">
         <h2 className="font-bold">{t("acct.addresses")}</h2>

@@ -36,6 +36,8 @@ use App\Policies\SettingPolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\UnitPolicy;
 use App\Policies\UserPolicy;
+use App\Services\Messaging\FakeMessageProvider;
+use App\Services\Messaging\MessageProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -46,7 +48,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // SMS / WhatsApp sending. Only the fake driver (writes to storage/logs) exists so far.
+        $this->app->bind(MessageProvider::class, fn () => match (config('store.message_driver', 'fake')) {
+            default => new FakeMessageProvider,
+        });
     }
 
     /**

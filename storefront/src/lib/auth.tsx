@@ -10,6 +10,8 @@ interface AuthCtx {
   login: (phone: string, password: string) => Promise<void>;
   register: (name: string, phone: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Re-read the account (e.g. after the phone was verified). */
+  refresh: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -62,7 +64,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCustomer(null);
   }, []);
 
-  return <Ctx.Provider value={{ customer, ready, login, register, logout }}>{children}</Ctx.Provider>;
+  const refresh = useCallback(async () => {
+    try {
+      setCustomer(await api.get<Customer>("me"));
+    } catch {
+      /* keep what we have */
+    }
+  }, []);
+
+  return <Ctx.Provider value={{ customer, ready, login, register, logout, refresh }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthCtx {

@@ -28,7 +28,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       if (mode === "login") await login(phone, password);
       else await register(name, phone, password);
-      router.push(next);
+      // A new account must prove its phone number first.
+      router.push(mode === "register" ? `/verify?next=${encodeURIComponent(next)}` : next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
     } finally {
@@ -64,6 +65,9 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         />
       </label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {mode === "login" && (
+        <Link href="/forgot" className="text-sm text-primary underline block">{t("auth.forgot")}</Link>
+      )}
       <button className="btn w-full" disabled={busy}>{t(mode === "login" ? "nav.login" : "nav.register")}</button>
       <p className="text-sm text-center text-muted-foreground">
         {t(mode === "login" ? "auth.noAccount" : "auth.haveAccount")}{" "}

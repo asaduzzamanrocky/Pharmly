@@ -2,10 +2,10 @@
 
 namespace App\Services\Store;
 
-use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Prescription;
 use App\Models\PrescriptionAccessLog;
+use App\Models\StoreAccount;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ class PrescriptionService
 {
     public const MAX_PER_ORDER = 5;
 
-    public function store(Order $order, Customer $customer, UploadedFile $file, ?string $doctor, ?string $issued): Prescription
+    public function store(Order $order, StoreAccount $account, UploadedFile $file, ?string $doctor, ?string $issued): Prescription
     {
         if (! $order->requires_prescription || ! in_array($order->status, [Order::ON_HOLD, Order::PENDING], true)) {
             throw ValidationException::withMessages(['file' => 'A prescription cannot be added to this order.']);
@@ -29,7 +29,7 @@ class PrescriptionService
         $path = Storage::disk('local')->putFile('prescriptions', $file);
 
         return Prescription::create([
-            'customer_id' => $customer->id,
+            'store_account_id' => $account->id,
             'order_id' => $order->id,
             'image_path' => $path,
             'original_name' => mb_substr($file->getClientOriginalName(), 0, 200),

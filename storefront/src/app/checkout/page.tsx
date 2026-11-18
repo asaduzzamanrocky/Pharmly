@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import RequireLogin from "@/components/RequireLogin";
 import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import type { Address, PlacedOrder, ShopSettings } from "@/lib/types";
@@ -15,6 +16,7 @@ function Checkout() {
   const { t } = useI18n();
   const cart = useCart();
   const router = useRouter();
+  const { customer } = useAuth();
 
   const [shop, setShop] = useState<ShopSettings | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -112,6 +114,10 @@ function Checkout() {
       }
       router.push(`/orders/${res.order.order_no}?placed=1${res.payment.error ? `&payerr=${encodeURIComponent(res.payment.error)}` : ""}`);
     } catch (err) {
+      if (err instanceof ApiError && err.code === "phone_not_verified") {
+        router.push("/verify?next=%2Fcheckout");
+        return;
+      }
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
       setBusy(false);
     }
@@ -121,6 +127,13 @@ function Checkout() {
     <form onSubmit={place} className="grid lg:grid-cols-[1fr_20rem] gap-5 items-start">
       <div className="space-y-5">
         <h1 className="text-2xl font-bold">{t("co.title")}</h1>
+
+        {customer && !customer.phone_verified && (
+          <p className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm">
+            {t("verify.needed")}{" "}
+            <Link href="/verify?next=%2Fcheckout" className="underline font-semibold">{t("verify.now")}</Link>
+          </p>
+        )}
 
         <section className="card p-4 space-y-2">
           <h2 className="font-bold">{t("co.delivery")}</h2>

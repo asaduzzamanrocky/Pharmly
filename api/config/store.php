@@ -52,6 +52,9 @@ return [
         ],
     ],
 
+    // Who sends SMS (one-time codes). "fake" only writes the message to storage/logs/laravel.log.
+    'message_driver' => env('MESSAGE_DRIVER', 'fake'),
+
     // Where customers land after paying (the storefront).
     'storefront_url' => env('STOREFRONT_URL', 'http://localhost:3001'),
 ];

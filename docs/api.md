@@ -538,10 +538,23 @@ Exact stock numbers are never exposed.
 ### Account (rate limited: 10 per minute on register and login)
 
 - `POST /store/auth/register {name, phone, password}` and `POST /store/auth/login {phone, password}`
-  return `{token, customer}`. Phones are normalised (`+8801712345678` is `01712345678`) and must be a
-  Bangladesh mobile number. A shop customer with no password can open an account on their phone
-  number; their in-store history and address are never returned by the store API (OTP is added later
-  through `MessageProvider`).
+  return `{token, customer}`; `customer` has `phone_verified` and `linked_to_shop_customer`. Phones are
+  normalised (`+8801712345678` is `01712345678`) and must be a Bangladesh mobile number.
+- **Accounts are separate from the shop's customers.** Registering creates an **unverified**
+  `store_accounts` row and never touches a shop customer, even when the phone matches. A new sign-up on a
+  number whose earlier account was never verified replaces that account (its old logins stop working).
+- **Phone verification (one-time code).** `POST /store/auth/otp/send` (logged in) sends a 6-digit code
+  by SMS; `POST /store/auth/otp/verify {code}` checks it. Codes last 5 minutes, allow 5 wrong tries
+  (then the code is burnt), work once, and at most 3 codes per phone and purpose are sent in 10 minutes
+  (plus route throttles). Only after verification is the account **linked** to the shop customer with
+  the same phone, and `GET /store/me/history` then lists that customer's in-store purchases (until then
+  `{linked:false, purchases:[]}`). **Placing an order needs a verified phone** (403 with
+  `code: "phone_not_verified"`).
+- **Password reset** with the same codes: `POST /store/auth/password/forgot {phone}` (always the same
+  answer, so it cannot be used to find accounts) and `POST /store/auth/password/reset {phone, code,
+  password}`, which ends all old logins and also verifies the phone.
+- SMS goes through `MessageProvider`. The default `fake` driver writes the message, including the code,
+  to `api/storage/logs/laravel.log` (`MESSAGE_DRIVER=fake`); no real SMS gateway exists yet.
 - `POST /store/auth/logout`, `GET /store/me`, `PUT /store/me {name}`.
 - `GET/POST /store/addresses`, `PUT/DELETE /store/addresses/{id}` (own addresses only; one default).
 

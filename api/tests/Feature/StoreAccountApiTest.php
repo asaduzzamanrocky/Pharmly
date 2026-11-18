@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\StoreAccount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
@@ -36,21 +37,24 @@ class StoreAccountApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('phone');
         $this->postJson('/api/store/auth/register', ['name' => 'X', 'phone' => '12345', 'password' => 'secret-pass-1'])->assertUnprocessable()->assertJsonValidationErrors('phone');
         $this->postJson('/api/store/auth/register', ['name' => 'X', 'phone' => '01812345678', 'password' => 'short'])->assertUnprocessable()->assertJsonValidationErrors('password');
-        $this->assertSame(1, Customer::count());
+        $this->assertSame(1, StoreAccount::count());
     }
 
-    public function test_a_shop_customer_without_a_password_can_open_an_account_and_keeps_their_record(): void
+    public function test_signing_up_never_attaches_to_a_shop_customer_before_the_phone_is_verified(): void
     {
         $shop = Customer::create(['name' => 'Karim (shop)', 'phone' => '01812345678', 'address' => 'Secret street 1']);
 
-        [$token] = $this->registerCustomer('01812345678', 'Someone Else');
+        $res = $this->postJson('/api/store/auth/register', ['name' => 'Someone Else', 'phone' => '01812345678', 'password' => 'secret-pass-1'])->assertCreated();
+        $token = $res->json('token');
+        $account = StoreAccount::findOrFail($res->json('customer.id'));
 
-        $this->assertSame(1, Customer::count());
+        $this->assertSame(1, Customer::count());                       // no shop customer was created or touched
         $this->assertSame('Karim (shop)', $shop->fresh()->name);
-        $this->assertNotNull($shop->fresh()->password);
-        // the in-store address is never handed out by the store API
-        $this->withToken($token)->getJson('/api/store/me')->assertJsonMissingPath('address');
-        $this->withToken($token)->getJson('/api/store/addresses')->assertOk()->assertExactJson([]);
+        $this->assertNull($account->customer_id);                      // not linked
+        $this->assertFalse($res->json('customer.phone_verified'));
+        $this->as($token)->getJson('/api/store/me/history')->assertOk()->assertJsonPath('linked', false);
+        $this->as($token)->getJson('/api/store/me')->assertJsonMissingPath('address');
+        $this->as($token)->getJson('/api/store/addresses')->assertOk()->assertExactJson([]);
     }
 
     public function test_customer_endpoints_need_a_customer_login(): void

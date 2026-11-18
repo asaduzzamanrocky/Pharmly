@@ -4,10 +4,13 @@
 export class ApiError extends Error {
   status: number;
   errors: Record<string, string[]>;
-  constructor(status: number, message: string, errors: Record<string, string[]> = {}) {
+  /** Machine-readable reason some endpoints add, e.g. "phone_not_verified". */
+  code?: string;
+  constructor(status: number, message: string, errors: Record<string, string[]> = {}, code?: string) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 }
 
@@ -55,7 +58,7 @@ async function call<T>(method: string, path: string, body?: unknown, query?: Que
   if (!res.ok) {
     const errors = (data?.errors ?? {}) as Record<string, string[]>;
     const first = Object.values(errors)[0]?.[0];
-    throw new ApiError(res.status, first ?? data?.message ?? "Something went wrong.", errors);
+    throw new ApiError(res.status, first ?? data?.message ?? "Something went wrong.", errors, data?.code);
   }
   return data as T;
 }

@@ -4,9 +4,9 @@ namespace Tests\Concerns;
 
 use App\Models\Batch;
 use App\Models\Category;
-use App\Models\Customer;
 use App\Models\Medicine;
 use App\Models\Setting;
+use App\Models\StoreAccount;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\StockService;
@@ -47,12 +47,15 @@ trait MakesStoreData
         return Category::create(['name' => $name, 'parent_id' => $parent]);
     }
 
-    /** Register through the API and return [token, Customer]. */
+    /** Register through the API, mark the phone verified (the OTP flow has its own tests) and return [token, StoreAccount]. */
     protected function registerCustomer(string $phone = '01712345678', string $name = 'Rahim Uddin'): array
     {
         $res = $this->postJson('/api/store/auth/register', ['name' => $name, 'phone' => $phone, 'password' => 'secret-pass-1'])->assertCreated();
 
-        return [$res->json('token'), Customer::findOrFail($res->json('customer.id'))];
+        $account = StoreAccount::findOrFail($res->json('customer.id'));
+        $account->markVerified();
+
+        return [$res->json('token'), $account->fresh()];
     }
 
     /** Send the next request as the holder of $token. (Laravel keeps the first request's user in a test, so reset it.) */

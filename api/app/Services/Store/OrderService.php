@@ -8,6 +8,7 @@ use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemAllocation;
+use App\Models\StoreAccount;
 use App\Models\User;
 use App\Services\BusinessSettings;
 use App\Services\Couriers\CourierManager;
@@ -118,15 +119,16 @@ class OrderService
     }
 
     /** @param array<string,mixed> $data validated checkout data */
-    public function place(Customer $customer, array $data): Order
+    public function place(StoreAccount $account, array $data): Order
     {
-        return DB::transaction(function () use ($customer, $data) {
+        return DB::transaction(function () use ($account, $data) {
             $quote = $this->quote($data['items'], $data['delivery_option']);
             $ship = $data['delivery_option'] === 'delivery' ? $data['address'] : [];
 
             $order = Order::create([
                 'order_no' => 'TMP-'.bin2hex(random_bytes(8)),
-                'customer_id' => $customer->id,
+                'store_account_id' => $account->id,
+                'customer_id' => $account->customer_id,      // the shop customer, once the phone is verified
                 'status' => $quote['requires_prescription'] ? Order::ON_HOLD : Order::PENDING,
                 'subtotal' => Money::fromPaisa($quote['subtotal']),
                 'tax_total' => Money::fromPaisa($quote['tax']),

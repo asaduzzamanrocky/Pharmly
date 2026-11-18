@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Sale;
+use App\Models\StoreAccount;
+use App\Services\Store\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,15 +14,38 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Online store accounts: phone + password, token login on the separate "customer" guard.
- * OTP phone verification is added later through MessageProvider (fake driver by default).
+ *
+ * An account is created UNVERIFIED and is never attached to a shop customer just because the phone
+ * number matches. Only after the phone is verified with a one-time code (OtpService) is it linked to
+ * the shop customer with that number, which is when in-store history becomes visible to it.
  */
 class AuthController extends Controller
 {
     private const PHONE_RULE = '/^01[3-9]\d{8}$/';
 
-    private function present(Customer $c): array
+    public function __construct(private OtpService $otp) {}
+
+    private function present(StoreAccount $a): array
     {
-        return ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone];
+        return [
+            'id' => $a->id,
+            'name' => $a->name,
+            'phone' => $a->phone,
+            'phone_verified' => $a->isVerified(),
+            'linked_to_shop_customer' => $a->customer_id !== null,
+        ];
+    }
+
+    /** Ask for a code, but a "too many codes" refusal must not stop sign-up itself. */
+    private function sendQuietly(string $phone, string $purpose): ?string
+    {
+        try {
+            $this->otp->issue($phone, $purpose);
+
+            return null;
+        } catch (ValidationException $e) {
+            return collect($e->errors())->flatten()->first();
+        }
     }
 
     /** POST /api/store/auth/register */
@@ -33,27 +59,30 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'max:100'],
         ], ['phone.regex' => 'Enter a valid Bangladesh mobile number, e.g. 01712345678.']);
 
-        $customer = Customer::where('phone', $data['phone'])->first();
+        $account = StoreAccount::where('phone', $data['phone'])->first();
 
-        if ($customer?->password) {
+        if ($account?->isVerified()) {
             throw ValidationException::withMessages(['phone' => 'An account with this phone number already exists. Please log in.']);
         }
 
-        // A customer who only ever shopped in person has a record without a password: the new
-        // account attaches to it. Their in-store history is never shown in the store, and their
-        // name is kept as the shop wrote it. Until OTP verification exists, this is the trade-off.
-        if ($customer) {
-            $customer->password = $data['password'];
-            $customer->save();
+        if ($account) {
+            // An earlier sign-up with this number never proved it owns the phone. A new sign-up replaces it
+            // (so nobody can block a number by registering it first) and any old login stops working.
+            $account->tokens()->delete();
+            $account->forceFill(['name' => $data['name']]);
+            $account->password = $data['password'];
+            $account->save();
         } else {
-            $customer = new Customer(['name' => $data['name'], 'phone' => $data['phone']]);
-            $customer->password = $data['password'];
-            $customer->save();
+            $account = new StoreAccount(['name' => $data['name'], 'phone' => $data['phone']]);
+            $account->password = $data['password'];
+            $account->save();
         }
 
+        $this->sendQuietly($account->phone, 'verify');
+
         return response()->json([
-            'token' => $customer->createToken('storefront')->plainTextToken,
-            'customer' => $this->present($customer),
+            'token' => $account->createToken('storefront')->plainTextToken,
+            'customer' => $this->present($account),
         ], 201);
     }
 
@@ -63,15 +92,15 @@ class AuthController extends Controller
         $request->merge(['phone' => Customer::normalizePhone($request->input('phone'))]);
         $data = $request->validate(['phone' => ['required', 'string'], 'password' => ['required', 'string']]);
 
-        $customer = Customer::where('phone', $data['phone'])->first();
+        $account = StoreAccount::where('phone', $data['phone'])->first();
 
-        if (! $customer || ! $customer->password || ! Hash::check($data['password'], $customer->password)) {
+        if (! $account || ! Hash::check($data['password'], $account->password)) {
             throw ValidationException::withMessages(['phone' => 'The phone number or password is not correct.']);
         }
 
         return response()->json([
-            'token' => $customer->createToken('storefront')->plainTextToken,
-            'customer' => $this->present($customer),
+            'token' => $account->createToken('storefront')->plainTextToken,
+            'customer' => $this->present($account),
         ]);
     }
 
@@ -94,5 +123,95 @@ class AuthController extends Controller
         $request->user()->update($data);
 
         return response()->json($this->present($request->user()->fresh()));
+    }
+
+    /** POST /api/store/auth/otp/send - send a verification code to the account's own phone. */
+    public function sendCode(Request $request): JsonResponse
+    {
+        $account = $request->user();
+
+        if ($account->isVerified()) {
+            return response()->json(['message' => 'This phone number is already verified.', 'account' => $this->present($account)]);
+        }
+
+        $this->otp->issue($account->phone, 'verify');
+
+        return response()->json(['message' => 'A code was sent to your phone. It is valid for '.OtpService::TTL_MINUTES.' minutes.']);
+    }
+
+    /** POST /api/store/auth/otp/verify {code} - proves the phone, then links the shop customer if there is one. */
+    public function verifyCode(Request $request): JsonResponse
+    {
+        $data = $request->validate(['code' => ['required', 'digits:6']]);
+        $account = $request->user();
+
+        if (! $account->isVerified()) {
+            if (! $this->otp->verify($account->phone, 'verify', $data['code'])) {
+                throw ValidationException::withMessages(['code' => 'That code is wrong or has expired. Ask for a new one.']);
+            }
+            $account->markVerified();
+        }
+
+        return response()->json($this->present($account->fresh()));
+    }
+
+    /** POST /api/store/auth/password/forgot {phone} - always answers the same, so it cannot be used to find accounts. */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->merge(['phone' => Customer::normalizePhone($request->input('phone'))]);
+        $data = $request->validate(['phone' => ['required', 'string', 'regex:'.self::PHONE_RULE]]);
+
+        if (StoreAccount::where('phone', $data['phone'])->exists()) {
+            $this->sendQuietly($data['phone'], 'reset');
+        }
+
+        return response()->json(['message' => 'If an account exists for this number, a code was sent to it.']);
+    }
+
+    /** POST /api/store/auth/password/reset {phone, code, password} - the code proves the owner; all old logins end. */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $request->merge(['phone' => Customer::normalizePhone($request->input('phone'))]);
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'regex:'.self::PHONE_RULE],
+            'code' => ['required', 'digits:6'],
+            'password' => ['required', 'string', 'min:8', 'max:100'],
+        ]);
+
+        $account = StoreAccount::where('phone', $data['phone'])->first();
+
+        // Same answer for "no such account" and "wrong code", so the endpoint does not reveal which numbers exist.
+        if (! $account || ! $this->otp->verify($account->phone, 'reset', $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'That code is wrong or has expired. Ask for a new one.']);
+        }
+
+        $account->password = $data['password'];
+        $account->save();
+        $account->tokens()->delete();
+        $account->markVerified();      // receiving the code proves the phone is theirs
+
+        return response()->json(['message' => 'Your password was changed. Please log in.']);
+    }
+
+    /** GET /api/store/me/history - in-store purchases, only once the account is linked to a shop customer. */
+    public function history(Request $request): JsonResponse
+    {
+        $account = $request->user();
+
+        if (! $account->customer_id) {
+            return response()->json(['linked' => false, 'purchases' => []]);
+        }
+
+        $sales = Sale::where('customer_id', $account->customer_id)->withCount('items')->latest('id')->limit(50)->get();
+
+        return response()->json([
+            'linked' => true,
+            'purchases' => $sales->map(fn (Sale $s) => [
+                'invoice_no' => $s->invoice_no,
+                'date' => $s->created_at->toIso8601String(),
+                'total' => $s->total,
+                'status' => $s->status,
+            ])->values(),
+        ]);
     }
 }

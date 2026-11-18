@@ -19,3 +19,17 @@ step only as a regression check.
 ## Store search (typo tolerance)
 - `GET /store/products?search=paracetmol` finds Paracetamol; a controlled, offline, inactive or out-of-stock medicine
   never appears even when its name is the closest match; multi-word search; very short terms (under 3 letters) do not use typo matching.
+
+## Store accounts, OTP and password reset
+- Register creates an unverified account; a shop customer with the same phone is untouched, not linked, and `me/history` says `linked:false`.
+- Registering again on an unverified number replaces it and revokes its old tokens; on a verified number it is refused.
+- OTP: 6 digits; valid for 5 minutes (use `Carbon::setTestNow`); the 5th wrong try burns the code even if the 6th is right;
+  a code works once; a new code cancels the older one; the 4th request in 10 minutes is refused; hash only stored (no plain code in the table).
+- The fake driver writes the code to the log (assert with `Log::spy()` or a log handler).
+- Verify links the shop customer (same phone) and `me/history` then lists that customer's sales; a different phone stays unlinked.
+- Placing an order with an unverified account: 403 `phone_not_verified`, nothing created; after verifying it works.
+- Password reset: `forgot` answers the same for unknown and known numbers; reset needs the `reset` code (a `verify` code does not work);
+  reset revokes old tokens, marks the phone verified, new password works, old one does not.
+- Rate limits: `otp/send`, `forgot` (5 per minute) return 429 on the 6th call.
+- Migration: an old `customers.password` row becomes an unverified `store_accounts` row with its addresses, orders and prescriptions moved (run against a copy of a populated database).
+- Storefront (Playwright): sign-up leads to /verify; code from the log verifies; checkout banner for unverified; forgot/reset pages.

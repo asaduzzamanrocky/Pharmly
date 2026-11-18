@@ -36,9 +36,16 @@ class Order extends Model
         'cancelled_at' => 'datetime',
     ];
 
+    /** The online account that placed the order (what the admin shows as the customer). */
     public function customer()
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(StoreAccount::class, 'store_account_id');
+    }
+
+    /** The shop customer record, set only when the account's phone was verified and matched one. */
+    public function shopCustomer()
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 
     public function items()

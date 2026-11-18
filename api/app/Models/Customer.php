@@ -2,31 +2,16 @@
 
 namespace App\Models;
 
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Model;
 
-/**
- * A shop customer. With a password it is also an online store account (guard "customer");
- * customers never have staff roles and cannot reach admin routes.
- */
-class Customer extends Authenticatable
+/** A customer of the shop (name, phone, address). Online logins are `StoreAccount`s, linked after phone verification. */
+class Customer extends Model
 {
-    use HasApiTokens;
-
     protected $fillable = ['name', 'phone', 'address'];
 
-    protected $hidden = ['password'];
-
-    protected $casts = ['password' => 'hashed', 'phone_verified_at' => 'datetime'];
-
-    public function addresses()
+    public function storeAccount()
     {
-        return $this->hasMany(CustomerAddress::class);
-    }
-
-    public function orders()
-    {
-        return $this->hasMany(Order::class);
+        return $this->hasOne(StoreAccount::class);
     }
 
     public function sales()

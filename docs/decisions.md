@@ -256,6 +256,13 @@ check `actor:staff` and customer routes `actor:customer`, so neither kind of log
 other's routes. A shop customer (no password) can claim their record by registering with the phone
 number; their in-store data is not shown in the store. Until OTP exists, anybody who knows such a
 phone number could claim that record (only name and phone are reachable).
+**Update 2026-11-21 (account linking)**: the claim-by-phone behaviour described above was wrong
+(anyone knowing a shop customer's number could attach a new login to that record) and has been
+replaced. Online logins are now `store_accounts`: unverified at sign-up, separate from `customers`, and
+linked to the shop customer with the same phone only after a one-time code proves the number
+(`phone_verifications`, `OtpService`). On `orders` and `prescriptions` the `customer` relation is the
+store account; `customer_id` is the linked shop customer (nullable). Unverified accounts can browse, but
+cannot place orders. Dues will be shown to a linked account once customer dues exist (Phase 3).
 **Orders are separate from POS sales** (`orders`, `order_items`, `order_item_allocations`,
 `deliveries`): they have no shift or cash drawer. Phase 3 reports must read both. Stock is taken when
 staff confirm (movement type `sale`, reference the order), not when the customer orders, so unpaid

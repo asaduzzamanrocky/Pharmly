@@ -94,6 +94,9 @@ Route::prefix('store')->group(function () {
 
     Route::post('auth/register', [Store\AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('auth/login', [Store\AuthController::class, 'login'])->middleware('throttle:10,1');
+    // Password reset by one-time code (SMS through MessageProvider; the fake driver writes to the log).
+    Route::post('auth/password/forgot', [Store\AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+    Route::post('auth/password/reset', [Store\AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
 
     // The gateway sends the customer's browser here; the payment is re-checked with the gateway itself.
     Route::match(['get', 'post'], 'payments/{provider}/callback', Store\PaymentCallbackController::class)
@@ -101,6 +104,9 @@ Route::prefix('store')->group(function () {
 
     Route::middleware(['auth:customer', 'actor:customer'])->group(function () {
         Route::post('auth/logout', [Store\AuthController::class, 'logout']);
+        Route::post('auth/otp/send', [Store\AuthController::class, 'sendCode'])->middleware('throttle:5,1');
+        Route::post('auth/otp/verify', [Store\AuthController::class, 'verifyCode'])->middleware('throttle:10,1');
+        Route::get('me/history', [Store\AuthController::class, 'history']);
         Route::get('me', [Store\AuthController::class, 'me']);
         Route::put('me', [Store\AuthController::class, 'update']);
 

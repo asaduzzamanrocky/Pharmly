@@ -92,6 +92,13 @@ class OrderController extends Controller
     /** POST /api/store/orders */
     public function store(Request $request): JsonResponse
     {
+        if (! $request->user()->isVerified()) {
+            return response()->json([
+                'message' => 'Please verify your phone number before placing an order.',
+                'code' => 'phone_not_verified',
+            ], 403);
+        }
+
         $data = $this->checkoutData($request, full: true);
         $order = $this->orders->place($request->user(), $data);
 

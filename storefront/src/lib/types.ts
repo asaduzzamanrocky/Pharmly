@@ -58,6 +58,10 @@ export interface Customer {
   id: number;
   name: string;
   phone: string;
+  /** The phone number was proved with a one-time code. Needed to place orders. */
+  phone_verified: boolean;
+  /** Linked to the shop's own customer record (only after verification). */
+  linked_to_shop_customer: boolean;
 }
 
 export interface Address {
