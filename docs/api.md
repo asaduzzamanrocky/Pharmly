@@ -662,3 +662,13 @@ Admin and Manager create and change; Admin, Manager and Pharmacist can read.
   than is still outstanding on a purchase order line. Extra stock is received without a purchase order.
 - A purchase order becomes `partially_received`, or `received` once every line is complete.
 - GRN numbers look like `GRN-20261123-000012`.
+
+### Supplier returns (`/supplier-returns`)
+
+- `GET /supplier-returns?search=&supplier_id=` (Admin, Manager, Pharmacist); `POST /supplier-returns` (Admin, Manager):
+  `{supplier_id, batch_id, purchase_unit, quantity, reason (required), credit_amount?}`.
+- The stock leaves the chosen batch through a `supplier_return` stock movement (negative, referencing the return); the batch can be expired.
+  Refused (422): more than is left in the batch, a unit the medicine is not packed in, and a supplier other than the one that delivered the batch
+  (batches that did not come from a goods receipt can go to any supplier).
+- `credit_amount` is what the supplier credits; if left out it is the batch's cost x quantity. The credit lowers what is owed to the supplier (supplier dues).
+- Return numbers look like `SR-20261123-000012`. `pos:demo --fresh` refuses to run when goods received or supplier returns refer to demo batches.

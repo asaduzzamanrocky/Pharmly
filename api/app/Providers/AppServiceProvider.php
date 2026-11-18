@@ -19,6 +19,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\Setting;
 use App\Models\Supplier;
+use App\Models\SupplierReturn;
 use App\Models\Unit;
 use App\Models\User;
 use App\Policies\BatchPolicy;
@@ -76,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Prescription::class, PrescriptionPolicy::class);
         Gate::policy(PurchaseOrder::class, PurchasePolicy::class);
         Gate::policy(GoodsReceipt::class, PurchasePolicy::class);
+        Gate::policy(SupplierReturn::class, PurchasePolicy::class);
         Gate::policy(Sale::class, SalePolicy::class);
         Gate::policy(Setting::class, SettingPolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);

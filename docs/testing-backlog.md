@@ -82,3 +82,10 @@ step only as a regression check.
 - Permissions: Admin/Manager receive; Pharmacist can list and view only; Cashier/Delivery 403.
 - `pos:demo --fresh` still works after a receipt of demo stock (see supplier-returns step: it must refuse when goods received refer to demo batches).
 - Admin (Playwright): receive against a PO shows only the outstanding lines and the PO turns "Received"; receive without a PO.
+
+## Supplier returns (Part B step 7)
+- Return part of a batch: `qty_available` drops, one negative `supplier_return` movement references the return, credit defaults to cost x qty (4-decimal cost, rounded to paisa) and a typed credit overrides it.
+- Cannot return more than is left (also with box/strip conversion), nothing changes on refusal; a reason is required; wrong supplier for a delivered batch is refused; expired batches can be returned; depleted batch refused.
+- Permissions: Admin/Manager create; Pharmacist list only; others 403.
+- Stock pages (Batches, Stock Levels) show the reduced quantity; the stock movement list explains it.
+- `pos:demo --fresh` refuses when goods received / supplier returns refer to demo batches.

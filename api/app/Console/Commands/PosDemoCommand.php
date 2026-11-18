@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Batch;
 use App\Models\ControlledDrugRegister;
+use App\Models\GoodsReceiptItem;
 use App\Models\OrderItemAllocation;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -11,6 +12,7 @@ use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
 use App\Models\SaleReturnRefund;
 use App\Models\StockMovement;
+use App\Models\SupplierReturn;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +73,13 @@ class PosDemoCommand extends Command
         // The controlled drug register is append-only; sales it refers to cannot be removed.
         if (ControlledDrugRegister::whereIn('sale_id', $saleIds)->orWhereIn('batch_id', $batchIds)->exists()) {
             $this->components->error('Stopped, nothing was deleted: the controlled drug register refers to demo sales or batches, and it can never be edited.');
+
+            return false;
+        }
+
+        // Deliveries and supplier returns are purchasing records: never delete the batches they refer to.
+        if (GoodsReceiptItem::whereIn('batch_id', $batchIds)->exists() || SupplierReturn::whereIn('batch_id', $batchIds)->exists()) {
+            $this->components->error('Stopped, nothing was deleted: goods received or supplier returns refer to demo batches.');
 
             return false;
         }

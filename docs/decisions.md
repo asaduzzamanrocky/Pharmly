@@ -316,3 +316,4 @@ to a supplier is worked out from goods received, returns and payments (supplier 
 export, mock data) were replaced by real ones; originals are in `docs/template-backup`. "All Purchases" is the list of goods receipts.
 **Decisions for the owner**: receiving more than the ordered quantity on a purchase order is refused (extra stock is received without an order);
 a delivery must carry an expiry date in the future.
+**Template features dropped (purchase returns)**: the mock Purchase Returns page (return status workflow, refund-method columns, mock data) was replaced; the original is in `docs/template-backup/purchases-returns.original.tsx.txt`. A supplier return takes effect at once (stock out, credit recorded).

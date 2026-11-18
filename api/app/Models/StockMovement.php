@@ -18,6 +18,8 @@ class StockMovement extends Model
 
     public const EXPIRY_WRITE_OFF = 'expiry_write_off';
 
+    public const SUPPLIER_RETURN = 'supplier_return';
+
     protected $fillable = [
         'medicine_id',
         'batch_id',
