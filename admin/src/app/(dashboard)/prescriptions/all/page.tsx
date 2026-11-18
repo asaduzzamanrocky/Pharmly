@@ -72,7 +72,7 @@ function ReviewDialog({
             )}
             {rx.agent_reading && (
               <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-1">
-                <p className="text-xs font-semibold text-muted-foreground">Suggested reading (a machine's guess: check the original yourself)</p>
+                <p className="text-xs font-semibold text-muted-foreground">Suggested reading (a machine&apos;s guess: check the original yourself)</p>
                 {rx.agent_reading.doctor && <p>Doctor: {rx.agent_reading.doctor}</p>}
                 <ul className="list-disc list-inside">
                   {rx.agent_reading.medicines.map((m, i) => (
