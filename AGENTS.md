@@ -286,9 +286,8 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Next step to do:** Part D step 13 of `docs/build-plan.md` (agent framework: `agent_tasks`, `audit_logs`, Claude client with a fake
-default, Agent Inbox page). Parts A, B and C are finished in code (build mode: syntax checks only; every skipped test is listed in
-`docs/testing-backlog.md`). After D (steps 13 to 15) come Part E (steps 16 to 22) and then Part F (full testing).
+**Next step to do:** Part E step 16 of `docs/build-plan.md` (branches). Parts A, B, C and D are finished in code (build mode: syntax
+checks only; every skipped test is listed in `docs/testing-backlog.md`). After E (steps 16 to 22) comes Part F (full testing).
 
 Working mode (from the plan): no new tests until Part F; `php -l` on changed PHP files, `npx tsc --noEmit` in `/admin` and `/storefront` at
 the end of each Part; running the existing test suite as a regression check is allowed; commit after each step; add skipped tests to
@@ -296,7 +295,8 @@ the end of each Part; running the existing test suite as a regression check is a
 services or send real messages (fake / sandbox drivers by default).
 
 Done since the plan was added: VAT mode, POS discount, medicine import and bulk seeder, purchase orders, goods received, supplier returns,
-supplier dues and payments, customer dues (baki khata), expenses, nine reports with Excel / PDF export, dashboard on real data, plus
+supplier dues and payments, customer dues (baki khata), expenses, nine reports with Excel / PDF export, dashboard on real data, the six AI
+agents with the Agent Inbox and chat webhooks, refill reminders, plus
 OTP / separate store accounts, store search typo tolerance, "Mark refunded" and the real prescription queue.
 
 Known risks to carry into testing: payment and courier drivers are unverified against live sandboxes (Nagad least certain); the MySQL
