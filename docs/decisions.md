@@ -304,3 +304,11 @@ a new `medicines.import_key` (hash of normalised name + strength + dosage form +
 are matched; a hand-made medicine with the same details is not touched and would be duplicated by the first import. Imported medicines
 are not shown online until the owner turns `is_online` on. `medicines.dgda_reg_no` was added (the data model lists it).
 **Decisions for the owner**: which catalogue file to import (check its licence first); whether imported prices are MRP per tablet.
+
+### 2026-11-23 - Part B started: purchasing
+**Libraries added** (free, no service behind them): `openspout/openspout` (Excel files) and `dompdf/dompdf` (PDF) for the report exports.
+**Purchase orders** store the supplier's price per ordered pack and the derived cost per smallest unit with four decimals (a box of
+30 at 100.00 is 3.3333 per tablet), so `batches.purchase_price` was widened to four decimals. Cost of goods in the profit report will use that.
+**Template features dropped**: the mock Purchase Orders page (payment-status column, duplicate / print / export actions, mock data) was replaced
+by the real one; the original is in `docs/template-backup/purchases-orders.original.tsx.txt`. A purchase order has no payment status: what is owed
+to a supplier is worked out from goods received, returns and payments (supplier dues).

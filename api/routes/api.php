@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\OnlineOrderController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PrescriptionController;
+use App\Http\Controllers\Api\PurchaseOrderController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
@@ -76,6 +77,13 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::post('online-orders/{order}/deliver', [OnlineOrderController::class, 'deliver']);
     Route::post('online-orders/{order}/cancel', [OnlineOrderController::class, 'cancel']);
     Route::post('online-orders/{order}/refund', [OnlineOrderController::class, 'refund']);
+
+    Route::get('purchase-orders', [PurchaseOrderController::class, 'index']);
+    Route::post('purchase-orders', [PurchaseOrderController::class, 'store']);
+    Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'show']);
+    Route::put('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update']);
+    Route::post('purchase-orders/{purchaseOrder}/send', [PurchaseOrderController::class, 'send']);
+    Route::post('purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel']);
 
     Route::get('prescriptions', [PrescriptionController::class, 'index']);
     Route::get('prescriptions/{prescription}', [PrescriptionController::class, 'show']);

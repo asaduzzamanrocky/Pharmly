@@ -66,3 +66,10 @@ step only as a regression check.
 - Refuses outside local/testing; `seed-bulk 2000` makes 2,000 medicines; running it again with the same seed makes 0 new ones.
 - About `--stock`% have one batch and a matching `purchase` movement of 500; `--online`% are online; no controlled medicines.
 - 50,000 rows finish in a reasonable time on SQLite and on MySQL (used by the Part F speed test).
+
+## Purchase orders (Part B step 5)
+- Create with lines in box/strip/tablet: `base_qty`, `unit_cost` (4 decimals) and `total` correct; a strip on a medicine with no strip pack, or the same medicine+unit twice, is a 422 with the line's field.
+- Only a draft can be edited (PUT on a sent order is 422); send needs at least one item; cancel only draft/sent; no receipts.
+- Permissions: Admin/Manager manage; Pharmacist can list and view but not create/send/cancel (403); Cashier/Delivery 403 on all; guests 401.
+- `batches.purchase_price` migration to 4 decimals keeps old values; list search by PO number and by supplier name; status filter.
+- Admin (Playwright): create a draft, edit, send, cancel; the "Receive goods" button appears only for sent / partly received.

@@ -1,237 +1,254 @@
 "use client";
 
-import { useState } from "react";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Search, Plus, Eye, Download, ChevronLeft, ChevronRight, Edit, Trash2, CheckCircle, Truck, PackageCheck, Printer, XCircle, Copy } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import ActionMenu from "@/components/ui/action-menu";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
+import MedicinePicker from "@/components/purchasing/MedicinePicker";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { api } from "@/lib/api";
+import { PO_STATUS, UNIT_LABEL, today, unitSizes, type PoDetail, type PoRow, type PoStatus, type PurchaseUnit } from "@/lib/purchasing";
+import { breakdown, medicineLabel, type StockMedicine } from "@/lib/stock";
+import { describeError, useOptions, usePaginated } from "@/lib/useResource";
+import { cn, formatCurrency } from "@/lib/utils";
 
-interface PurchaseOrder {
-  id: string;
-  orderNumber: string;
-  supplierName: string;
-  orderDate: string;
-  expectedDelivery: string;
-  totalAmount: number;
-  paymentStatus: string;
-  orderStatus: string;
-  items: number;
-  notes?: string;
-}
-
-const demoOrders: PurchaseOrder[] = [
-  { id: "1", orderNumber: "PO-2024-001", supplierName: "PharmaCorp Distribution", orderDate: "2024-12-10", expectedDelivery: "2024-12-20", totalAmount: 8500.00, paymentStatus: "paid", orderStatus: "received", items: 12, notes: "Urgent restock for antibiotics" },
-  { id: "2", orderNumber: "PO-2024-002", supplierName: "GlobalMed Supply", orderDate: "2024-12-12", expectedDelivery: "2024-12-22", totalAmount: 5200.50, paymentStatus: "partial", orderStatus: "in-transit", items: 8, notes: "" },
-  { id: "3", orderNumber: "PO-2024-003", supplierName: "HealthFirst Pharmacy", orderDate: "2024-12-13", expectedDelivery: "2024-12-25", totalAmount: 12300.00, paymentStatus: "unpaid", orderStatus: "approved", items: 15, notes: "Monthly bulk order" },
-  { id: "4", orderNumber: "PO-2024-004", supplierName: "MediCare Distributors", orderDate: "2024-12-14", expectedDelivery: "2024-12-28", totalAmount: 3400.00, paymentStatus: "unpaid", orderStatus: "pending-approval", items: 6, notes: "" },
-  { id: "5", orderNumber: "PO-2024-005", supplierName: "PharmaCorp Distribution", orderDate: "2024-12-15", expectedDelivery: "2024-12-30", totalAmount: 7800.00, paymentStatus: "unpaid", orderStatus: "draft", items: 10, notes: "Draft — still adding items" },
+const TABS: { key: "" | PoStatus; label: string }[] = [
+  { key: "", label: "All" },
+  { key: "draft", label: "Draft" },
+  { key: "sent", label: "Sent" },
+  { key: "partially_received", label: "Partly received" },
+  { key: "received", label: "Received" },
+  { key: "cancelled", label: "Cancelled" },
 ];
 
-const orderItems: Record<string, { name: string; qty: number; price: number }[]> = {
-  "1": [
-    { name: "Amoxicillin 500mg", qty: 100, price: 8.50 },
-    { name: "Paracetamol 500mg", qty: 200, price: 3.20 },
-    { name: "Omeprazole 20mg", qty: 50, price: 12.00 },
-    { name: "Cetirizine 10mg", qty: 150, price: 4.50 },
-  ],
-  "2": [
-    { name: "Metformin 500mg", qty: 80, price: 10.00 },
-    { name: "Amlodipine 5mg", qty: 60, price: 12.50 },
-  ],
-  "3": [
-    { name: "Salbutamol Inhaler", qty: 30, price: 25.00 },
-    { name: "Vitamin D3 1000IU", qty: 200, price: 6.00 },
-    { name: "Ibuprofen 400mg", qty: 120, price: 4.00 },
-  ],
-  "4": [
-    { name: "Losartan 50mg", qty: 40, price: 11.00 },
-  ],
-  "5": [
-    { name: "Pantoprazole 40mg", qty: 70, price: 13.50 },
-    { name: "Vitamin C 1000mg", qty: 180, price: 5.50 },
-  ],
-};
+function StatusBadge({ status }: { status: PoStatus }) {
+  const s = PO_STATUS[status];
+  return <span className={cn("inline-flex px-2 py-0.5 rounded-full text-xs font-medium border", s.color)}>{s.label}</span>;
+}
 
-const statusColors: Record<string, string> = {
-  draft: "bg-muted text-muted-foreground border-border",
-  "pending-approval": "bg-warning/10 text-warning border-warning/20",
-  approved: "bg-info/10 text-info border-info/20",
-  ordered: "bg-primary/10 text-primary border-primary/20",
-  "in-transit": "bg-accent/20 text-accent-foreground border-accent/30",
-  received: "bg-success/10 text-success border-success/20",
-  cancelled: "bg-destructive/10 text-destructive border-destructive/20",
-  "partially-received": "bg-warning/10 text-warning border-warning/20",
-};
+interface FormLine {
+  medicine: StockMedicine;
+  purchase_unit: PurchaseUnit;
+  quantity: string;
+  pack_cost: string;
+}
 
-const paymentColors: Record<string, string> = {
-  paid: "bg-success/10 text-success border-success/20",
-  partial: "bg-warning/10 text-warning border-warning/20",
-  unpaid: "bg-destructive/10 text-destructive border-destructive/20",
-};
+/** Create or edit a draft purchase order. */
+function EditorDialog({ open, existing, onClose, onSaved }: { open: boolean; existing: PoDetail | null; onClose: () => void; onSaved: (po: PoDetail) => void }) {
+  const suppliers = useOptions<{ id: number; name: string }>("/api/suppliers");
+  const [supplierId, setSupplierId] = useState("");
+  const [orderDate, setOrderDate] = useState(today());
+  const [expected, setExpected] = useState("");
+  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState<FormLine[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-const statusFlow: Record<string, string> = {
-  draft: "pending-approval",
-  "pending-approval": "approved",
-  approved: "ordered",
-  ordered: "in-transit",
-  "in-transit": "received",
-};
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      setError(null);
+      setSupplierId(existing ? String(existing.supplier.id) : "");
+      setOrderDate(existing?.order_date ?? today());
+      setExpected(existing?.expected_date ?? "");
+      setNotes(existing?.notes ?? "");
+      setLines(existing ? existing.items.map((i) => ({ medicine: i.medicine, purchase_unit: i.purchase_unit, quantity: String(i.quantity), pack_cost: i.pack_cost })) : []);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open, existing]);
+
+  const setLine = (i: number, patch: Partial<FormLine>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+  const total = lines.reduce((n, l) => n + Math.round(Number(l.pack_cost || 0) * 100) * (parseInt(l.quantity, 10) || 0), 0) / 100;
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    const body = {
+      supplier_id: Number(supplierId),
+      order_date: orderDate,
+      expected_date: expected || null,
+      notes: notes || null,
+      items: lines.map((l) => ({ medicine_id: l.medicine.id, purchase_unit: l.purchase_unit, quantity: parseInt(l.quantity, 10) || 0, pack_cost: Number(l.pack_cost || 0) })),
+    };
+    try {
+      const po = existing ? await api.put<PoDetail>(`/api/purchase-orders/${existing.id}`, body) : await api.post<PoDetail>("/api/purchase-orders", body);
+      toast.success(`Saved ${po.po_no}`);
+      onSaved(po);
+    } catch (e) {
+      setError(describeError(e).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const valid = supplierId !== "" && lines.length > 0 && lines.every((l) => (parseInt(l.quantity, 10) || 0) > 0 && l.pack_cost !== "");
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{existing ? `Edit ${existing.po_no}` : "New purchase order"}</DialogTitle>
+          <DialogDescription>Order in boxes, strips or tablets. The cost is what the supplier charges for one pack of that size.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 text-sm">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <label className="block">Supplier
+              <select className={cn(selectClass, "mt-1 w-full")} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                <option value="">Choose...</option>
+                {suppliers.options.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+            <label className="block">Order date
+              <input type="date" className={cn(selectClass, "mt-1 w-full")} value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
+            </label>
+            <label className="block">Expected delivery
+              <input type="date" className={cn(selectClass, "mt-1 w-full")} value={expected} min={orderDate} onChange={(e) => setExpected(e.target.value)} />
+            </label>
+          </div>
+
+          <MedicinePicker onPick={(m) => setLines((ls) => [...ls, { medicine: m, purchase_unit: unitSizes(m).box ? "box" : unitSizes(m).strip ? "strip" : "unit", quantity: "1", pack_cost: "" }])} />
+
+          {lines.length === 0 ? (
+            <p className="text-muted-foreground">Search for a medicine above to add it.</p>
+          ) : (
+            <div className="space-y-2">
+              {lines.map((l, i) => {
+                const sizes = unitSizes(l.medicine);
+                const size = sizes[l.purchase_unit] ?? 1;
+                return (
+                  <div key={`${l.medicine.id}-${i}`} className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border p-2">
+                    <p className="col-span-12 sm:col-span-4 font-medium">{medicineLabel(l.medicine)}</p>
+                    <select className={cn(selectClass, "col-span-4 sm:col-span-2")} value={l.purchase_unit} onChange={(e) => setLine(i, { purchase_unit: e.target.value as PurchaseUnit })} aria-label="Unit">
+                      {(Object.keys(sizes) as PurchaseUnit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}{sizes[u]! > 1 ? ` (${sizes[u]})` : ""}</option>)}
+                    </select>
+                    <input type="number" min={1} className={cn(selectClass, "col-span-3 sm:col-span-2")} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} aria-label="Quantity" />
+                    <input type="number" min={0} step="0.01" placeholder="Cost per pack" className={cn(selectClass, "col-span-4 sm:col-span-2")} value={l.pack_cost} onChange={(e) => setLine(i, { pack_cost: e.target.value })} aria-label="Cost per pack" />
+                    <button type="button" className="col-span-1 text-destructive justify-self-end" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="Remove line"><Trash2 className="h-4 w-4" /></button>
+                    <p className="col-span-12 text-[11px] text-muted-foreground">{(parseInt(l.quantity, 10) || 0) * size} in the smallest unit · line {formatCurrency(Math.round(Number(l.pack_cost || 0) * 100) * (parseInt(l.quantity, 10) || 0) / 100)}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <textarea className={cn(selectClass, "w-full")} rows={2} placeholder="Notes for the supplier (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+          {error && <p role="alert" className="text-destructive">{error}</p>}
+          <div className="flex items-center justify-between">
+            <p className="font-semibold">Total {formatCurrency(total)}</p>
+            <Button disabled={!valid || saving} onClick={save}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save draft</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DetailDialog({ id, canManage, onClose, onChanged, onEdit }: { id: number | null; canManage: boolean; onClose: () => void; onChanged: () => void; onEdit: (po: PoDetail) => void }) {
+  const [po, setPo] = useState<PoDetail | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setPo(null), 0);
+    if (id === null) return () => clearTimeout(t);
+    let current = true;
+    api.get<PoDetail>(`/api/purchase-orders/${id}`).then((p) => current && setPo(p)).catch((e) => toast.error(describeError(e).message));
+    return () => {
+      current = false;
+      clearTimeout(t);
+    };
+  }, [id]);
+
+  const act = async (action: "send" | "cancel") => {
+    if (!po) return;
+    setBusy(true);
+    try {
+      setPo(await api.post<PoDetail>(`/api/purchase-orders/${po.id}/${action}`));
+      toast.success(action === "send" ? "Marked as sent" : "Cancelled");
+      onChanged();
+    } catch (e) {
+      toast.error(describeError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={id !== null} onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{po?.po_no ?? "Purchase order"}</DialogTitle>
+          <DialogDescription>{po ? `${po.supplier.name} · ordered ${po.order_date}${po.expected_date ? ` · expected ${po.expected_date}` : ""}` : "Loading..."}</DialogDescription>
+        </DialogHeader>
+        {!po ? (
+          <div className="py-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        ) : (
+          <div className="space-y-3 text-sm">
+            <StatusBadge status={po.status} />
+            <table className="w-full">
+              <thead><tr className="text-xs text-muted-foreground text-left"><th className="py-1">Medicine</th><th>Ordered</th><th>Received</th><th className="text-right">Cost</th></tr></thead>
+              <tbody className="divide-y divide-border">
+                {po.items.map((i) => (
+                  <tr key={i.id}>
+                    <td className="py-2">{medicineLabel(i.medicine)}</td>
+                    <td>{i.quantity} {UNIT_LABEL[i.purchase_unit].toLowerCase()}{i.quantity === 1 ? "" : "s"}</td>
+                    <td>{i.received_base_qty > 0 ? breakdown(i.received_base_qty, i.medicine) : "-"}</td>
+                    <td className="text-right">{formatCurrency(i.line_total)}<p className="text-[11px] text-muted-foreground">{formatCurrency(i.pack_cost)} / {i.purchase_unit}</p></td>
+                  </tr>
+                ))}
+                <tr className="font-semibold"><td className="py-2" colSpan={3}>Total</td><td className="text-right">{formatCurrency(po.total)}</td></tr>
+              </tbody>
+            </table>
+            {po.notes && <p className="text-muted-foreground">Notes: {po.notes}</p>}
+            {canManage && (
+              <div className="flex flex-wrap gap-2 justify-end">
+                {po.status === "draft" && <Button variant="outline" onClick={() => onEdit(po)}>Edit</Button>}
+                {po.status === "draft" && <Button disabled={busy} onClick={() => act("send")}>Mark as sent</Button>}
+                {(po.status === "sent" || po.status === "partially_received") && (
+                  <Link href={`/purchases/goods-received?po=${po.id}`} className="inline-flex items-center rounded-md bg-accent text-accent-foreground px-4 py-2 text-sm font-medium">Receive goods</Link>
+                )}
+                {(po.status === "draft" || po.status === "sent") && <Button variant="outline" disabled={busy} onClick={() => act("cancel")}>Cancel order</Button>}
+              </div>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function PurchaseOrdersPage() {
-  const [orders, setOrders] = useState<PurchaseOrder[]>(demoOrders);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [page, setPage] = useState(1);
-  const [openAdd, setOpenAdd] = useState(false);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const { hasRole } = useAuth();
+  const allowed = hasRole("Admin", "Manager", "Pharmacist");
+  const canManage = hasRole("Admin", "Manager");
+  const [tab, setTab] = useState<"" | PoStatus>("");
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [editor, setEditor] = useState<{ open: boolean; existing: PoDetail | null }>({ open: false, existing: null });
+  const list = usePaginated<PoRow>("/api/purchase-orders", 10, { status: tab });
 
-  // Dialog states
-  const [viewOrder, setViewOrder] = useState<PurchaseOrder | null>(null);
-  const [editOrder, setEditOrder] = useState<PurchaseOrder | null>(null);
-  const [deleteOrder, setDeleteOrder] = useState<PurchaseOrder | null>(null);
-  const [cancelOrder, setCancelOrder] = useState<PurchaseOrder | null>(null);
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    toast.success("Purchase order created successfully!");
-    setOpenAdd(false);
-  };
-
-  const handleEditSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!editOrder) return;
-    setOrders((prev) => prev.map((o) => o.id === editOrder.id ? { ...o, ...editOrder } : o));
-    toast.success(`Order ${editOrder.orderNumber} updated successfully!`);
-    setEditOrder(null);
-  };
-
-  const handleStatusChange = (orderId: string, action: string) => {
-    const order = orders.find((o) => o.id === orderId);
-    if (!order) return;
-    const nextStatus = statusFlow[order.orderStatus];
-    if (!nextStatus) { toast.warning(`Cannot ${action} — order is already ${order.orderStatus.replace("-", " ")}`); return; }
-    setOrders((prev) => prev.map((o) => o.id === orderId ? { ...o, orderStatus: nextStatus } : o));
-    toast.success(`Order ${order.orderNumber} marked as ${nextStatus.replace("-", " ")}`);
-  };
-
-  const handleApprove = (orderId: string) => handleStatusChange(orderId, "approve");
-  const handleMarkOrdered = (orderId: string) => handleStatusChange(orderId, "mark as ordered");
-  const handleMarkReceived = (orderId: string) => handleStatusChange(orderId, "mark as received");
-
-  const handleCancel = () => {
-    if (!cancelOrder) return;
-    setOrders((prev) => prev.map((o) => o.id === cancelOrder.id ? { ...o, orderStatus: "cancelled" } : o));
-    toast.success(`Order ${cancelOrder.orderNumber} cancelled`);
-    setCancelOrder(null);
-  };
-
-  const handleDelete = () => {
-    if (!deleteOrder) return;
-    setOrders((prev) => prev.filter((o) => o.id !== deleteOrder.id));
-    toast.success(`Order ${deleteOrder.orderNumber} deleted`);
-    setDeleteOrder(null);
-  };
-
-  const handleDuplicate = (order: PurchaseOrder) => {
-    const newOrder: PurchaseOrder = {
-      ...order,
-      id: String(Date.now()),
-      orderNumber: `PO-${new Date().getFullYear()}-${String(orders.length + 1).padStart(3, "0")}`,
-      orderDate: new Date().toISOString().slice(0, 10),
-      orderStatus: "draft",
-      paymentStatus: "unpaid",
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    toast.success(`Duplicated as ${newOrder.orderNumber}`);
-  };
-
-  const handlePrint = (order: PurchaseOrder) => {
-    const items = orderItems[order.id] || [];
-    const html = `
-      <!DOCTYPE html><html><head><title>${order.orderNumber}</title>
-      <style>
-        @media print { @page { size: A4; margin: 15mm; } body { margin: 0; } }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; padding: 20px; color: #172B2C; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #003032; padding-bottom: 16px; margin-bottom: 20px; }
-        .logo { font-size: 24px; font-weight: 800; color: #003032; }
-        .subtitle { font-size: 12px; color: #7A8998; }
-        .info { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-        .info-group h4 { font-size: 11px; text-transform: uppercase; color: #7A8998; margin-bottom: 4px; }
-        .info-group p { font-size: 13px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        th { background: #003032; color: white; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; }
-        td { padding: 8px 12px; border-bottom: 1px solid #E8ECEB; font-size: 13px; }
-        .right { text-align: right; }
-        .total-row td { font-weight: 700; border-top: 2px solid #003032; font-size: 14px; }
-        .footer { margin-top: 30px; padding-top: 16px; border-top: 1px solid #E8ECEB; font-size: 11px; color: #7A8998; text-align: center; }
-      </style></head><body>
-        <div class="header">
-          <div><div class="logo">PHARMALY</div><div class="subtitle">Pharmacy Inventory Management</div><div class="subtitle">123 Health Street, New York, NY 10001</div></div>
-          <div style="text-align:right"><div style="font-size:20px;font-weight:700;">PURCHASE ORDER</div><div class="subtitle">${order.orderNumber}</div><div class="subtitle">${formatDate(order.orderDate)}</div></div>
-        </div>
-        <div class="info">
-          <div class="info-group"><h4>Supplier</h4><p style="font-weight:600">${order.supplierName}</p></div>
-          <div class="info-group"><h4>Expected Delivery</h4><p>${formatDate(order.expectedDelivery)}</p></div>
-          <div class="info-group"><h4>Status</h4><p style="text-transform:capitalize">${order.orderStatus.replace("-", " ")}</p></div>
-          <div class="info-group"><h4>Payment</h4><p style="text-transform:capitalize">${order.paymentStatus}</p></div>
-        </div>
-        <table>
-          <thead><tr><th>#</th><th>Item</th><th class="right">Qty</th><th class="right">Unit Price</th><th class="right">Total</th></tr></thead>
-          <tbody>
-            ${items.map((item, i) => `<tr><td>${i + 1}</td><td>${item.name}</td><td class="right">${item.qty}</td><td class="right">${formatCurrency(item.price)}</td><td class="right">${formatCurrency(item.qty * item.price)}</td></tr>`).join("")}
-            <tr class="total-row"><td colspan="4" class="right">Total</td><td class="right">${formatCurrency(order.totalAmount)}</td></tr>
-          </tbody>
-        </table>
-        ${order.notes ? `<p style="font-size:12px;color:#7A8998;"><strong>Notes:</strong> ${order.notes}</p>` : ""}
-        <div class="footer">Generated by PharmaLy &mdash; ${new Date().toLocaleString()}</div>
-      </body></html>
-    `;
-    const w = window.open("", "_blank", "width=800,height=600");
-    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 300); }
-    else { toast.error("Pop-up blocked. Please allow pop-ups."); }
-  };
-
-  const filtered = orders.filter((o) => {
-    const matchSearch = o.orderNumber.toLowerCase().includes(search.toLowerCase()) || o.supplierName.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === "all" || o.orderStatus === statusFilter;
-    return matchSearch && matchStatus;
-  });
+  if (!allowed) return <p className="text-muted-foreground">Only the pharmacy team can see purchase orders.</p>;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Purchase Orders</h1>
-          <p className="text-muted-foreground mt-1">Manage supplier purchase orders</p>
+          <p className="text-muted-foreground mt-1">Orders to suppliers. Goods are received against them under Goods Received.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline"><Download className="h-4 w-4 mr-2" /> Export</Button>
-          <Button onClick={() => setOpenAdd(true)}><Plus className="h-4 w-4 mr-2" /> New Order</Button>
-        </div>
+        {canManage && <Button onClick={() => setEditor({ open: true, existing: null })}><Plus className="h-4 w-4 mr-2" />New purchase order</Button>}
       </div>
 
-      <div className="bg-card rounded-xl border border-border p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input type="text" placeholder="Search orders..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30" />
-          </div>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2.5 rounded-lg border border-border bg-background text-sm">
-            <option value="all">All Status</option>
-            <option value="draft">Draft</option>
-            <option value="pending-approval">Pending Approval</option>
-            <option value="approved">Approved</option>
-            <option value="ordered">Ordered</option>
-            <option value="in-transit">In Transit</option>
-            <option value="received">Received</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+      <div className="bg-card rounded-xl border border-border p-4 space-y-3">
+        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search PO number or supplier..." />
+        <div className="flex flex-wrap gap-1.5">
+          {TABS.map((t) => (
+            <button key={t.key} onClick={() => { setTab(t.key); list.setPage(1); }}
+              className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border", tab === t.key ? "bg-accent text-accent-foreground border-accent" : "border-border text-muted-foreground hover:bg-muted")}>
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -240,211 +257,32 @@ export default function PurchaseOrdersPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Order #</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Supplier</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden md:table-cell">Order Date</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden lg:table-cell">Expected</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Amount</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden sm:table-cell">Payment</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Status</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Actions</th>
+                <th className={cn(thClass, "text-left")}>PO</th>
+                <th className={cn(thClass, "text-left")}>Supplier</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>Expected</th>
+                <th className={cn(thClass, "text-right")}>Total</th>
+                <th className={cn(thClass, "text-left")}>Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map((order) => {
-                const nextStatus = statusFlow[order.orderStatus];
-                const isTerminal = order.orderStatus === "received" || order.orderStatus === "cancelled";
-                return (
-                  <tr key={order.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-5 py-3.5"><span className="text-sm font-medium text-foreground">{order.orderNumber}</span></td>
-                    <td className="px-5 py-3.5"><span className="text-sm text-foreground">{order.supplierName}</span></td>
-                    <td className="px-5 py-3.5 hidden md:table-cell"><span className="text-sm text-muted-foreground">{formatDate(order.orderDate)}</span></td>
-                    <td className="px-5 py-3.5 hidden lg:table-cell"><span className="text-sm text-muted-foreground">{formatDate(order.expectedDelivery)}</span></td>
-                    <td className="px-5 py-3.5 text-right"><span className="text-sm font-semibold text-foreground">{formatCurrency(order.totalAmount)}</span></td>
-                    <td className="px-5 py-3.5 text-center hidden sm:table-cell"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize", paymentColors[order.paymentStatus])}>{order.paymentStatus}</span></td>
-                    <td className="px-5 py-3.5 text-center"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize", statusColors[order.orderStatus])}>{order.orderStatus.replace("-", " ")}</span></td>
-                    <td className="px-5 py-3.5 text-right">
-                      <ActionMenu
-                        activeMenu={openMenu}
-                        menuId={order.id}
-                        setActiveMenu={setOpenMenu}
-                        items={[
-                          { label: "View Details", icon: Eye, onClick: () => setViewOrder(order) },
-                          { label: "Edit", icon: Edit, onClick: () => setEditOrder({ ...order }), destructive: false },
-                          ...(nextStatus ? [{ label: nextStatus === "pending-approval" ? "Submit for Approval" : nextStatus === "approved" ? "Approve" : nextStatus === "ordered" ? "Mark as Ordered" : nextStatus === "in-transit" ? "Mark In Transit" : "Mark as Received", icon: nextStatus === "received" ? PackageCheck : nextStatus === "in-transit" ? Truck : CheckCircle, onClick: () => handleStatusChange(order.id, "advance") }] : []),
-                          { label: "Print Order", icon: Printer, onClick: () => handlePrint(order) },
-                          { label: "Duplicate", icon: Copy, onClick: () => handleDuplicate(order) },
-                          ...(order.orderStatus !== "received" && order.orderStatus !== "cancelled" ? [{ label: "Cancel Order", icon: XCircle, onClick: () => setCancelOrder(order), destructive: true }] : []),
-                          { label: "Delete", icon: Trash2, onClick: () => setDeleteOrder(order), destructive: true },
-                        ]}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
+              <TableState colSpan={5} loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText="No purchase orders here." onRetry={list.reload} />
+              {!list.error && list.items.map((o) => (
+                <tr key={o.id} className="hover:bg-muted/30 cursor-pointer" onClick={() => setOpenId(o.id)}>
+                  <td className="px-5 py-3.5 text-sm"><span className="font-mono">{o.po_no}</span><p className="text-[11px] text-muted-foreground">{o.order_date} · {o.items_count} items</p></td>
+                  <td className="px-5 py-3.5 text-sm">{o.supplier}</td>
+                  <td className="px-5 py-3.5 text-sm hidden md:table-cell">{o.expected_date ?? "-"}</td>
+                  <td className="px-5 py-3.5 text-sm text-right">{formatCurrency(o.total)}</td>
+                  <td className="px-5 py-3.5 text-sm"><StatusBadge status={o.status} /></td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-          <p className="text-sm text-muted-foreground">Showing {filtered.length} of {orders.length} orders</p>
-          <div className="flex items-center gap-1">
-            <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronLeft className="h-4 w-4" /></button>
-            <span className="text-sm text-foreground px-2">{page}</span>
-            <button onClick={() => setPage(page + 1)} className="p-2 rounded-lg hover:bg-muted"><ChevronRight className="h-4 w-4" /></button>
-          </div>
-        </div>
+        <Pagination meta={list.meta} label="orders" onPage={list.setPage} />
       </div>
 
-      {/* View Details Dialog */}
-      <Dialog open={!!viewOrder} onOpenChange={() => setViewOrder(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{viewOrder?.orderNumber} — Order Details</DialogTitle>
-          </DialogHeader>
-          {viewOrder && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-muted-foreground">Supplier</p><p className="text-sm font-medium text-foreground">{viewOrder.supplierName}</p></div>
-                <div><p className="text-xs text-muted-foreground">Order Date</p><p className="text-sm text-foreground">{formatDate(viewOrder.orderDate)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Expected Delivery</p><p className="text-sm text-foreground">{formatDate(viewOrder.expectedDelivery)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Total Amount</p><p className="text-sm font-semibold text-foreground">{formatCurrency(viewOrder.totalAmount)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Payment Status</p><p className="text-sm capitalize text-foreground">{viewOrder.paymentStatus}</p></div>
-                <div><p className="text-xs text-muted-foreground">Order Status</p><p className="text-sm capitalize text-foreground">{viewOrder.orderStatus.replace("-", " ")}</p></div>
-              </div>
-              {viewOrder.notes && <div><p className="text-xs text-muted-foreground">Notes</p><p className="text-sm text-foreground">{viewOrder.notes}</p></div>}
-              <div>
-                <p className="text-xs text-muted-foreground mb-2">Items ({viewOrder.items})</p>
-                <div className="border border-border rounded-lg overflow-hidden">
-                  <table className="w-full">
-                    <thead><tr className="border-b border-border bg-muted/50"><th className="text-left text-xs font-medium text-muted-foreground px-4 py-2">Item</th><th className="text-right text-xs font-medium text-muted-foreground px-4 py-2">Qty</th><th className="text-right text-xs font-medium text-muted-foreground px-4 py-2">Price</th><th className="text-right text-xs font-medium text-muted-foreground px-4 py-2">Total</th></tr></thead>
-                    <tbody className="divide-y divide-border">
-                      {(orderItems[viewOrder.id] || []).map((item, i) => (
-                        <tr key={i}><td className="px-4 py-2 text-sm">{item.name}</td><td className="px-4 py-2 text-sm text-right">{item.qty}</td><td className="px-4 py-2 text-sm text-right">{formatCurrency(item.price)}</td><td className="px-4 py-2 text-sm text-right font-medium">{formatCurrency(item.qty * item.price)}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setViewOrder(null)}>Close</Button>
-            {viewOrder && <Button onClick={() => { setViewOrder(null); handlePrint(viewOrder); }}><Printer className="h-4 w-4 mr-2" /> Print</Button>}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Dialog */}
-      <Dialog open={!!editOrder} onOpenChange={() => setEditOrder(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit {editOrder?.orderNumber}</DialogTitle>
-          </DialogHeader>
-          {editOrder && (
-            <form onSubmit={handleEditSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label>Supplier</Label>
-                  <select value={editOrder.supplierName} onChange={(e) => setEditOrder({ ...editOrder, supplierName: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm">
-                    <option value="PharmaCorp Distribution">PharmaCorp Distribution</option>
-                    <option value="GlobalMed Supply">GlobalMed Supply</option>
-                    <option value="HealthFirst Pharmacy">HealthFirst Pharmacy</option>
-                    <option value="MediCare Distributors">MediCare Distributors</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Expected Delivery</Label>
-                  <Input type="date" value={editOrder.expectedDelivery} onChange={(e) => setEditOrder({ ...editOrder, expectedDelivery: e.target.value })} required />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Total Amount</Label>
-                  <Input type="number" step="0.01" value={editOrder.totalAmount} onChange={(e) => setEditOrder({ ...editOrder, totalAmount: parseFloat(e.target.value) || 0 })} required />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Payment Status</Label>
-                  <select value={editOrder.paymentStatus} onChange={(e) => setEditOrder({ ...editOrder, paymentStatus: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm">
-                    <option value="unpaid">Unpaid</option>
-                    <option value="partial">Partial</option>
-                    <option value="paid">Paid</option>
-                  </select>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Notes</Label>
-                <Textarea rows={3} value={editOrder.notes || ""} onChange={(e) => setEditOrder({ ...editOrder, notes: e.target.value })} placeholder="Order notes..." />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setEditOrder(null)}>Cancel</Button>
-                <Button type="submit">Save Changes</Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Cancel Confirmation Dialog */}
-      <Dialog open={!!cancelOrder} onOpenChange={() => setCancelOrder(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Cancel Order?</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">Are you sure you want to cancel <strong>{cancelOrder?.orderNumber}</strong>? This action cannot be undone.</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelOrder(null)}>No, Keep It</Button>
-            <Button variant="destructive" onClick={handleCancel}>Yes, Cancel Order</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteOrder} onOpenChange={() => setDeleteOrder(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete Order?</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">Are you sure you want to delete <strong>{deleteOrder?.orderNumber}</strong>? This will permanently remove the order.</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOrder(null)}>No, Keep It</Button>
-            <Button variant="destructive" onClick={handleDelete}>Yes, Delete</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* New Order Dialog */}
-      <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Create New Purchase Order</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>Supplier</Label>
-                <select name="supplierName" className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                  <option value="PharmaCorp Distribution">PharmaCorp Distribution</option>
-                  <option value="GlobalMed Supply">GlobalMed Supply</option>
-                  <option value="HealthFirst Pharmacy">HealthFirst Pharmacy</option>
-                  <option value="MediCare Distributors">MediCare Distributors</option>
-                  <option value="BioGenix Labs">BioGenix Labs</option>
-                  <option value="NutriPharm Supplies">NutriPharm Supplies</option>
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Expected Delivery Date</Label>
-                <Input name="expectedDelivery" type="date" required />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Notes</Label>
-              <Textarea name="notes" rows={3} placeholder="Optional notes..." />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button>
-              <Button type="submit">Create Order</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <DetailDialog id={openId} canManage={canManage} onClose={() => setOpenId(null)} onChanged={list.reload} onEdit={(po) => { setOpenId(null); setEditor({ open: true, existing: po }); }} />
+      <EditorDialog open={editor.open} existing={editor.existing} onClose={() => setEditor({ open: false, existing: null })} onSaved={(po) => { setEditor({ open: false, existing: null }); list.reload(); setOpenId(po.id); }} />
     </div>
   );
 }

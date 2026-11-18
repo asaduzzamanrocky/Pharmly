@@ -632,3 +632,19 @@ outside the system, then a Manager or Admin records it:
   payment status to `refunded`. A reference (the refund's transaction ID) is required unless the method is `cash`.
 - `GET /online-orders/refunds?from=&to=` lists the reversals (and their total) for the reports; the
   staff order detail also carries a `refund` object.
+
+## Purchasing
+
+### Purchase orders (`/purchase-orders`)
+
+Admin and Manager create and change; Admin, Manager and Pharmacist can read.
+
+- `GET /purchase-orders?search=&status=&supplier_id=` (search: PO number or supplier), `GET /purchase-orders/{id}`.
+- `POST /purchase-orders` and `PUT /purchase-orders/{id}` (draft only): `{supplier_id, order_date, expected_date,
+  notes, items:[{medicine_id, purchase_unit: unit|strip|box, quantity, pack_cost}]}`. `pack_cost` is what the
+  supplier charges for ONE pack of that unit. The server stores the quantity in the smallest unit (`base_qty`) and the cost
+  per smallest unit (`unit_cost`, 4 decimals; `batches.purchase_price` also keeps 4 decimals). A medicine can be on an order
+  once per unit; a unit the medicine is not packed in is refused.
+- `POST /purchase-orders/{id}/send` (draft with at least one item), `POST /purchase-orders/{id}/cancel` (draft or sent, before any receipt).
+- Statuses: `draft` -> `sent` -> `partially_received` -> `received`, or `cancelled`. The two "received" statuses are set by goods received.
+- PO numbers look like `PO-20261123-000012`.
