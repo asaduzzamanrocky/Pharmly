@@ -401,3 +401,13 @@ original is in `docs/template-backup/inventory-adjustments.original.tsx.txt`. Me
 - **Result: all 486 tests pass on MariaDB 10.4**, including the append-only database triggers of the controlled drug register (raw `UPDATE` / `DELETE` are refused by the database) and the app-level protection. Binary logging was off. If a server has `log_bin` on, creating triggers needs `log_bin_trust_function_creators=1` (or the SUPER privilege for the migration user), see docs/deploy.md.
 - **Bug found and fixed (MySQL / MariaDB only): `timestamp` columns that are NOT NULL and have no default silently get `ON UPDATE CURRENT_TIMESTAMP`** (MariaDB, and MySQL with `explicit_defaults_for_timestamp=OFF`). Closing a cash shift rewrote its `opened_at`, and a wrong OTP try would have pushed `phone_verifications.expires_at` forward (so a code would never expire while someone keeps guessing). `cash_shifts.opened_at`, `phone_verifications.expires_at`, `controlled_drug_register.dispensed_at`, `order_refunds.refunded_at` and `supplier_returns.returned_at` are now `dateTime` columns in their migrations. **If a MySQL / MariaDB database was already created with the old migrations, run once:** `ALTER TABLE cash_shifts MODIFY opened_at DATETIME NOT NULL; ALTER TABLE phone_verifications MODIFY expires_at DATETIME NOT NULL; ALTER TABLE order_refunds MODIFY refunded_at DATETIME NOT NULL; ALTER TABLE supplier_returns MODIFY returned_at DATETIME NOT NULL;` (the register table is append-only; its trigger blocks updates anyway, so alter it only on a fresh install). The sqlite dev database is not affected.
 - `medicine:seed-bulk` now uses its own small random generator, so the same seed gives the same medicines even when other code calls `mt_rand` in between (the old version produced different names in a full test run).
+
+### Part F: search speed with 50,000 medicines
+Measured in-process (no network) with `medicine:seed-bulk 50000` (about 10% in stock, 30% online): 20 queries each (full names, half names, a typo, the first word), after one warm-up request.
+
+| Database | POS search p95 | Store search p95 | Slowest single query |
+|---|---|---|---|
+| MariaDB 10.4 (scratch, default settings) | 72 ms | 23 ms | 75 ms |
+| SQLite file | 31 ms | 21 ms | 32 ms |
+
+The target is under 300 ms, so **no FULLTEXT index or search engine is needed** at this size. Re-measure on the real VPS with real data (more batches, more concurrent users) before launch. The script is `speed.php` in the session scratch folder; to repeat: seed, then time `GET /api/pos/search?q=` and `GET /api/store/products?search=`.
