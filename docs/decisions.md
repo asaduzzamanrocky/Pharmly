@@ -296,3 +296,11 @@ worked out again from its discounted amount, so `sales.subtotal` is now the net 
 `subtotal + tax_total = total`. Older sales keep their stored values (their returns still refund proportionally).
 `max_discount_percent` (default 10) caps cashiers and pharmacists; a Manager or Admin may exceed it and the sale records who
 (`discount_override_by`). `default_reorder_level` (default 10) is prefilled for new medicines.
+
+### 2026-11-22 - Medicine import
+**Decision**: `medicine:import {file.csv} {--map=} {--dry-run}` reads the CSV as a stream in chunks of 500 (one transaction per chunk).
+"Manufacturer" in the file is the `brands` row (the company); the medicine's own name is the brand name of the product. Matching uses
+a new `medicines.import_key` (hash of normalised name + strength + dosage form + manufacturer), so only medicines created by an import
+are matched; a hand-made medicine with the same details is not touched and would be duplicated by the first import. Imported medicines
+are not shown online until the owner turns `is_online` on. `medicines.dgda_reg_no` was added (the data model lists it).
+**Decisions for the owner**: which catalogue file to import (check its licence first); whether imported prices are MRP per tablet.

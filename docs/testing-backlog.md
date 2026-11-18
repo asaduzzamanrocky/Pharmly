@@ -50,3 +50,14 @@ step only as a regression check.
 - Return after a discounted sale refunds exactly what was paid (full and partial), receipt data stays the same after changing the setting.
 - `default_reorder_level` is saved by `PUT /settings/business` (integer, 0 or more) and prefilled in the new-medicine form (Playwright).
 - Receipt shows "Discount (10%)" for percent discounts; POS blocks Charge and shows the cap message for a cashier above the cap (Playwright).
+
+## medicine:import (Part A step 3)
+- Sample CSV: first run creates 4, second run creates 0 and reports them `unchanged`; changing a price in the file updates exactly that row.
+- Match key: same name/strength/form/manufacturer with different case or extra spaces is one medicine; a different manufacturer is another.
+- `--dry-run` writes nothing (no medicines, brands, generics, categories or units) and reports the same created/updated counts as a real run.
+- Skip reasons with line numbers: missing name/strength/form, non-numeric or negative price, tax over 100, non-integer pack size,
+  barcode used by another medicine, the same medicine twice in the file. A bad row never stops the rest.
+- Mapping file (`--map`) with other header names; a missing required column fails with a clear message; BOM and CRLF files; quoted commas.
+- Controlled => requires_prescription forced on; imported rows are `is_online` false, `reorder_level` from `default_reorder_level`, tax from `vat_rate` when blank.
+- Chunking: a 2,000-row file is processed in chunks (progress lines), a failing chunk rolls back as a unit.
+- Brands, generics (with drug class), categories and units are created once and reused.

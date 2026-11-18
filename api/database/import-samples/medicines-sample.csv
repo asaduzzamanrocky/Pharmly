@@ -1,0 +1,5 @@
+name,generic,drug_class,strength,dosage_form,manufacturer,category,unit,mrp,selling_price,tax_rate,units_per_strip,strips_per_box,requires_prescription,is_controlled,barcode
+Napa,Paracetamol,Analgesic,500 mg,Tablet,Beximco Pharmaceuticals,Pain relief,Tablet,1.20,1.20,0,10,10,no,no,
+Seclo,Omeprazole,Proton pump inhibitor,20 mg,Capsule,Square Pharmaceuticals,Stomach,Capsule,5.00,5.00,0,10,3,no,no,
+Moxacil,Amoxicillin,Antibiotic,500 mg,Capsule,Drug International,Antibiotics,Capsule,10.00,10.00,0,8,5,yes,no,
+Diazepam,Diazepam,Benzodiazepine,5 mg,Tablet,Square Pharmaceuticals,Sedatives,Tablet,3.00,3.00,0,10,10,yes,yes,
