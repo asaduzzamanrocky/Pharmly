@@ -164,6 +164,11 @@ Route::prefix('store')->group(function () {
         Route::get('me', [Store\AuthController::class, 'me']);
         Route::put('me', [Store\AuthController::class, 'update']);
 
+        Route::get('reminders', [Store\ReminderController::class, 'index']);
+        Route::put('reminders/consent', [Store\ReminderController::class, 'consent']);
+        Route::post('reminders', [Store\ReminderController::class, 'store']);
+        Route::delete('reminders/{id}', [Store\ReminderController::class, 'destroy']);
+
         Route::get('addresses', [Store\AddressController::class, 'index']);
         Route::post('addresses', [Store\AddressController::class, 'store']);
         Route::put('addresses/{id}', [Store\AddressController::class, 'update']);

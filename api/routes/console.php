@@ -16,3 +16,6 @@ foreach (app(AgentRegistry::class)->all() as $key => $agent) {
         Schedule::command("agents:run $key")->cron($agent->schedule())->timezone(config('app.shop_timezone'))->withoutOverlapping();
     }
 }
+
+// Refill reminders go out once a day at 10:00 (opt-in customers only).
+Schedule::command('reminders:send')->dailyAt('10:00')->timezone(config('app.shop_timezone'))->withoutOverlapping();

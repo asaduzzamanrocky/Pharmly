@@ -791,3 +791,14 @@ Prescription-only and controlled medicines are never offered or ordered through 
 WhatsApp sender; Messenger senders cannot be matched, so they get no order information. Conversations are stored in `chat_messages`.
 
 **Queue.** The event-driven agents run on the queue (`php artisan queue:work`; with `QUEUE_CONNECTION=sync` they run at once). A failure never stops the checkout, upload or payment that triggered it.
+
+## Refill reminders
+
+Strictly opt-in. A customer needs a **verified phone** and must switch reminders on first; switching off stops all of them at once.
+
+- `GET /store/reminders` -> `{opt_in, can_opt_in, reminders:[{id, medicine, interval_days, next_due_date}]}`.
+- `PUT /store/reminders/consent {opt_in}`; `POST /store/reminders {medicine_id, interval_days (7 to 365)}` (needs opt-in; not for controlled or inactive medicines; the same
+  medicine again just changes the interval); `DELETE /store/reminders/{id}`.
+- `php artisan reminders:send` (scheduled daily at 10:00, shop time): for reminders that are due, whose account opted in and is verified, sends **one message per customer
+  a day** listing the medicines, then moves each reminder on by its interval. A message that could not be sent stays due and is tried again the next day.
+  Messages go through `MessageProvider` (the fake driver only writes them to `storage/logs/laravel.log`) and only say that it may be time to refill: no dosing or medical advice.

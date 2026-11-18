@@ -155,3 +155,10 @@ step only as a regression check.
 - Weekly report: the numbers in the text match the Sales and Profit & Loss reports for the same dates; stored as `done`; slow movers list only items in stock with no sales in 30 days.
 - Triggers: placing an order / uploading a prescription still succeeds when the queue or an agent throws.
 - Audit: every model call of every agent writes one `agent.llm_call` row with tokens and cost.
+
+## Refill reminders (Part D step 15)
+- Opt-in: creating a reminder without opting in or with an unverified phone is 422; opting in unverified is 422; opting out stops sending but keeps the list; a customer with no opt-in never gets a message even if a reminder row exists.
+- Controlled / inactive medicines refused; the same medicine twice updates the interval; interval 6 and 366 refused; deleting another customer's reminder is 404.
+- `reminders:send`: only reminders due today or earlier (Dhaka date, with `Carbon::setTestNow` around midnight); one message per customer a day even with several reminders; `next_due_date` moves by the interval and `last_sent_at` is set; a throwing provider leaves it due; message text has no dosing words; the fake provider writes to the log; audit row per customer.
+- Second run the same day sends nothing.
+- Storefront (Playwright): switch on, add a reminder, remove it, switch off.

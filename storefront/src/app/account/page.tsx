@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import RequireLogin from "@/components/RequireLogin";
+import Reminders from "@/components/Reminders";
 import { api, ApiError } from "@/lib/api";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
@@ -89,6 +90,8 @@ function Account() {
           ))
         )}
       </section>
+
+      <Reminders />
 
       <section className="space-y-3">
         <h2 className="font-bold">{t("acct.addresses")}</h2>
