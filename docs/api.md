@@ -699,3 +699,14 @@ What is owed to a supplier is **calculated, never stored**: goods received - ret
   `sale_return_refunds` row has method `due`.
 - Storefront: `GET /store/me/history` also returns `dues: {balance, entries}` once the account's phone is verified and linked.
 - No credit limit exists (see docs/decisions.md).
+
+## Expenses
+
+Admin and Manager only.
+
+- `GET /expense-categories`, `POST /expense-categories {name}`, `PUT /expense-categories/{id}`, `DELETE /expense-categories/{id}` (refused while the category has
+  expenses). A starting list (Rent, Salaries, Electricity and water, Transport, Repairs and maintenance, Marketing, Licences and fees, Other) is created by the migration.
+- `GET /expenses?from=&to=&category_id=&search=` (search: note) paginated, with `summary.total` of everything matching;
+  `POST /expenses` and `PUT /expenses/{id}`: `{expense_category_id, amount (> 0), method: cash|bank|bkash|nagad|card, expense_date (not in the future), note}`;
+  `DELETE /expenses/{id}`.
+- `expense_date` is the shop's calendar day (Asia/Dhaka), so reports filter by plain dates.

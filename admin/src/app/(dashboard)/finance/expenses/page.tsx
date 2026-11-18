@@ -1,189 +1,252 @@
 "use client";
 
-import { useState } from "react";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Plus, Search, Download, ChevronLeft, ChevronRight, Eye, Edit, Trash2 } from "lucide-react";
-import ActionMenu from "@/components/ui/action-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { useCallback, useEffect, useState } from "react";
+import { Loader2, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { api } from "@/lib/api";
+import { today } from "@/lib/purchasing";
+import { describeError, usePaginated } from "@/lib/useResource";
+import { cn, formatCurrency } from "@/lib/utils";
 
-interface Expense {
-  id: string;
-  expenseNumber: string;
-  category: string;
-  description: string;
-  amount: number;
-  paymentMethod: string;
-  recordedBy: string;
-  date: string;
-  receiptAttached: boolean;
+interface Category {
+  id: number;
+  name: string;
+  expenses_count: number;
 }
 
-const demoExpenses: Expense[] = [
-  { id: "1", expenseNumber: "EXP-2024-001", category: "Rent", description: "Monthly pharmacy rent - December", amount: 3500.00, paymentMethod: "Bank Transfer", recordedBy: "Admin", date: "2024-12-01", receiptAttached: true },
-  { id: "2", expenseNumber: "EXP-2024-002", category: "Utilities", description: "Electricity bill - December", amount: 450.00, paymentMethod: "Online", recordedBy: "Sarah Wilson", date: "2024-12-05", receiptAttached: true },
-  { id: "3", expenseNumber: "EXP-2024-003", category: "Salaries", description: "Staff salaries - December (half month)", amount: 4200.00, paymentMethod: "Bank Transfer", recordedBy: "Admin", date: "2024-12-15", receiptAttached: false },
-  { id: "4", expenseNumber: "EXP-2024-004", category: "Maintenance", description: "AC repair and maintenance", amount: 280.00, paymentMethod: "Cash", recordedBy: "Mike Johnson", date: "2024-12-10", receiptAttached: true },
-  { id: "5", expenseNumber: "EXP-2024-005", category: "Supplies", description: "Packaging materials and labels", amount: 150.00, paymentMethod: "Cash", recordedBy: "Sarah Wilson", date: "2024-12-08", receiptAttached: true },
-  { id: "6", expenseNumber: "EXP-2024-006", category: "Insurance", description: "Pharmacy insurance premium - Q4", amount: 1200.00, paymentMethod: "Bank Transfer", recordedBy: "Admin", date: "2024-12-03", receiptAttached: true },
-  { id: "7", expenseNumber: "EXP-2024-007", category: "Marketing", description: "Local newspaper advertisement", amount: 350.00, paymentMethod: "Online", recordedBy: "Admin", date: "2024-12-07", receiptAttached: false },
-  { id: "8", expenseNumber: "EXP-2024-008", category: "Utilities", description: "Internet and phone bill - December", amount: 120.00, paymentMethod: "Online", recordedBy: "Sarah Wilson", date: "2024-12-06", receiptAttached: true },
-];
+interface ExpenseRow {
+  id: number;
+  expense_date: string;
+  category: { id: number; name: string };
+  amount: string;
+  method: string;
+  note: string | null;
+  recorded_by: string | null;
+}
 
-const categories = ["All", "Rent", "Utilities", "Salaries", "Maintenance", "Supplies", "Insurance", "Marketing"];
-const categoryColors: Record<string, string> = { Rent: "bg-primary/10 text-primary", Utilities: "bg-info/10 text-info", Salaries: "bg-success/10 text-success", Maintenance: "bg-warning/10 text-warning", Supplies: "bg-accent/20 text-accent-foreground", Insurance: "bg-destructive/10 text-destructive", Marketing: "bg-primary/10 text-primary" };
+const METHODS = [
+  ["cash", "Cash"],
+  ["bank", "Bank"],
+  ["bkash", "bKash"],
+  ["nagad", "Nagad"],
+  ["card", "Card"],
+] as const;
+
+function EntryDialog({ open, existing, categories, onClose, onSaved }: { open: boolean; existing: ExpenseRow | null; categories: Category[]; onClose: () => void; onSaved: () => void }) {
+  const [categoryId, setCategoryId] = useState("");
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("cash");
+  const [date, setDate] = useState(today());
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      setError(null);
+      setCategoryId(existing ? String(existing.category.id) : "");
+      setAmount(existing?.amount ?? "");
+      setMethod(existing?.method ?? "cash");
+      setDate(existing?.expense_date ?? today());
+      setNote(existing?.note ?? "");
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open, existing]);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    const body = { expense_category_id: Number(categoryId), amount: Number(amount), method, expense_date: date, note: note || null };
+    try {
+      if (existing) await api.put(`/api/expenses/${existing.id}`, body);
+      else await api.post("/api/expenses", body);
+      toast.success("Expense saved");
+      onSaved();
+    } catch (e) {
+      setError(describeError(e).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{existing ? "Edit expense" : "New expense"}</DialogTitle>
+          <DialogDescription>Money the shop spent on running costs.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <label className="block">Category
+            <select className={cn(selectClass, "mt-1 w-full")} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <option value="">Choose...</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">Amount (BDT)
+              <input type="number" min={0} step="0.01" className={cn(selectClass, "mt-1 w-full")} value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </label>
+            <label className="block">Paid by
+              <select className={cn(selectClass, "mt-1 w-full")} value={method} onChange={(e) => setMethod(e.target.value)}>
+                {METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="block">Date
+            <input type="date" className={cn(selectClass, "mt-1 w-full")} value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="block">Note
+            <input className={cn(selectClass, "mt-1 w-full")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={255} placeholder="Optional" />
+          </label>
+          {error && <p role="alert" className="text-destructive">{error}</p>}
+          <div className="flex justify-end">
+            <Button disabled={saving || categoryId === "" || !(Number(amount) > 0)} onClick={save}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CategoriesDialog({ open, categories, onClose, onChanged }: { open: boolean; categories: Category[]; onClose: () => void; onChanged: () => void }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+      onChanged();
+    } catch (e) {
+      toast.error(describeError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Expense categories</DialogTitle>
+          <DialogDescription>Rename a category, or delete one that has no expenses.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2 text-sm">
+          {categories.map((c) => (
+            <div key={c.id} className="flex items-center gap-2">
+              <span className="flex-1">{c.name} <span className="text-[11px] text-muted-foreground">({c.expenses_count})</span></span>
+              <button
+                className="text-xs underline"
+                onClick={() => {
+                  const next = window.prompt("New name", c.name);
+                  if (next && next.trim() && next.trim() !== c.name) run(() => api.put(`/api/expense-categories/${c.id}`, { name: next.trim() }));
+                }}
+              >
+                Rename
+              </button>
+              <button className="text-destructive disabled:opacity-40" disabled={busy || c.expenses_count > 0} onClick={() => run(() => api.delete(`/api/expense-categories/${c.id}`))} aria-label={`Delete ${c.name}`}><Trash2 className="h-4 w-4" /></button>
+            </div>
+          ))}
+          <div className="flex gap-2 pt-2">
+            <input className={cn(selectClass, "flex-1")} placeholder="New category" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
+            <Button disabled={busy || !name.trim()} onClick={() => run(async () => { await api.post("/api/expense-categories", { name: name.trim() }); setName(""); })}>Add</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function ExpensesPage() {
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [openAdd, setOpenAdd] = useState(false);
-  const [viewItem, setViewItem] = useState<Expense | null>(null);
-  const [editItem, setEditItem] = useState<Expense | null>(null);
-  const [deleteItem, setDeleteItem] = useState<Expense | null>(null);
-  const itemsPerPage = 8;
+  const { hasRole } = useAuth();
+  const allowed = hasRole("Admin", "Manager");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [range, setRange] = useState(() => ({ from: today().slice(0, 8) + "01", to: today() }));
+  const [editor, setEditor] = useState<{ open: boolean; existing: ExpenseRow | null }>({ open: false, existing: null });
+  const [managing, setManaging] = useState(false);
+  const list = usePaginated<ExpenseRow>("/api/expenses", 10, { category_id: categoryFilter, from: range.from, to: range.to });
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); toast.success("Expense added successfully!"); setOpenAdd(false); };
-  const filtered = demoExpenses.filter((e) => { const matchSearch = e.expenseNumber.toLowerCase().includes(search.toLowerCase()) || e.description.toLowerCase().includes(search.toLowerCase()); const matchCategory = categoryFilter === "All" || e.category === categoryFilter; return matchSearch && matchCategory; });
-  const totalPages = Math.ceil(filtered.length / itemsPerPage);
-  const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-  const totalExpenses = filtered.reduce((sum, e) => sum + e.amount, 0);
+  const loadCategories = useCallback(() => api.get<Category[]>("/api/expense-categories").then(setCategories).catch(() => {}), []);
+  useEffect(() => {
+    const t = setTimeout(loadCategories, 0);
+    return () => clearTimeout(t);
+  }, [loadCategories]);
+
+  if (!allowed) return <p className="text-muted-foreground">Only a Manager or Admin can see expenses.</p>;
+
+  const total = (list.meta?.summary as { total: string } | undefined)?.total ?? "0.00";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div><h1 className="text-2xl font-bold text-foreground">Expenses</h1><p className="text-muted-foreground mt-1">Track and manage business expenses ({filtered.length} expenses)</p></div>
-        <div className="flex gap-2"><Button variant="outline"><Download className="h-4 w-4 mr-2" /> Export</Button><Button onClick={() => setOpenAdd(true)}><Plus className="h-4 w-4 mr-2" /> Add Expense</Button></div>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-card rounded-xl border border-border p-4"><p className="text-xs font-medium text-muted-foreground">Total Expenses</p><p className="text-2xl font-bold text-destructive mt-1">{formatCurrency(totalExpenses)}</p></div>
-        <div className="bg-card rounded-xl border border-border p-4"><p className="text-xs font-medium text-muted-foreground">This Month</p><p className="text-2xl font-bold text-foreground mt-1">{demoExpenses.length}</p></div>
-        <div className="bg-card rounded-xl border border-border p-4"><p className="text-xs font-medium text-muted-foreground">Categories</p><p className="text-2xl font-bold text-foreground mt-1">{new Set(demoExpenses.map((e) => e.category)).size}</p></div>
-      </div>
-      <div className="bg-card rounded-xl border border-border p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><input type="text" placeholder="Search expenses..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all" /></div>
-          <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }} className="px-3 py-2.5 rounded-lg border border-border bg-background text-sm">{categories.map((c) => (<option key={c} value={c}>{c}</option>))}</select>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Expenses</h1>
+          <p className="text-muted-foreground mt-1">Rent, salaries, electricity and other running costs.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setManaging(true)}><Settings2 className="h-4 w-4 mr-2" />Categories</Button>
+          <Button onClick={() => setEditor({ open: true, existing: null })}><Plus className="h-4 w-4 mr-2" />New expense</Button>
         </div>
       </div>
+
+      <div className="bg-card rounded-xl border border-border p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row gap-3 lg:items-end">
+          <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search notes..." />
+          <select className={cn(selectClass, "lg:w-56")} value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); list.setPage(1); }} aria-label="Category">
+            <option value="">All categories</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <label className="text-xs text-muted-foreground">From
+            <input type="date" className={cn(selectClass, "block mt-1")} value={range.from} max={range.to} onChange={(e) => { setRange((r) => ({ ...r, from: e.target.value })); list.setPage(1); }} />
+          </label>
+          <label className="text-xs text-muted-foreground">To
+            <input type="date" className={cn(selectClass, "block mt-1")} value={range.to} min={range.from} onChange={(e) => { setRange((r) => ({ ...r, to: e.target.value })); list.setPage(1); }} />
+          </label>
+        </div>
+        <p className="text-sm">Total for this selection: <b>{formatCurrency(total)}</b></p>
+      </div>
+
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead><tr className="border-b border-border">
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Expense #</th>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Description</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden md:table-cell">Category</th>
-              <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Amount</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden sm:table-cell">Method</th>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden lg:table-cell">Date</th>
-              <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Actions</th>
-            </tr></thead>
+            <thead>
+              <tr className="border-b border-border">
+                <th className={cn(thClass, "text-left")}>Date</th>
+                <th className={cn(thClass, "text-left")}>Category</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>Paid by</th>
+                <th className={cn(thClass, "text-right")}>Amount</th>
+                <th className={cn(thClass, "text-right")} />
+              </tr>
+            </thead>
             <tbody className="divide-y divide-border">
-              {paginated.map((e) => (
-                <tr key={e.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-5 py-3.5"><span className="text-sm font-medium text-foreground">{e.expenseNumber}</span></td>
-                  <td className="px-5 py-3.5"><div><p className="text-sm font-medium text-foreground">{e.description}</p><p className="text-xs text-muted-foreground">By {e.recordedBy}</p></div></td>
-                  <td className="px-5 py-3.5 text-center hidden md:table-cell"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium", categoryColors[e.category])}>{e.category}</span></td>
-                  <td className="px-5 py-3.5 text-right"><span className="text-sm font-semibold text-destructive">{formatCurrency(e.amount)}</span></td>
-                  <td className="px-5 py-3.5 text-center hidden sm:table-cell"><span className="text-sm text-muted-foreground">{e.paymentMethod}</span></td>
-                  <td className="px-5 py-3.5 hidden lg:table-cell"><span className="text-sm text-muted-foreground">{formatDate(e.date)}</span></td>
-                  <td className="px-5 py-3.5 text-right">
-                    <ActionMenu activeMenu={openMenu} menuId={e.id} setActiveMenu={setOpenMenu} items={[
-                      { label: "View", icon: Eye, onClick: () => setViewItem(e) },
-                      { label: "Edit", icon: Edit, onClick: () => setEditItem(e) },
-                      { label: "Delete", icon: Trash2, onClick: () => setDeleteItem(e), destructive: true },
-                    ]} />
+              <TableState colSpan={5} loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText="No expenses in this period." onRetry={list.reload} />
+              {!list.error && list.items.map((e) => (
+                <tr key={e.id}>
+                  <td className="px-5 py-3.5 text-sm">{e.expense_date}</td>
+                  <td className="px-5 py-3.5 text-sm">{e.category.name}{e.note && <p className="text-[11px] text-muted-foreground">{e.note}</p>}</td>
+                  <td className="px-5 py-3.5 text-sm hidden md:table-cell capitalize">{e.method}{e.recorded_by ? <span className="text-[11px] text-muted-foreground"> · {e.recorded_by}</span> : null}</td>
+                  <td className="px-5 py-3.5 text-sm text-right font-medium">{formatCurrency(e.amount)}</td>
+                  <td className="px-5 py-3.5 text-sm text-right whitespace-nowrap">
+                    <button className="p-1.5 text-muted-foreground hover:text-foreground" aria-label="Edit" onClick={() => setEditor({ open: true, existing: e })}><Pencil className="h-4 w-4" /></button>
+                    <button className="p-1.5 text-destructive" aria-label="Delete" onClick={async () => { if (window.confirm("Delete this expense?")) { try { await api.delete(`/api/expenses/${e.id}`); toast.success("Deleted"); list.reload(); } catch (err) { toast.error(describeError(err).message); } } }}><Trash2 className="h-4 w-4" /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-          <p className="text-sm text-muted-foreground">Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filtered.length)} of {filtered.length}</p>
-          <div className="flex items-center gap-1">
-            <button onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronLeft className="h-4 w-4" /></button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (<button key={page} onClick={() => setCurrentPage(page)} className={cn("w-8 h-8 rounded-lg text-sm font-medium transition-colors", currentPage === page ? "bg-accent text-accent-foreground" : "hover:bg-muted text-foreground")}>{page}</button>))}
-            <button onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronRight className="h-4 w-4" /></button>
-          </div>
-        </div>
+        <Pagination meta={list.meta} label="expenses" onPage={list.setPage} />
       </div>
 
-      {/* View Dialog */}
-      <Dialog open={!!viewItem} onOpenChange={() => setViewItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Expense Details</DialogTitle></DialogHeader>
-          {viewItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-muted-foreground">Expense #</p><p className="text-sm font-semibold">{viewItem.expenseNumber}</p></div>
-                <div><p className="text-xs text-muted-foreground">Category</p><p className="text-sm font-medium">{viewItem.category}</p></div>
-                <div className="col-span-2"><p className="text-xs text-muted-foreground">Description</p><p className="text-sm font-medium">{viewItem.description}</p></div>
-                <div><p className="text-xs text-muted-foreground">Amount</p><p className="text-sm font-semibold text-destructive">{formatCurrency(viewItem.amount)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Payment Method</p><p className="text-sm font-medium">{viewItem.paymentMethod}</p></div>
-                <div><p className="text-xs text-muted-foreground">Recorded By</p><p className="text-sm font-medium">{viewItem.recordedBy}</p></div>
-                <div><p className="text-xs text-muted-foreground">Date</p><p className="text-sm font-medium">{formatDate(viewItem.date)}</p></div>
-              </div>
-              <DialogFooter><Button variant="outline" onClick={() => setViewItem(null)}>Close</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Dialog */}
-      <Dialog open={!!editItem} onOpenChange={() => setEditItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Edit Expense</DialogTitle></DialogHeader>
-          {editItem && (
-            <form onSubmit={(e) => { e.preventDefault(); toast.success("Expense updated!"); setEditItem(null); }}>
-              <div className="space-y-4 py-4">
-                <div><Label>Description</Label><Input defaultValue={editItem.description} required /></div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div><Label>Category</Label><select defaultValue={editItem.category} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">{categories.filter(c => c !== "All").map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
-                  <div><Label>Amount</Label><Input type="number" step="0.01" defaultValue={editItem.amount} required /></div>
-                  <div><Label>Payment Method</Label><select defaultValue={editItem.paymentMethod} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Online">Online</option></select></div>
-                </div>
-              </div>
-              <DialogFooter><Button type="button" variant="outline" onClick={() => setEditItem(null)}>Cancel</Button><Button type="submit">Update</Button></DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Dialog */}
-      <Dialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Delete Expense</DialogTitle></DialogHeader>
-          {deleteItem && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">Are you sure you want to delete <span className="font-semibold text-foreground">{deleteItem.expenseNumber}</span>?</p>
-              <DialogFooter><Button variant="outline" onClick={() => setDeleteItem(null)}>Cancel</Button><Button variant="destructive" onClick={() => { toast.success("Expense deleted!"); setDeleteItem(null); }}>Delete</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Dialog */}
-      <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>Add New Expense</DialogTitle></DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5"><Label>Category</Label><select name="category" className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">{categories.filter(c => c !== "All").map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
-              <div className="space-y-1.5"><Label>Amount</Label><Input name="amount" type="number" step="0.01" required placeholder="0.00" /></div>
-              <div className="space-y-1.5"><Label>Payment Method</Label><select name="paymentMethod" className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Online">Online</option></select></div>
-              <div className="space-y-1.5"><Label>Date</Label><Input name="date" type="date" required /></div>
-            </div>
-            <div className="space-y-1.5"><Label>Description</Label><Textarea name="description" rows={3} required placeholder="Enter expense description..." /></div>
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button><Button type="submit">Save Expense</Button></DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <EntryDialog open={editor.open} existing={editor.existing} categories={categories} onClose={() => setEditor({ open: false, existing: null })} onSaved={() => { setEditor({ open: false, existing: null }); list.reload(); }} />
+      <CategoriesDialog open={managing} categories={categories} onClose={() => setManaging(false)} onChanged={loadCategories} />
     </div>
   );
 }

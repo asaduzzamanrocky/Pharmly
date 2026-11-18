@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerDueController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DrugClassController;
+use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\GoodsReceiptController;
@@ -95,6 +96,15 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::get('goods-receipts', [GoodsReceiptController::class, 'index']);
     Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
+
+    Route::get('expense-categories', [ExpenseController::class, 'categories']);
+    Route::post('expense-categories', [ExpenseController::class, 'storeCategory']);
+    Route::put('expense-categories/{category}', [ExpenseController::class, 'updateCategory']);
+    Route::delete('expense-categories/{category}', [ExpenseController::class, 'destroyCategory']);
+    Route::get('expenses', [ExpenseController::class, 'index']);
+    Route::post('expenses', [ExpenseController::class, 'store']);
+    Route::put('expenses/{expense}', [ExpenseController::class, 'update']);
+    Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy']);
 
     Route::get('supplier-dues', [SupplierDuesController::class, 'index']);
     Route::get('supplier-dues/{supplier}', [SupplierDuesController::class, 'show']);

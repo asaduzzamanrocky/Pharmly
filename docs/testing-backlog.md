@@ -107,3 +107,10 @@ step only as a regression check.
 - Permissions: Cashier can sell on account and take payments; Delivery 403; guests 401. Customer with ledger rows cannot be deleted.
 - Storefront: verified + linked account sees `dues`; an unverified or unlinked account gets `dues: null`; negative balance shown as "in your favour".
 - Admin (Playwright): choose customer, pay the "Due" method, see the customer in Customer Dues, take a cash payment, balance drops, receipt prints "On account".
+
+## Expenses (Part B step 10)
+- Create / update / delete an expense; amount 0 or negative, future date, unknown category and bad method are 422; `summary.total` is exact over many rows and respects every filter (dates inclusive, category, note search).
+- Categories: add, rename (duplicate name refused), delete only when empty; the migration's starting list exists.
+- Permissions: Admin and Manager only; Pharmacist, Cashier, Delivery get 403 on every route; guests 401.
+- Expenses feed the profit & loss report by `expense_date` (see Reports step).
+- Admin (Playwright): add an expense, filter by category and month, edit, delete, manage categories.

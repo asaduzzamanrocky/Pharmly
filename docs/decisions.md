@@ -328,3 +328,5 @@ payment rows; the ledger holds what is still owed. Part payments of cash go into
 **Decisions for the owner**: there is **no credit limit** per customer; a due can only be sold to a customer chosen at the POS (not to "walk-in");
 a return after part payment can leave a negative balance (shown as credit in the customer's favour); expenses and supplier payments in cash are not taken from the shift (see supplier dues).
 **Menu change**: "Customer Dues" was added under Customers.
+
+**Template features dropped (Expenses page)**: the mock Expenses page (recurring expenses, receipt attachments, approval status, export, mock charts) was replaced by the real list with categories; the original is in `docs/template-backup/finance-expenses.original.tsx.txt`. Expenses are plain entries (date, category, amount, method, note) that Admin and Manager can edit or delete; the audit log (Part E) will record changes.
