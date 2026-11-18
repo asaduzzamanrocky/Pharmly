@@ -40,3 +40,13 @@ step only as a regression check.
 - Creates exactly one `order_refunds` row for the full order total, sets payment status `refunded`; a second call is refused.
 - `GET /online-orders/refunds?from=&to=` sums refunds in the shop-timezone date range and is Manager/Admin only.
 - Cancel paid online order, then refund: end-to-end with the admin dialog (Playwright).
+
+## POS discount (Part A step 2)
+- Discount by amount and by percent; both together is refused; percent stored in `sales.discount_percent`.
+- Cashier/Pharmacist: refused above `max_discount_percent` (422 on `discount`), allowed at exactly the cap; Manager/Admin allowed above it
+  and `discount_override_by` is saved; cap 0 and cap 100 edge cases; discount over the bill total refused.
+- VAT after discount, both modes, rates 0/5/15, many batches per line: sum of rows equals total; shares add up to the discount to the paisa
+  (largest remainder); `sales.subtotal + tax_total = total` always.
+- Return after a discounted sale refunds exactly what was paid (full and partial), receipt data stays the same after changing the setting.
+- `default_reorder_level` is saved by `PUT /settings/business` (integer, 0 or more) and prefilled in the new-medicine form (Playwright).
+- Receipt shows "Discount (10%)" for percent discounts; POS blocks Charge and shows the cap message for a cashier above the cap (Playwright).

@@ -19,6 +19,8 @@ class Sale extends Model
         'change_given',
         'status',
         'prices_include_vat',
+        'discount_percent',
+        'discount_override_by',
     ];
 
     protected $casts = [
@@ -29,6 +31,7 @@ class Sale extends Model
         'amount_paid' => 'decimal:2',
         'change_given' => 'decimal:2',
         'prices_include_vat' => 'boolean',
+        'discount_percent' => 'decimal:2',
     ];
 
     public function items()

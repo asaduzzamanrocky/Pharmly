@@ -50,6 +50,7 @@ class SaleService
             $subtotal = 0;
             $taxTotal = 0;
             $controlled = null;
+            $rows = [];   // every sale_items row with what the customer pays for it before any bill discount
 
             foreach ($data['items'] as $index => $line) {
                 $medicine = Medicine::find($line['medicine_id']);
@@ -119,13 +120,30 @@ class SaleService
 
                     $subtotal += $lineTotal;
                     $taxTotal += $tax;
+                    $rows[] = ['item' => $item, 'gross' => $lineTotal + $tax, 'rate' => (float) $medicine->tax_rate];
                 }
             }
 
-            $discount = Money::toPaisa($data['discount'] ?? 0);
             $gross = $subtotal + $taxTotal;
+            $percent = isset($data['discount_percent']) && $data['discount_percent'] !== '' ? (float) $data['discount_percent'] : null;
+            $discount = $percent !== null ? (int) round($gross * $percent / 100) : Money::toPaisa($data['discount'] ?? 0);
             if ($discount > $gross) {
                 $this->fail('discount', 'Discount cannot be more than the bill total.');
+            }
+
+            // Above the shop's maximum percentage only a Manager or Admin may give a discount.
+            $overrideBy = null;
+            $maxPercent = (float) $this->settings->all()['max_discount_percent'];
+            if ($discount > (int) round($gross * $maxPercent / 100)) {
+                if (! $user->hasAnyRole(['Admin', 'Manager'])) {
+                    $this->fail('discount', "A discount of more than {$maxPercent}% needs a Manager or Admin.");
+                }
+                $overrideBy = $user->id;
+            }
+
+            // The discount lowers what is taxed: share it over the rows and work the VAT out again.
+            if ($discount > 0) {
+                [$subtotal, $taxTotal] = $this->applyDiscount($rows, $discount);
             }
 
             $total = $gross - $discount;
@@ -136,6 +154,8 @@ class SaleService
                 'subtotal' => Money::fromPaisa($subtotal),
                 'tax_total' => Money::fromPaisa($taxTotal),
                 'discount' => Money::fromPaisa($discount),
+                'discount_percent' => $percent,
+                'discount_override_by' => $overrideBy,
                 'total' => Money::fromPaisa($total),
                 'amount_paid' => Money::fromPaisa($tendered),
                 'change_given' => Money::fromPaisa($tendered - $total),
@@ -158,6 +178,46 @@ class SaleService
 
             return $sale->load(['items.medicine', 'items.batch', 'payments', 'customer', 'user:id,name']);
         });
+    }
+
+    /**
+     * Spread a bill discount over the sale_items rows in proportion to what each costs (largest remainder,
+     * so the shares add up to the discount to the paisa), then give each row its VAT again from the
+     * discounted amount. net + VAT of all rows is then exactly the total the customer pays.
+     *
+     * @param  array<int,array{item:SaleItem,gross:int,rate:float}>  $rows
+     * @return array{0:int,1:int} new subtotal (before VAT) and VAT total
+     */
+    private function applyDiscount(array $rows, int $discount): array
+    {
+        $gross = array_sum(array_column($rows, 'gross'));
+        $shares = [];
+        $remainders = [];
+        foreach ($rows as $i => $r) {
+            $exact = $discount * $r['gross'] / $gross;
+            $shares[$i] = (int) floor($exact);
+            $remainders[$i] = $exact - $shares[$i];
+        }
+        arsort($remainders);
+        $left = $discount - array_sum($shares);
+        foreach (array_keys($remainders) as $i) {
+            if ($left-- <= 0) {
+                break;
+            }
+            $shares[$i]++;
+        }
+
+        $subtotal = 0;
+        $taxTotal = 0;
+        foreach ($rows as $i => $r) {
+            $after = $r['gross'] - $shares[$i];
+            $tax = (int) round($after * $r['rate'] / (100 + $r['rate']));
+            $r['item']->update(['line_total' => Money::fromPaisa($after - $tax), 'tax_amount' => Money::fromPaisa($tax)]);
+            $subtotal += $after - $tax;
+            $taxTotal += $tax;
+        }
+
+        return [$subtotal, $taxTotal];
     }
 
     /**

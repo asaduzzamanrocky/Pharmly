@@ -86,6 +86,8 @@ class BusinessSettingsApiTest extends TestCase
             'vat_rate' => '0.00',
             'receipt_footer' => 'Thank you for your purchase!',
             'prices_include_vat' => '1',
+            'max_discount_percent' => '10',
+            'default_reorder_level' => '10',
             'tax_invoice_enabled' => '0',
             'online_rx_enabled' => '0',
             'delivery_fee' => '60.00',

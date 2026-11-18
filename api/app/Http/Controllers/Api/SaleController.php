@@ -115,6 +115,7 @@ class SaleController extends Controller
             'subtotal' => $sale->subtotal,
             'tax_total' => $sale->tax_total,
             'discount' => $sale->discount,
+            'discount_percent' => $sale->discount_percent,
             'total' => $sale->total,
             'amount_paid' => $sale->amount_paid,
             'change_given' => $sale->change_given,

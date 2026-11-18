@@ -33,6 +33,8 @@ export interface ReceiptSale {
   /** true = the prices on this sale already contain VAT. Missing on old data = VAT was added on top. */
   prices_include_vat?: boolean;
   discount: string;
+  /** Set when the discount was given as a percentage. */
+  discount_percent?: string | null;
   total: string;
   amount_paid: string;
   change_given: string;
@@ -211,7 +213,7 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
     <div class="row"><span>${t.subtotal}</span><span>${formatCurrency(sale.subtotal)}</span></div>
     ${vatRows}
     ${vatRows ? `<div class="small">${includeVat ? t.vatIncluded : t.vatAdded}</div>` : ""}
-    ${toPaisa(sale.discount) > 0 ? `<div class="row"><span>${t.discount}</span><span>-${formatCurrency(sale.discount)}</span></div>` : ""}
+    ${toPaisa(sale.discount) > 0 ? `<div class="row"><span>${t.discount}${sale.discount_percent ? ` (${Number(sale.discount_percent)}%)` : ""}</span><span>-${formatCurrency(sale.discount)}</span></div>` : ""}
     <div class="row total"><span>${t.grandTotal}</span><span>${formatCurrency(sale.total)}</span></div>
     <hr>
     ${payRows}${changeRows}

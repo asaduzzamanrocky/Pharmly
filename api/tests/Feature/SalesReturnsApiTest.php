@@ -62,6 +62,7 @@ class SalesReturnsApiTest extends TestCase
     private function sell(array $items, array $extra = []): array
     {
         $this->actingAsRole('Cashier');
+        Setting::updateOrCreate(['key' => 'max_discount_percent'], ['value' => '100']);   // these tests are about returns, not the discount cap
 
         return $this->postJson('/api/pos/sales', array_merge([
             'items' => $items,

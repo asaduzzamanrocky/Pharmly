@@ -140,6 +140,14 @@ export default function BusinessSettingsPage() {
         </div>
       </section>
 
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Selling and stock defaults</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {field("max_discount_percent", "Largest discount without a manager (%)", { type: "number", step: "0.01", min: "0", max: "100", required: true }, "A cashier or pharmacist cannot give a bill discount above this. A Manager or Admin can.")}
+          {field("default_reorder_level", "Default reorder level", { type: "number", min: "0", step: "1", required: true }, "Filled in for every new medicine (units in the smallest pack).")}
+        </div>
+      </section>
+
       <section className="bg-card rounded-xl border border-border p-5 space-y-3">
         <h2 className="font-semibold text-foreground text-lg">VAT on prices</h2>
         {([

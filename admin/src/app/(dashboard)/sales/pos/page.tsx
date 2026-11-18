@@ -15,6 +15,7 @@ import {
 import { printReceipt } from "@/lib/receipt";
 import { currentShift, openShift, type Shift } from "@/lib/shifts";
 import { getBusinessSettings } from "@/lib/settings";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerPicker from "@/components/pos/CustomerPicker";
 import DoctorPicker from "@/components/pos/DoctorPicker";
@@ -194,6 +195,11 @@ export default function POSPage() {
   const [patient, setPatient] = useState({ name: "", phone: "" });
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [discount, setDiscount] = useState("");
+  // The discount is typed as an amount (BDT) or a percentage; above the shop's cap only a Manager / Admin may go.
+  const [discountMode, setDiscountMode] = useState<"amount" | "percent">("amount");
+  const [maxDiscountPct, setMaxDiscountPct] = useState(10);
+  const { hasRole } = useAuth();
+  const canOverrideDiscount = hasRole("Admin", "Manager");
   const [payments, setPayments] = useState<PayRow[]>(() => [newPayRow()]);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<SaleResponse | null>(null);
@@ -207,7 +213,10 @@ export default function POSPage() {
   const [includeVat, setIncludeVat] = useState(true);
   useEffect(() => {
     getBusinessSettings()
-      .then((s) => setIncludeVat(s.prices_include_vat === "1"))
+      .then((s) => {
+        setIncludeVat(s.prices_include_vat === "1");
+        setMaxDiscountPct(Number(s.max_discount_percent));
+      })
       .catch(() => {});
   }, []);
 
@@ -332,20 +341,30 @@ export default function POSPage() {
   // ----- totals (paisa) -----
 
   const totals = useMemo(() => {
-    let subtotal = 0;
-    let tax = 0;
-    for (const l of cart) {
+    // What the customer pays for each cart line before the bill discount, and its tax rate.
+    const rows = cart.map((l) => {
       const base = toPaisa(unitOf(l).price) * l.qty;
       const rate = Number(l.med.tax_rate);
       // Prices include VAT: the VAT is inside the price. Otherwise it is added on top.
-      const lineTax = includeVat ? Math.round((base * rate) / (100 + rate)) : Math.round((base * rate) / 100);
-      subtotal += includeVat ? base - lineTax : base;
+      const gross = includeVat ? base : base + Math.round((base * rate) / 100);
+      return { gross, rate };
+    });
+    const gross = rows.reduce((n, r) => n + r.gross, 0);
+    const pct = Math.min(Math.max(Number(discount) || 0, 0), 100);
+    const disc = Math.min(discountMode === "percent" ? Math.round((gross * pct) / 100) : toPaisa(discount || 0), gross);
+
+    // The discount lowers what is taxed: share it over the lines and take the VAT out of what is left.
+    let subtotal = 0;
+    let tax = 0;
+    for (const r of rows) {
+      const after = gross > 0 ? r.gross - Math.round((r.gross * disc) / gross) : r.gross;
+      const lineTax = Math.round((after * r.rate) / (100 + r.rate));
+      subtotal += after - lineTax;
       tax += lineTax;
     }
-    const gross = subtotal + tax;
-    const disc = Math.min(toPaisa(discount || 0), gross);
-    return { subtotal, tax, discount: disc, total: gross - disc };
-  }, [cart, discount, includeVat]);
+    const overCap = disc > Math.round((gross * maxDiscountPct) / 100) && !canOverrideDiscount;
+    return { subtotal, tax, discount: disc, total: gross - disc, overCap };
+  }, [cart, discount, discountMode, includeVat, maxDiscountPct, canOverrideDiscount]);
 
   // Payments. A lone card / bKash / Nagad payment with no amount typed means "the full bill".
   const rowPaisa = (r: PayRow) =>
@@ -367,7 +386,7 @@ export default function POSPage() {
   }, [hasControlled]);
   const controlledReady = !hasControlled || (patient.name.trim() !== "" && patient.phone.trim() !== "" && doctor !== null);
   const canCharge =
-    shift != null && cart.length > 0 && !paying && !overStock && !unconfirmed && controlledReady && totals.total > 0 &&
+    shift != null && cart.length > 0 && !totals.overCap && !paying && !overStock && !unconfirmed && controlledReady && totals.total > 0 &&
     tendered >= totals.total && !missingRef && !noAmount && !nonCashTooHigh;
 
   const updatePay = (id: number, patch: Partial<PayRow>) =>
@@ -410,7 +429,7 @@ export default function POSPage() {
           quantity: l.qty,
           ...(needsPharmacist(l.med) ? { pharmacist_confirmed: l.confirmed } : {}),
         })),
-        discount: fromPaisa(totals.discount),
+        ...(discountMode === "percent" ? { discount_percent: Number(discount) || 0 } : { discount: fromPaisa(totals.discount) }),
         payments: payments.map((r) => ({
           method: r.method,
           amount: fromPaisa(rowPaisa(r)),
@@ -653,12 +672,23 @@ export default function POSPage() {
             <div className="flex justify-between text-muted-foreground"><span>Subtotal (excl. VAT)</span><span>{formatCurrency(fromPaisa(totals.subtotal))}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>{includeVat ? "VAT (included)" : "VAT"}</span><span>{formatCurrency(fromPaisa(totals.tax))}</span></div>
             <div className="flex justify-between items-center text-muted-foreground">
-              <span>Discount (৳)</span>
-              <input
-                type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0"
-                className="w-24 text-right text-sm py-1 px-2 rounded-lg border border-border bg-background"
-              />
+              <span>Discount</span>
+              <span className="flex items-center gap-1">
+                <select
+                  value={discountMode} onChange={(e) => setDiscountMode(e.target.value as "amount" | "percent")}
+                  className="text-sm py-1 px-1 rounded-lg border border-border bg-background" aria-label="Discount type"
+                >
+                  <option value="amount">৳</option>
+                  <option value="percent">%</option>
+                </select>
+                <input
+                  type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0"
+                  className="w-20 text-right text-sm py-1 px-2 rounded-lg border border-border bg-background"
+                />
+              </span>
             </div>
+            {totals.discount > 0 && <div className="flex justify-between text-muted-foreground"><span>Discount given</span><span>-{formatCurrency(fromPaisa(totals.discount))}</span></div>}
+            {totals.overCap && <p className="text-xs text-destructive">More than {maxDiscountPct}% needs a Manager or Admin.</p>}
             <div className="flex justify-between text-lg font-bold pt-1 border-t border-border">
               <span>Total</span><span className="text-accent">{formatCurrency(fromPaisa(totals.total))}</span>
             </div>

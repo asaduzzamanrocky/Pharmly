@@ -288,3 +288,11 @@ was replaced with the real prescription queue (original in `docs/template-backup
 **Template features dropped (2026-11-21)**: the mock "Prescription Details" and "Prescription History" pages
 were removed from the menu and deleted (originals in `docs/template-backup`). The Prescription Queue page
 covers both: its status filter "All" is the history, and opening a row is the detail view. The sitemap entries went too.
+
+### 2026-11-22 - POS bill discount
+**Decision**: a bill discount is given as an amount or a percentage and applies to what the customer pays (VAT included, in
+either VAT mode). It is spread over the sale_items rows (largest remainder, exact to the paisa) and the VAT of each row is
+worked out again from its discounted amount, so `sales.subtotal` is now the net amount AFTER discount and
+`subtotal + tax_total = total`. Older sales keep their stored values (their returns still refund proportionally).
+`max_discount_percent` (default 10) caps cashiers and pharmacists; a Manager or Admin may exceed it and the sale records who
+(`discount_override_by`). `default_reorder_level` (default 10) is prefilled for new medicines.

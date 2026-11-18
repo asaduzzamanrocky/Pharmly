@@ -16,6 +16,10 @@ export interface BusinessSettings {
   prices_include_vat: string;
   /** "1" = receipts are titled TAX INVOICE; otherwise just Receipt. */
   tax_invoice_enabled: string;
+  /** Largest bill discount (%) without a Manager / Admin. */
+  max_discount_percent: string;
+  /** Prefilled reorder level for a new medicine. */
+  default_reorder_level: string;
   receipt_footer: string;
   /** "1" when prescription medicines may be ordered online (only after the owner confirms the DGDA rules). */
   online_rx_enabled: string;
@@ -52,6 +56,8 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   vat_rate: "0.00",
   prices_include_vat: "1",
   tax_invoice_enabled: "0",
+  max_discount_percent: "10",
+  default_reorder_level: "10",
   receipt_footer: "Thank you for your purchase!",
   online_rx_enabled: "0",
   delivery_fee: "60.00",

@@ -39,6 +39,8 @@ class BusinessSettingsController extends Controller
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'online_rx_enabled' => ['sometimes', 'boolean'],
             'prices_include_vat' => ['sometimes', 'boolean'],
+            'max_discount_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
+            'default_reorder_level' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'tax_invoice_enabled' => ['sometimes', 'boolean'],
             'delivery_fee' => ['sometimes', 'numeric', 'min:0', 'max:100000'],
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
@@ -48,6 +50,9 @@ class BusinessSettingsController extends Controller
             if (array_key_exists($flag, $data)) {
                 $data[$flag] = $data[$flag] ? '1' : '0';
             }
+        }
+        if (array_key_exists('max_discount_percent', $data)) {
+            $data['max_discount_percent'] = number_format((float) $data['max_discount_percent'], 2, '.', '');
         }
         if (array_key_exists('delivery_fee', $data)) {
             $data['delivery_fee'] = number_format((float) $data['delivery_fee'], 2, '.', '');

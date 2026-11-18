@@ -127,7 +127,7 @@ class PosSaleTest extends TestCase
             ['medicine_id' => $this->med('Seclo')->id, 'sale_unit' => 'unit', 'quantity' => 4],
         ], ['discount' => '2.00'])
             ->assertCreated()
-            ->assertJsonPath('subtotal', '32.00')   // 12.00 + 4 x 5.00
+            ->assertJsonPath('subtotal', '30.00')   // 12.00 + 4 x 5.00 = 32.00, minus the 2.00 discount (no VAT on these)
             ->assertJsonPath('discount', '2.00')
             ->assertJsonPath('total', '30.00');
     }

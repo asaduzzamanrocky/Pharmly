@@ -136,9 +136,15 @@ export default function MedicinesPage() {
   const [deleteItem, setDeleteItem] = useState<Medicine | null>(null);
   // Standard VAT % from Settings > Business, used as the default for a new medicine.
   const [defaultVat, setDefaultVat] = useState("0");
+  const [defaultReorder, setDefaultReorder] = useState("10");
   useEffect(() => {
     const t = setTimeout(() => {
-      getBusinessSettings().then((s) => setDefaultVat(String(Number(s.vat_rate)))).catch(() => {});
+      getBusinessSettings()
+        .then((s) => {
+          setDefaultVat(String(Number(s.vat_rate)));
+          setDefaultReorder(String(Number(s.default_reorder_level)));
+        })
+        .catch(() => {});
     }, 0);
     return () => clearTimeout(t);
   }, []);
@@ -148,7 +154,7 @@ export default function MedicinesPage() {
   const openForm = (m: Medicine | "new") => {
     setEditing(m);
     setErrors({});
-    setForm(m === "new" ? { ...emptyForm, tax_rate: defaultVat, unit_id: units.options[0] ? String(units.options[0].id) : "" } : toForm(m));
+    setForm(m === "new" ? { ...emptyForm, tax_rate: defaultVat, reorder_level: defaultReorder, unit_id: units.options[0] ? String(units.options[0].id) : "" } : toForm(m));
   };
 
   const save = async (e: React.FormEvent) => {

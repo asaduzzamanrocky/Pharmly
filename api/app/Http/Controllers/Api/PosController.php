@@ -67,7 +67,9 @@ class PosController extends Controller
             'controlled.patient_name' => ['nullable', 'string', 'max:255'],
             'controlled.patient_phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{7,15}$/'],
             'controlled.doctor_id' => ['nullable', 'integer', 'exists:doctors,id'],
-            'discount' => ['nullable', 'numeric', 'min:0'],
+            // A bill discount as an amount OR as a percentage, not both.
+            'discount' => ['nullable', 'numeric', 'min:0', 'prohibits:discount_percent'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payments' => ['required', 'array', 'min:1', 'max:5'],
             'payments.*.method' => ['required', 'in:cash,card,bkash,nagad'],
             'payments.*.amount' => ['required', 'numeric', 'gt:0'],
