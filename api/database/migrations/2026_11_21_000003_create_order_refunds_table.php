@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('reference')->nullable();                   // transaction id of the refund
             $table->string('note')->nullable();
             $table->foreignId('user_id')->constrained();               // who paid it back
-            $table->timestamp('refunded_at');
+            $table->dateTime('refunded_at');   // dateTime, not timestamp: MySQL/MariaDB would silently add ON UPDATE CURRENT_TIMESTAMP
             $table->timestamps();
         });
     }

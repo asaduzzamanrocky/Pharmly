@@ -27,7 +27,7 @@ return new class extends Migration
             $table->string('doctor_name');
             $table->string('doctor_registration_no', 50);
             $table->foreignId('pharmacist_id')->constrained('users');
-            $table->timestamp('dispensed_at');
+            $table->dateTime('dispensed_at');   // dateTime, not timestamp: MySQL/MariaDB would silently add ON UPDATE CURRENT_TIMESTAMP
             $table->timestamp('created_at')->nullable();           // no updated_at: rows never change
 
             $table->index('dispensed_at');

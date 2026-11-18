@@ -20,7 +20,7 @@ return new class extends Migration
             $table->decimal('credit_amount', 12, 2);                // what the supplier credits us (reduces what we owe)
             $table->string('reason');
             $table->foreignId('user_id')->constrained('users');
-            $table->timestamp('returned_at');
+            $table->dateTime('returned_at');   // dateTime, not timestamp: MySQL/MariaDB would silently add ON UPDATE CURRENT_TIMESTAMP
             $table->timestamps();
             $table->index(['supplier_id', 'returned_at']);
         });

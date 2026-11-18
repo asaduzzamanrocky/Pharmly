@@ -263,12 +263,13 @@ class ControlledRegisterTest extends TestCase
     public function test_mass_updates_and_deletes_through_the_model_are_refused(): void
     {
         $this->oneEntry();
+        $id = ControlledDrugRegister::value('id');
 
         foreach ([
             fn () => ControlledDrugRegister::query()->update(['quantity' => 0]),
             fn () => ControlledDrugRegister::where('id', '>', 0)->delete(),
             fn () => ControlledDrugRegister::query()->increment('quantity'),
-            fn () => ControlledDrugRegister::destroy(1),
+            fn () => ControlledDrugRegister::destroy($id),
         ] as $attempt) {
             try {
                 $attempt();

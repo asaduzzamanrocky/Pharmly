@@ -44,7 +44,7 @@ class MedicineSeedBulkCommand extends Command
         $count = max(1, (int) $this->argument('count'));
         $stockPct = min(100, max(0, (int) $this->option('stock')));
         $onlinePct = min(100, max(0, (int) $this->option('online')));
-        mt_srand((int) $this->option('seed'));
+        $this->state = max(1, (int) $this->option('seed')) * 2654435761 % 4294967296 ?: 1;
 
         // Reference data: units, companies, categories, ~200 generics in ~15 drug classes.
         $units = [];
@@ -72,21 +72,21 @@ class MedicineSeedBulkCommand extends Command
             $rows = [];
             $keys = [];
             foreach ($numbers as $n) {
-                $name = ucfirst($this->word()).self::SUFFIXES[mt_rand(0, count(self::SUFFIXES) - 1)].' '.$n;   // the number keeps names unique
-                [$form, $perStrip, $stripsPerBox, $unit] = self::FORMS[mt_rand(0, count(self::FORMS) - 1)];
-                $strength = self::STRENGTHS[mt_rand(0, count(self::STRENGTHS) - 1)];
-                $brandName = array_keys($brands)[mt_rand(0, count($brands) - 1)];
-                $generic = $generics[mt_rand(0, count($generics) - 1)];
-                $price = mt_rand(50, 5000) / 100;                                   // per smallest unit
+                $name = ucfirst($this->word()).self::SUFFIXES[$this->rnd(0, count(self::SUFFIXES) - 1)].' '.$n;   // the number keeps names unique
+                [$form, $perStrip, $stripsPerBox, $unit] = self::FORMS[$this->rnd(0, count(self::FORMS) - 1)];
+                $strength = self::STRENGTHS[$this->rnd(0, count(self::STRENGTHS) - 1)];
+                $brandName = array_keys($brands)[$this->rnd(0, count($brands) - 1)];
+                $generic = $generics[$this->rnd(0, count($generics) - 1)];
+                $price = $this->rnd(50, 5000) / 100;                                   // per smallest unit
                 $key = MedicineImporter::key($name, $strength, $form, $brandName);
                 $keys[$key] = true;
                 $rows[$key] = [
                     'name' => $name, 'generic_name' => $generic['name'], 'generic_id' => $generic['id'],
-                    'brand_id' => $brands[$brandName], 'category_id' => array_values($categories)[mt_rand(0, count($categories) - 1)],
+                    'brand_id' => $brands[$brandName], 'category_id' => array_values($categories)[$this->rnd(0, count($categories) - 1)],
                     'dosage_form' => $form, 'strength' => $strength, 'unit_id' => $units[$unit],
-                    'requires_prescription' => mt_rand(1, 100) <= 15, 'is_controlled' => false,
+                    'requires_prescription' => $this->rnd(1, 100) <= 15, 'is_controlled' => false,
                     'mrp' => $price, 'selling_price' => $price, 'tax_rate' => 0, 'reorder_level' => 10,
-                    'is_online' => mt_rand(1, 100) <= $onlinePct, 'is_active' => true,
+                    'is_online' => $this->rnd(1, 100) <= $onlinePct, 'is_active' => true,
                     'units_per_strip' => $perStrip, 'strips_per_box' => $stripsPerBox,
                     'import_key' => $key, 'created_at' => $now, 'updated_at' => $now,
                 ];
@@ -107,11 +107,11 @@ class MedicineSeedBulkCommand extends Command
                 // Stock: one batch with a purchase movement (stock is always explained by movements).
                 $batches = [];
                 foreach ($ids as $key => $id) {
-                    if (mt_rand(1, 100) > $stockPct) {
+                    if ($this->rnd(1, 100) > $stockPct) {
                         continue;
                     }
                     $batches[] = [
-                        'medicine_id' => $id, 'batch_no' => 'BULK-'.$id, 'expiry_date' => now()->addDays(mt_rand(60, 700))->toDateString(),
+                        'medicine_id' => $id, 'batch_no' => 'BULK-'.$id, 'expiry_date' => now()->addDays($this->rnd(60, 700))->toDateString(),
                         'purchase_price' => 1, 'qty_received' => 500, 'qty_available' => 500, 'created_at' => $now, 'updated_at' => $now,
                     ];
                 }
@@ -134,11 +134,25 @@ class MedicineSeedBulkCommand extends Command
         return self::SUCCESS;
     }
 
+    /** Own small generator (xorshift32): the same seed gives the same medicines even if other code uses mt_rand in between. */
+    private int $state = 1;
+
+    private function rnd(int $min, int $max): int
+    {
+        $x = $this->state;
+        $x ^= ($x << 13) & 0xFFFFFFFF;
+        $x ^= $x >> 17;
+        $x ^= ($x << 5) & 0xFFFFFFFF;
+        $this->state = $x & 0xFFFFFFFF;
+
+        return $min + $this->state % ($max - $min + 1);
+    }
+
     private function word(): string
     {
         $w = '';
-        for ($i = mt_rand(2, 3); $i > 0; $i--) {
-            $w .= self::SYLLABLES[mt_rand(0, count(self::SYLLABLES) - 1)];
+        for ($i = $this->rnd(2, 3); $i > 0; $i--) {
+            $w .= self::SYLLABLES[$this->rnd(0, count(self::SYLLABLES) - 1)];
         }
 
         return $w;

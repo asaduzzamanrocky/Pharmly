@@ -15,7 +15,7 @@ return new class extends Migration
             // then means "at most one open shift per user" (NULLs never collide), even under races.
             $table->unsignedBigInteger('open_user_id')->nullable()->unique();
             $table->string('status', 10)->default('open');           // open | closed
-            $table->timestamp('opened_at');
+            $table->dateTime('opened_at');   // dateTime, not timestamp: MySQL/MariaDB would silently add ON UPDATE CURRENT_TIMESTAMP
             $table->timestamp('closed_at')->nullable();
             $table->decimal('opening_cash', 12, 2);
 

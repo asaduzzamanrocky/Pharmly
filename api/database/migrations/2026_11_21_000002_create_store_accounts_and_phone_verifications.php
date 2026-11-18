@@ -33,7 +33,7 @@ return new class extends Migration
             $table->string('phone', 20);
             $table->string('purpose', 10);                     // verify, reset
             $table->string('code_hash', 64);                   // never the code itself
-            $table->timestamp('expires_at');
+            $table->dateTime('expires_at');   // dateTime, not timestamp: MySQL/MariaDB would silently add ON UPDATE CURRENT_TIMESTAMP
             $table->unsignedTinyInteger('attempts')->default(0);
             $table->timestamp('consumed_at')->nullable();
             $table->timestamp('created_at')->useCurrent();

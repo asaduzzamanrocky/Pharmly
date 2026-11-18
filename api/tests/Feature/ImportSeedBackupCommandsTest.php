@@ -148,8 +148,8 @@ class ImportSeedBackupCommandsTest extends TestCase
         $this->assertLessThan(150, Batch::count());
         $this->assertGreaterThan(0, Medicine::where('is_online', true)->count());
         $this->assertSame(Batch::count(), DB::table('stock_movements')->where('type', 'purchase')->count());
-        $this->artisan('medicine:seed-bulk', ['count' => 300])->assertSuccessful();
-        $this->assertSame(300, Medicine::count(), 'same seed, no duplicates');
+        $this->artisan('medicine:seed-bulk', ['count' => 300, '--stock' => 20, '--online' => 50])->assertSuccessful();
+        $this->assertSame(300, Medicine::count(), 'same seed and options, no duplicates');
     }
 
     public function test_seed_bulk_refuses_outside_local_and_testing(): void
