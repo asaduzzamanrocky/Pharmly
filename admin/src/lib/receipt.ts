@@ -7,7 +7,7 @@
 
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
-import { METHOD_LABEL, type PaymentMethod, type SaleUnitKey } from "@/lib/pos";
+import { METHOD_LABEL, type SaleMethod, type SaleUnitKey } from "@/lib/pos";
 import { FALLBACK_SETTINGS, getBusinessSettings, type BusinessSettings } from "@/lib/settings";
 
 export interface ReceiptItem {
@@ -39,7 +39,7 @@ export interface ReceiptSale {
   amount_paid: string;
   change_given: string;
   items: ReceiptItem[];
-  payments: { method: PaymentMethod; amount: string; reference: string | null }[];
+  payments: { method: SaleMethod; amount: string; reference: string | null }[];
   customer?: { name: string; phone: string } | null;
   /** Sale detail has `cashier`, the POS response has `user`. */
   cashier?: string | null;
@@ -77,7 +77,7 @@ const LABELS = {
     tendered: "Cash tendered",
     change: "Change",
     unit: { unit: "pc", strip: "strip", box: "box" } as Record<SaleUnitKey, string>,
-    method: METHOD_LABEL as Record<PaymentMethod, string>,
+    method: METHOD_LABEL as Record<SaleMethod, string>,
     vatIncluded: "Prices include VAT",
     vatAdded: "VAT is added to the prices",
   },
@@ -101,7 +101,7 @@ const LABELS = {
     tendered: "নগদ প্রদান",
     change: "ফেরত",
     unit: { unit: "পিস", strip: "স্ট্রিপ", box: "বক্স" } as Record<SaleUnitKey, string>,
-    method: { cash: "ক্যাশ", card: "কার্ড", bkash: "bKash", nagad: "Nagad" } as Record<PaymentMethod, string>,
+    method: { cash: "ক্যাশ", card: "কার্ড", bkash: "bKash", nagad: "Nagad", due: "বাকি (অ্যাকাউন্টে)" } as Record<SaleMethod, string>,
     vatIncluded: "মূল্যে ভ্যাট অন্তর্ভুক্ত",
     vatAdded: "মূল্যের সাথে ভ্যাট যোগ হয়েছে",
   },

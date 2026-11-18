@@ -321,3 +321,10 @@ a delivery must carry an expiry date in the future.
 because the shift only counts sales and customer cash. If cash for suppliers or expenses comes out of the drawer, the shift difference will show it; say
 if you want them linked to the open shift. Overpaying a supplier is refused rather than kept as a credit balance.
 **Menu change**: "Supplier Dues" was added under Purchases.
+
+### 2026-11-24 - Customer dues (baki khata)
+**Decision**: credit is a ledger (`customer_dues`, append-only) next to a `due` payment method on the sale. The sale keeps summing to its total through its
+payment rows; the ledger holds what is still owed. Part payments of cash go into the receiving user's open shift so the drawer count stays right.
+**Decisions for the owner**: there is **no credit limit** per customer; a due can only be sold to a customer chosen at the POS (not to "walk-in");
+a return after part payment can leave a negative balance (shown as credit in the customer's favour); expenses and supplier payments in cash are not taken from the shift (see supplier dues).
+**Menu change**: "Customer Dues" was added under Customers.

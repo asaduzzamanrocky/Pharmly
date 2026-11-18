@@ -8,6 +8,12 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import type { Address } from "@/lib/types";
 
+interface History {
+  linked: boolean;
+  purchases: { invoice_no: string; date: string; total: string }[];
+  dues: { balance: string; entries: { at: string; type: string; amount: string; invoice_no: string | null; balance: string }[] } | null;
+}
+
 const EMPTY = { label: "", recipient_name: "", recipient_phone: "", address_line: "", area: "", city: "" };
 
 function Account() {
@@ -17,11 +23,11 @@ function Account() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [history, setHistory] = useState<{ linked: boolean; purchases: { invoice_no: string; date: string; total: string }[] } | null>(null);
+  const [history, setHistory] = useState<History | null>(null);
 
   const load = useCallback(() => api.get<Address[]>("addresses").then(setList).catch(() => {}), []);
   useEffect(() => {
-    api.get<{ linked: boolean; purchases: { invoice_no: string; date: string; total: string }[] }>("me/history").then(setHistory).catch(() => {});
+    api.get<History>("me/history").then(setHistory).catch(() => {});
   }, [customer?.phone_verified]);
 
   useEffect(() => {
@@ -59,6 +65,14 @@ function Account() {
           </p>
         )}
       </div>
+
+      {history?.dues && Number(history.dues.balance) !== 0 && (
+        <section className="card p-4 space-y-2">
+          <h2 className="font-bold">{t("acct.dues")}</h2>
+          <p className="text-lg font-bold">{Number(history.dues.balance) > 0 ? `৳${history.dues.balance}` : `৳${(-Number(history.dues.balance)).toFixed(2)} ${t("acct.credit")}`}</p>
+          <p className="text-xs text-muted-foreground">{t("acct.duesHelp")}</p>
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="font-bold">{t("acct.history")}</h2>

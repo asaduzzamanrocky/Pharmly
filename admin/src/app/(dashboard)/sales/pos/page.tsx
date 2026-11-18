@@ -9,7 +9,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { ApiError, type Customer, type Doctor } from "@/lib/api";
 import {
-  Alternatives, PaymentMethod, PosMedicine, SaleResponse, SaleUnit, SaleUnitKey,
+  Alternatives, PosMedicine, SaleMethod, SaleResponse, SaleUnit, SaleUnitKey,
   createSale, describeStock, getAlternatives, searchMedicines,
 } from "@/lib/pos";
 import { printReceipt } from "@/lib/receipt";
@@ -52,14 +52,15 @@ function lineMax(cart: CartLine[], line: CartLine): number {
   return Math.max(0, Math.floor((line.med.stock_qty - usedByOthers(cart, line)) / unitOf(line).size));
 }
 
-const PAYMENT_METHODS: { key: PaymentMethod; label: string }[] = [
+const PAYMENT_METHODS: { key: SaleMethod; label: string }[] = [
   { key: "cash", label: "Cash" },
   { key: "card", label: "Card" },
   { key: "bkash", label: "bKash" },
   { key: "nagad", label: "Nagad" },
 ];
 
-const REFERENCE_HINT: Record<PaymentMethod, string> = {
+const REFERENCE_HINT: Record<SaleMethod, string> = {
+  due: "",
   cash: "Receipt no. (optional)",
   card: "Card approval code / last 4 digits",
   bkash: "bKash transaction ID (TrxID)",
@@ -69,13 +70,13 @@ const REFERENCE_HINT: Record<PaymentMethod, string> = {
 /** One payment toward the bill. A bill can be paid with several (split payment). */
 interface PayRow {
   id: number;
-  method: PaymentMethod;
+  method: SaleMethod;
   amount: string;
   reference: string;
 }
 
 let payRowSeq = 0;
-const newPayRow = (method: PaymentMethod = "cash", amount = ""): PayRow => ({
+const newPayRow = (method: SaleMethod = "cash", amount = ""): PayRow => ({
   id: ++payRowSeq,
   method,
   amount,
@@ -373,7 +374,7 @@ export default function POSPage() {
   const nonCash = payments.filter((r) => r.method !== "cash").reduce((sum, r) => sum + rowPaisa(r), 0);
   const remaining = Math.max(0, totals.total - tendered);
   const change = Math.max(0, tendered - totals.total);
-  const missingRef = payments.some((r) => r.method !== "cash" && r.reference.trim() === "");
+  const missingRef = payments.some((r) => r.method !== "cash" && r.method !== "due" && r.reference.trim() === "");
   const noAmount = payments.some((r) => rowPaisa(r) <= 0);
   const nonCashTooHigh = nonCash > totals.total;
   const overStock = cart.some((l) => l.qty > lineMax(cart, l));
@@ -402,7 +403,7 @@ export default function POSPage() {
       );
       const paid = rows.reduce((sum, r) => sum + (r.amount.trim() !== "" ? toPaisa(r.amount) : 0), 0);
       const left = Math.max(0, totals.total - paid);
-      const method: PaymentMethod = rows.some((r) => r.method === "cash") ? "bkash" : "cash";
+      const method: SaleMethod = rows.some((r) => r.method === "cash") ? "bkash" : "cash";
       return [...rows, newPayRow(method, left > 0 ? String(fromPaisa(left)) : "")];
     });
   };
@@ -551,7 +552,14 @@ export default function POSPage() {
         </div>
 
         <div className="px-3 pt-3">
-          <CustomerPicker value={customer} onChange={setCustomer} />
+          <CustomerPicker
+            value={customer}
+            onChange={(c) => {
+              setCustomer(c);
+              // "On account" needs a customer: without one, those rows go back to cash.
+              if (!c) setPayments((prev) => prev.map((r) => (r.method === "due" ? { ...r, method: "cash" } : r)));
+            }}
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-40">
@@ -698,8 +706,8 @@ export default function POSPage() {
             {payments.map((row) => (
               <div key={row.id} className="rounded-xl border border-border p-2 space-y-2">
                 <div className="flex items-center gap-1.5">
-                  <div className="grid grid-cols-4 gap-1.5 flex-1">
-                    {PAYMENT_METHODS.map((p) => (
+                  <div className={cn("grid gap-1.5 flex-1", customer ? "grid-cols-5" : "grid-cols-4")}>
+                    {(customer ? [...PAYMENT_METHODS, { key: "due" as SaleMethod, label: "Due" }] : PAYMENT_METHODS).map((p) => (
                       <button
                         key={p.key}
                         onClick={() => updatePay(row.id, { method: p.key })}
@@ -733,14 +741,14 @@ export default function POSPage() {
                     Exact
                   </button>
                 </div>
-                {(row.method !== "cash" || row.reference !== "") && (
+                {((row.method !== "cash" && row.method !== "due") || row.reference !== "") && (
                   <input
                     type="text" maxLength={100} value={row.reference} onChange={(e) => updatePay(row.id, { reference: e.target.value })}
                     placeholder={REFERENCE_HINT[row.method]}
                     aria-label="Payment reference"
                     className={cn(
                       "w-full py-2 px-3 rounded-lg border bg-background text-sm",
-                      row.method !== "cash" && row.reference.trim() === "" ? "border-warning/60" : "border-border",
+                      row.method !== "cash" && row.method !== "due" && row.reference.trim() === "" ? "border-warning/60" : "border-border",
                     )}
                   />
                 )}

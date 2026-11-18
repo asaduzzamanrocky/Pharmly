@@ -117,6 +117,7 @@ export const navigation: NavItem[] = [
     children: [
       { title: "All Customers", href: "/customers/all", icon: Users },
       { title: "Doctors", href: "/customers/doctors", icon: DoctorIcon },
+      { title: "Customer Dues", href: "/customers/dues", icon: Wallet },
       { title: "Customer Groups", href: "/customers/groups", icon: UserCheck },
       { title: "Transactions", href: "/customers/transactions", icon: CreditCard },
     ],

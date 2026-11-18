@@ -97,3 +97,13 @@ step only as a regression check.
 - Ledger running balance matches `totals()`; ordering by date then creation time; return credit appears as a negative entry.
 - Permissions: Admin/Manager pay; Pharmacist can view; Cashier/Delivery 403.
 - Admin (Playwright): receive goods, see the supplier owed, record a payment, balance drops.
+
+## Customer dues (Part B step 9)
+- POS: `due` without a customer is 422; cash + due, card + due, due for the whole bill; due above the bill is 422; sale total = sum of payment rows; one `charge` per sale with that sale's invoice.
+- Shift totals ignore `due` sales (nothing in the drawer) but include cash / card / bKash / Nagad due payments taken during the shift; close-shift difference matches.
+- Part payments: reduce the balance; paying more than owed is 422; cash without an open shift is 422 and writes nothing; non-cash needs a reference; a reused reference (also one used on a normal sale) is refused; two payments at once cannot overpay.
+- Return of a sale made partly on account: due share becomes a `credit`, cash / card share refunded as before, refund total never above what was paid; return after the customer already paid part gives a negative balance.
+- Dues list: search by name and phone (`+880` form), `owed=0` shows settled customers too, `total_owed` ignores negative balances.
+- Permissions: Cashier can sell on account and take payments; Delivery 403; guests 401. Customer with ledger rows cannot be deleted.
+- Storefront: verified + linked account sees `dues`; an unverified or unlinked account gets `dues: null`; negative balance shown as "in your favour".
+- Admin (Playwright): choose customer, pay the "Due" method, see the customer in Customer Dues, take a cash payment, balance drops, receipt prints "On account".

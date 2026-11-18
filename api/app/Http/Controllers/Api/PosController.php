@@ -71,7 +71,8 @@ class PosController extends Controller
             'discount' => ['nullable', 'numeric', 'min:0', 'prohibits:discount_percent'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payments' => ['required', 'array', 'min:1', 'max:5'],
-            'payments.*.method' => ['required', 'in:cash,card,bkash,nagad'],
+            // "due" = the part of the bill left on the customer's account (baki khata); needs a customer.
+            'payments.*.method' => ['required', 'in:cash,card,bkash,nagad,due'],
             'payments.*.amount' => ['required', 'numeric', 'gt:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100', 'required_if:payments.*.method,card,bkash,nagad'],
         ]);

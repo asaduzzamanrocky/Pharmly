@@ -1,7 +1,7 @@
 // Types and helpers for the sales list, invoice view and returns. They mirror /api/sales.
 
 import type { Customer } from "@/lib/api";
-import { plural, packOptions, type PaymentMethod, type SaleUnitKey } from "@/lib/pos";
+import { plural, packOptions, type SaleMethod, type SaleUnitKey } from "@/lib/pos";
 import type { ReceiptSale } from "@/lib/receipt";
 import type { StockMedicine } from "@/lib/stock";
 
@@ -23,7 +23,7 @@ export interface SaleRow {
   items_count: number;
   customer: { id: number; name: string; phone: string } | null;
   cashier: string | null;
-  payment_methods: PaymentMethod[];
+  payment_methods: SaleMethod[];
 }
 
 export interface SaleLine {
@@ -42,7 +42,7 @@ export interface SaleLine {
 
 export interface SalePaymentDetail {
   id: number;
-  method: PaymentMethod;
+  method: SaleMethod;
   amount: string;
   reference: string | null;
   refunded: string;
@@ -54,7 +54,7 @@ export interface SaleReturnDetail {
   user: string | null;
   reason: string | null;
   refund_total: string;
-  refunds: { method: PaymentMethod; amount: string }[];
+  refunds: { method: SaleMethod; amount: string }[];
   items: { medicine: string; batch_no: string; base_qty: number; refund_amount: string }[];
 }
 
@@ -76,7 +76,7 @@ export interface SaleReturnRow {
   user: string | null;
   reason: string | null;
   refund_total: string;
-  refunds: { method: PaymentMethod; amount: string }[];
+  refunds: { method: SaleMethod; amount: string }[];
 }
 
 /** "2 strips" for a quantity of one sale unit of a medicine. */

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\BusinessSettingsController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ControlledRegisterController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerDueController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DrugClassController;
 use App\Http\Controllers\Api\ExpiryController;
@@ -40,6 +41,9 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::apiResource('units', UnitController::class);
     Route::apiResource('suppliers', SupplierController::class);
     Route::get('controlled-register', [ControlledRegisterController::class, 'index']);
+    Route::get('customer-dues', [CustomerDueController::class, 'index']);
+    Route::get('customers/{customer}/dues', [CustomerDueController::class, 'show']);
+    Route::post('customers/{customer}/due-payments', [CustomerDueController::class, 'pay']);
     Route::apiResource('customers', CustomerController::class);
     Route::apiResource('doctors', DoctorController::class);
     Route::apiResource('generics', GenericController::class);

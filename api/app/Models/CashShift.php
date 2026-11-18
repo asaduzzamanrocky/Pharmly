@@ -74,13 +74,17 @@ class CashShift extends Model
             ->where('sales.cash_shift_id', $this->id)
             ->selectRaw('payments.method, SUM(payments.amount) AS total')->groupBy('payments.method')->pluck('total', 'method');
 
+        // Part payments of customers' dues taken during this shift count like sales of the same method.
+        $duePayments = DB::table('customer_dues')->where('cash_shift_id', $this->id)->where('type', 'payment')
+            ->selectRaw('method, SUM(amount) AS total')->groupBy('method')->pluck('total', 'method');
+
         $refunds = DB::table('sale_return_refunds')->join('sale_returns', 'sale_returns.id', '=', 'sale_return_refunds.sale_return_id')
             ->where('sale_returns.cash_shift_id', $this->id)
             ->selectRaw('sale_return_refunds.method, SUM(sale_return_refunds.amount) AS total')->groupBy('sale_return_refunds.method')->pluck('total', 'method');
 
         $methods = [];
         foreach (self::METHODS as $method) {
-            $in = Money::toPaisa($sales[$method] ?? 0);
+            $in = Money::toPaisa($sales[$method] ?? 0) + Money::toPaisa($duePayments[$method] ?? 0);
             $out = Money::toPaisa($refunds[$method] ?? 0);
             $methods[$method] = ['sales' => $in, 'refunds' => $out, 'net' => $in - $out];
         }

@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class SaleService
 {
-    public function __construct(private StockService $stock, private BusinessSettings $settings) {}
+    public function __construct(private StockService $stock, private BusinessSettings $settings, private CustomerDueService $dues) {}
 
     /**
      * Complete a POS sale. Each cart line is sold as unit / strip / box, converted
@@ -29,6 +29,11 @@ class SaleService
      */
     public function create(User $user, array $data): Sale
     {
+        // Selling on account needs to know whose account it is.
+        if (collect($data['payments'])->contains(fn ($p) => $p['method'] === 'due') && empty($data['customer_id'])) {
+            $this->fail('payments', 'Select a customer to sell on account (due).');
+        }
+
         return DB::transaction(function () use ($user, $data) {
             // Takings are counted per shift, so a sale needs the seller's open shift (locked while we sell).
             $shift = CashShift::where('user_id', $user->id)->where('status', 'open')->lockForUpdate()->first();
@@ -162,13 +167,17 @@ class SaleService
             ]);
 
             foreach ($rows as $i => $row) {
+                if ($row['method'] === 'due') {
+                    $this->dues->charge($sale, $row['amount'], $user);
+                }
+
                 try {
                     Payment::create([
                         'sale_id' => $sale->id,
                         'method' => $row['method'],
                         'amount' => Money::fromPaisa($row['amount']),
                         'reference' => $row['reference'],
-                        'reference_key' => $row['method'] !== 'cash' ? $this->referenceKey($row['reference']) : null,
+                        'reference_key' => ! in_array($row['method'], ['cash', 'due'], true) ? $this->referenceKey($row['reference']) : null,
                     ]);
                 } catch (UniqueConstraintViolationException) {
                     // Two sales tried to use the same transaction ID at the same moment.
@@ -244,6 +253,12 @@ class SaleService
             $amount = Money::toPaisa($payment['amount']);
             $tendered += $amount;
 
+            if ($payment['method'] === 'due') {
+                $nonCash += $amount;      // on account: nothing is received now, and it cannot be more than the bill
+
+                continue;
+            }
+
             if ($payment['method'] !== 'cash') {
                 $nonCash += $amount;
 
@@ -265,7 +280,7 @@ class SaleService
         }
 
         if ($nonCash > $total) {
-            $this->fail('payments', 'Card, bKash and Nagad payments cannot be more than the bill. Only cash can give change.');
+            $this->fail('payments', 'Card, bKash, Nagad and due amounts cannot be more than the bill. Only cash can give change.');
         }
 
         if ($tendered < $total) {

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\StoreAccount;
+use App\Services\CustomerDueService;
 use App\Services\Store\OtpService;
+use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -194,18 +196,27 @@ class AuthController extends Controller
     }
 
     /** GET /api/store/me/history - in-store purchases, only once the account is linked to a shop customer. */
-    public function history(Request $request): JsonResponse
+    public function history(Request $request, CustomerDueService $dues): JsonResponse
     {
         $account = $request->user();
 
         if (! $account->customer_id) {
-            return response()->json(['linked' => false, 'purchases' => []]);
+            return response()->json(['linked' => false, 'purchases' => [], 'dues' => null]);
         }
 
         $sales = Sale::where('customer_id', $account->customer_id)->withCount('items')->latest('id')->limit(50)->get();
 
+        $balance = $dues->balance($account->customer_id);
+
         return response()->json([
             'linked' => true,
+            // What the customer owes the shop (baki khata). Negative = the shop owes the customer.
+            'dues' => [
+                'balance' => Money::fromPaisa($balance),
+                'entries' => collect($dues->ledger($account->customer_id))->reverse()->take(30)->map(fn ($e) => [
+                    'at' => $e['at'], 'type' => $e['type'], 'amount' => $e['amount'], 'note' => $e['note'], 'invoice_no' => $e['invoice_no'], 'balance' => $e['balance'],
+                ])->values(),
+            ],
             'purchases' => $sales->map(fn (Sale $s) => [
                 'invoice_no' => $s->invoice_no,
                 'date' => $s->created_at->toIso8601String(),

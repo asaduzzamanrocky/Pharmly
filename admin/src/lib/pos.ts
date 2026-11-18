@@ -54,7 +54,10 @@ export interface Alternatives {
 
 export type PaymentMethod = "cash" | "card" | "bkash" | "nagad";
 
-export const METHOD_LABEL: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", bkash: "bKash", nagad: "Nagad" };
+/** A payment on a sale can also be "due": the part left on the customer's account (baki khata). */
+export type SaleMethod = PaymentMethod | "due";
+
+export const METHOD_LABEL: Record<SaleMethod, string> = { cash: "Cash", card: "Card", bkash: "bKash", nagad: "Nagad", due: "On account (due)" };
 
 export interface SaleItemRow {
   line_no: number;
@@ -81,7 +84,7 @@ export interface SaleResponse {
   items: SaleItemRow[];
   customer: Customer | null;
   user?: { id: number; name: string } | null;
-  payments: { method: PaymentMethod; amount: string; reference: string | null }[];
+  payments: { method: SaleMethod; amount: string; reference: string | null }[];
 }
 
 export interface SalePayload {
@@ -91,7 +94,7 @@ export interface SalePayload {
   items: { medicine_id: number; sale_unit: SaleUnitKey; quantity: number; pharmacist_confirmed?: boolean }[];
   discount?: number;
   /** Split payment: card, bKash and Nagad need a reference; together they must cover the total. */
-  payments: { method: PaymentMethod; amount: number; reference?: string }[];
+  payments: { method: SaleMethod; amount: number; reference?: string }[];
 }
 
 export const searchMedicines = (q: string) =>

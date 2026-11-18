@@ -682,3 +682,20 @@ What is owed to a supplier is **calculated, never stored**: goods received - ret
 - `POST /supplier-payments` (Admin, Manager): `{supplier_id, amount, method: cash|bank|bkash|nagad, reference, paid_date, note}`.
   The reference (bank slip / transaction ID) is required unless the method is `cash`. A payment larger than what is owed is refused (422).
   Payments are not linked to a cash register shift (see docs/decisions.md).
+
+## Customer dues (baki khata)
+
+- **Selling on account.** `POST /pos/sales` accepts a payment `{method: "due", amount}` (no reference). It needs a `customer_id`; the due amount
+  counts like card / bKash / Nagad (it cannot be more than the bill, only cash gives change), so cash + due or card + due can be mixed. A
+  `payments` row with method `due` is stored (payment amounts still add up to the sale total) and a `charge` line is written to `customer_dues`.
+- **Balance** = charges - payments received - credits, calculated from `customer_dues` (append-only), never stored. A negative balance means the
+  shop owes the customer (goods were returned after they had paid part).
+- `GET /customer-dues?search=&owed=1|0` (default only customers who owe) with `total_owed`; `GET /customers/{id}/dues` balance and ledger;
+  `POST /customers/{id}/due-payments {amount, method: cash|card|bkash|nagad, reference, note}`. Admin, Manager, Pharmacist, Cashier.
+- A payment cannot be more than the balance. **Cash** needs the receiving user's open shift and is counted in that shift's expected cash; card /
+  bKash / Nagad need a transaction reference that was never used before (checked against sales payments and earlier due payments) and are
+  counted in the shift's totals when the user has one open.
+- **Returns** of a sale made partly on account refund the due share as a `credit` line (it is taken off the balance, nothing is paid out); the
+  `sale_return_refunds` row has method `due`.
+- Storefront: `GET /store/me/history` also returns `dues: {balance, entries}` once the account's phone is verified and linked.
+- No credit limit exists (see docs/decisions.md).

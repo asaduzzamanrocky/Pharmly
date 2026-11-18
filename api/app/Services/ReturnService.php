@@ -118,6 +118,11 @@ class ReturnService
             $return->update(['cash_shift_id' => $shift?->id]);
 
             foreach ($shares as $paymentId => [$method, $amount]) {
+                // The part that was on account is not paid out: it is taken off what the customer owes.
+                if ($method === 'due') {
+                    app(CustomerDueService::class)->credit($sale, $amount, $user, "Return {$sale->invoice_no}");
+                }
+
                 SaleReturnRefund::create([
                     'sale_return_id' => $return->id,
                     'payment_id' => $paymentId,
