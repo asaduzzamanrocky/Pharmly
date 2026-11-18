@@ -199,3 +199,8 @@ step only as a regression check.
 - Retention: with 5 existing zips and `--keep=3` only the 3 newest remain; keep is never below 1; a failed dump deletes nothing and returns failure; a missing mysqldump gives a clear message.
 - The scheduler entry exists at `BACKUP_TIME` and is absent when `BACKUP_ENABLED=false`.
 - A real restore of a MySQL backup into an empty database (do this once on a copy).
+
+## Bangla admin (Part E step 20)
+- Header button switches the menu, breadcrumbs and POS to Bangla and back; the choice survives a reload; blocked storage falls back to English without errors.
+- A text missing from the dictionary stays in English; no raw key shown.
+- Playwright: open /sales/pos in Bangla, search, add to cart, pay; layout does not overflow on a phone width.

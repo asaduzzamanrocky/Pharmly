@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useLang } from "@/lib/i18n";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -27,6 +28,7 @@ function MobileNavItem({
   openMenu,
   setOpenMenu,
 }: MobileNavItemProps) {
+  const { t } = useLang();
   const pathname = usePathname();
   const isOpen = openMenu === item.href;
   const isActive =
@@ -46,7 +48,7 @@ function MobileNavItem({
           )}
         >
           <item.icon className="h-5 w-5 shrink-0" />
-          <span className="flex-1 text-left">{item.title}</span>
+          <span className="flex-1 text-left">{t(item.title)}</span>
           <ChevronDown
             className={cn(
               "h-4 w-4 transition-transform",
@@ -69,7 +71,7 @@ function MobileNavItem({
                 )}
               >
                 <child.icon className="h-4 w-4 shrink-0" />
-                <span>{child.title}</span>
+                <span>{t(child.title)}</span>
               </Link>
             ))}
           </div>
@@ -90,7 +92,7 @@ function MobileNavItem({
       )}
     >
       <item.icon className="h-5 w-5 shrink-0" />
-      <span>{item.title}</span>
+      <span>{t(item.title)}</span>
     </Link>
   );
 }

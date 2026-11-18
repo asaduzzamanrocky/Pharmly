@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang } from "@/lib/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -95,13 +96,14 @@ function errorText(e: unknown): string {
 // ---------- small pieces ----------
 
 function Badges({ m }: { m: PosMedicine }) {
+  const { t } = useLang();
   return (
     <>
       {m.requires_prescription && (
         <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning border border-warning/20">Rx</span>
       )}
       {m.is_controlled && (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-destructive/10 text-destructive border border-destructive/20">Controlled</span>
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-destructive/10 text-destructive border border-destructive/20">{t("Controlled")}</span>
       )}
     </>
   );
@@ -135,6 +137,7 @@ function MedicineCard({
   onAdd: (m: PosMedicine, unit: SaleUnitKey) => void;
   onSimilar: (m: PosMedicine) => void;
 }) {
+  const { t } = useLang();
   return (
     <div className={cn("bg-card rounded-2xl border border-border p-3.5 flex flex-col gap-2.5", !m.in_stock && "bg-muted/30")}>
       <div className="flex items-start justify-between gap-2">
@@ -161,7 +164,7 @@ function MedicineCard({
         </>
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-destructive">Out of stock</span>
+          <span className="text-xs font-semibold text-destructive">{t("Out of stock")}</span>
           <button
             onClick={() => onSimilar(m)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
@@ -177,6 +180,7 @@ function MedicineCard({
 // ---------- page ----------
 
 export default function POSPage() {
+  const { t } = useLang();
   const searchRef = useRef<HTMLInputElement>(null);
   const requestId = useRef(0);
 
@@ -237,7 +241,7 @@ export default function POSPage() {
     try {
       setShift(await openShift(Number(openingCash || 0)));
       setOpeningCash("");
-      toast.success("Shift opened. You can sell now.");
+      toast.success(t("Shift opened. You can sell now."));
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -466,12 +470,12 @@ export default function POSPage() {
         {shift === null && (
           <div className="rounded-2xl border border-warning/40 bg-warning/10 p-4 mb-4 flex flex-col sm:flex-row sm:items-end gap-3">
             <div className="flex-1">
-              <p className="text-sm font-semibold">No open cash register shift</p>
-              <p className="text-xs text-muted-foreground">Open a shift with the cash in the drawer to start selling.</p>
+              <p className="text-sm font-semibold">{t("No open cash register shift")}</p>
+              <p className="text-xs text-muted-foreground">{t("Open a shift with the cash in the drawer to start selling.")}</p>
             </div>
             <input
               type="number" min={0} step="0.01" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)}
-              placeholder="Opening cash" aria-label="Opening cash"
+              placeholder={t("Opening cash")} aria-label={t("Opening cash")}
               className="sm:w-36 py-2 px-3 rounded-lg border border-border bg-background text-sm"
             />
             <button
@@ -491,7 +495,7 @@ export default function POSPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && runSearch(query)}
-              placeholder="Search brand, generic name, strength or scan a barcode..."
+              placeholder={t("Search brand, generic name, strength or scan a barcode...")}
               className="w-full pl-10 pr-10 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -541,7 +545,7 @@ export default function POSPage() {
             <ShoppingCart className="h-5 w-5 text-accent" />
           </div>
           <div className="flex-1">
-            <h2 className="text-sm font-bold text-foreground">Current Order</h2>
+            <h2 className="text-sm font-bold text-foreground">{t("Current Order")}</h2>
             <p className="text-[11px] text-muted-foreground">{cart.length} line{cart.length !== 1 ? "s" : ""}</p>
           </div>
           {cart.length > 0 && (
@@ -564,7 +568,7 @@ export default function POSPage() {
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-40">
           {cart.length === 0 && (
-            <p className="text-center text-sm text-muted-foreground py-10">Cart is empty</p>
+            <p className="text-center text-sm text-muted-foreground py-10">{t("Cart is empty")}</p>
           )}
 
           {cart.map((line) => {
@@ -651,12 +655,12 @@ export default function POSPage() {
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text" value={patient.name} onChange={(e) => setPatient({ ...patient, name: e.target.value })}
-                  placeholder="Patient name" aria-label="Patient name" maxLength={255}
+                  placeholder={t("Patient name")} aria-label={t("Patient name")} maxLength={255}
                   className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
                 />
                 <input
                   type="tel" value={patient.phone} onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
-                  placeholder="Patient phone" aria-label="Patient phone" maxLength={20}
+                  placeholder={t("Patient phone")} aria-label={t("Patient phone")} maxLength={20}
                   className="min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
                 />
               </div>
@@ -669,7 +673,7 @@ export default function POSPage() {
                 </button>
               )}
               <DoctorPicker value={doctor} onChange={setDoctor} />
-              {!controlledReady && <p className="text-[11px] text-destructive">Enter the patient name, phone and choose the doctor.</p>}
+              {!controlledReady && <p className="text-[11px] text-destructive">{t("Enter the patient name, phone and choose the doctor.")}</p>}
             </div>
           )}
         </div>
@@ -680,11 +684,11 @@ export default function POSPage() {
             <div className="flex justify-between text-muted-foreground"><span>Subtotal (excl. VAT)</span><span>{formatCurrency(fromPaisa(totals.subtotal))}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>{includeVat ? "VAT (included)" : "VAT"}</span><span>{formatCurrency(fromPaisa(totals.tax))}</span></div>
             <div className="flex justify-between items-center text-muted-foreground">
-              <span>Discount</span>
+              <span>{t("Discount")}</span>
               <span className="flex items-center gap-1">
                 <select
                   value={discountMode} onChange={(e) => setDiscountMode(e.target.value as "amount" | "percent")}
-                  className="text-sm py-1 px-1 rounded-lg border border-border bg-background" aria-label="Discount type"
+                  className="text-sm py-1 px-1 rounded-lg border border-border bg-background" aria-label={t("Discount type")}
                 >
                   <option value="amount">৳</option>
                   <option value="percent">%</option>
@@ -695,10 +699,10 @@ export default function POSPage() {
                 />
               </span>
             </div>
-            {totals.discount > 0 && <div className="flex justify-between text-muted-foreground"><span>Discount given</span><span>-{formatCurrency(fromPaisa(totals.discount))}</span></div>}
+            {totals.discount > 0 && <div className="flex justify-between text-muted-foreground"><span>{t("Discount given")}</span><span>-{formatCurrency(fromPaisa(totals.discount))}</span></div>}
             {totals.overCap && <p className="text-xs text-destructive">More than {maxDiscountPct}% needs a Manager or Admin.</p>}
             <div className="flex justify-between text-lg font-bold pt-1 border-t border-border">
-              <span>Total</span><span className="text-accent">{formatCurrency(fromPaisa(totals.total))}</span>
+              <span>{t("Total")}</span><span className="text-accent">{formatCurrency(fromPaisa(totals.total))}</span>
             </div>
           </div>
 
@@ -723,7 +727,7 @@ export default function POSPage() {
                   {payments.length > 1 && (
                     <button
                       onClick={() => setPayments((prev) => prev.filter((r) => r.id !== row.id))}
-                      aria-label="Remove payment"
+                      aria-label={t("Remove payment")}
                       className="p-1 text-muted-foreground hover:text-destructive"
                     >
                       <X className="h-4 w-4" />
@@ -734,7 +738,7 @@ export default function POSPage() {
                   <input
                     type="number" min={0} value={row.amount} onChange={(e) => updatePay(row.id, { amount: e.target.value })}
                     placeholder={row.method === "cash" ? "Cash received" : payments.length === 1 ? String(fromPaisa(totals.total)) : "Amount"}
-                    aria-label="Payment amount"
+                    aria-label={t("Payment amount")}
                     className="flex-1 min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
                   />
                   <button onClick={() => fillRemaining(row.id)} className="px-2.5 py-2 rounded-lg border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted">
@@ -745,7 +749,7 @@ export default function POSPage() {
                   <input
                     type="text" maxLength={100} value={row.reference} onChange={(e) => updatePay(row.id, { reference: e.target.value })}
                     placeholder={REFERENCE_HINT[row.method]}
-                    aria-label="Payment reference"
+                    aria-label={t("Payment reference")}
                     className={cn(
                       "w-full py-2 px-3 rounded-lg border bg-background text-sm",
                       row.method !== "cash" && row.method !== "due" && row.reference.trim() === "" ? "border-warning/60" : "border-border",
@@ -764,7 +768,7 @@ export default function POSPage() {
               {remaining > 0 && tendered > 0 ? (
                 <span className="text-warning font-medium">Remaining {formatCurrency(fromPaisa(remaining))}</span>
               ) : (
-                <span className="text-muted-foreground">Change <b className="text-foreground">{formatCurrency(fromPaisa(change))}</b></span>
+                <span className="text-muted-foreground">{t("Change")} <b className="text-foreground">{formatCurrency(fromPaisa(change))}</b></span>
               )}
             </div>
           </div>
@@ -817,7 +821,7 @@ export default function POSPage() {
           )}
 
           {similar && !similar.blocked && similar.levels.every((l) => l.items.length === 0) && (
-            <p className="text-sm text-muted-foreground py-6 text-center">No similar product is in stock.</p>
+            <p className="text-sm text-muted-foreground py-6 text-center">{t("No similar product is in stock.")}</p>
           )}
 
           {similar?.levels.filter((l) => l.items.length > 0).map((level) => (
@@ -850,7 +854,7 @@ export default function POSPage() {
                     <div className="flex gap-1"><Badges m={m} /></div>
                   </div>
                   {level.level === 3 ? (
-                    <p className="text-[11px] text-muted-foreground">Information only. Ask the pharmacist before offering this.</p>
+                    <p className="text-[11px] text-muted-foreground">{t("Information only. Ask the pharmacist before offering this.")}</p>
                   ) : (
                     <AddButtons m={m} onAdd={addToCart} />
                   )}
@@ -870,9 +874,9 @@ export default function POSPage() {
           </DialogHeader>
           {done && (
             <div className="space-y-1 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Total</span><b>{formatCurrency(done.total)}</b></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Paid</span><span>{formatCurrency(done.amount_paid)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Change</span><span>{formatCurrency(done.change_given)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("Total")}</span><b>{formatCurrency(done.total)}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("Paid")}</span><span>{formatCurrency(done.amount_paid)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("Change")}</span><span>{formatCurrency(done.change_given)}</span></div>
             </div>
           )}
           <ReceiptOptionsControl options={receiptOptions} onChange={setReceiptOptions} />

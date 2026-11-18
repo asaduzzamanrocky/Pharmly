@@ -386,3 +386,6 @@ original is in `docs/template-backup/inventory-adjustments.original.tsx.txt`. Me
 
 ### 2026-11-29 - Backups
 **Decision**: `backup:run` makes one zip (SQL dump + private files) in a configurable folder and prunes to the newest N; it is scheduled nightly. It never uploads anywhere, so no paid service or credentials are involved. **Decision for the owner**: copy the backup folder off the machine (second drive or a cloud-synced folder) - a backup on the same disk does not survive a disk failure; consider encrypting it because it contains prescription images and customer data.
+
+### 2026-11-29 - Bangla in the admin
+**Decision**: a small `LangProvider` (`admin/src/lib/i18n.tsx`) with an English / বাংলা button in the header, remembered per browser. English text is the key and a missing translation stays English, so no screen breaks. Translated: sidebar and mobile menus, breadcrumbs, Point of Sale (search, cart, discount, payment, similar products, shift prompts). The receipt already has its own English / Bangla option. **Decisions for the owner**: other admin pages (reports, settings, stock screens) are still English only; Bangla wording was written by the assistant and should be read by a Bangla speaker before launch; Bangla text uses the computer's Bangla font (no Bangla web font is loaded, so a PC without one may show boxes).

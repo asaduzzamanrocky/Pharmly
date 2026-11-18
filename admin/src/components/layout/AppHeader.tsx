@@ -1,6 +1,7 @@
 "use client";
 
 import BranchSwitcher from "@/components/layout/BranchSwitcher";
+import { useLang } from "@/lib/i18n";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -102,6 +103,7 @@ const breadcrumbMap: Record<string, string> = {
 export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+  const { lang, setLang, t } = useLang();
   const { user, signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -109,7 +111,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
 
   const segments = pathname.split("/").filter(Boolean);
   const breadcrumbs = segments.map((segment, index) => ({
-    label: breadcrumbMap[segment] || segment,
+    label: t(breadcrumbMap[segment] || segment),
     href: "/" + segments.slice(0, index + 1).join("/"),
     isLast: index === segments.length - 1,
   }));
@@ -132,7 +134,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
           href="/dashboard"
           className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
-          Home
+          {t("Home")}
         </Link>
         {breadcrumbs.map((crumb) => (
           <span key={crumb.href} className="flex items-center gap-1 min-w-0">
@@ -204,6 +206,17 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
           </div>
         </>
       )}
+
+      {/* Language toggle */}
+      <button
+        onClick={() => setLang(lang === "en" ? "bn" : "en")}
+        className="px-2 py-1.5 rounded-lg hover:bg-muted transition-colors text-sm font-medium text-foreground"
+        aria-label={t("Switch language")}
+        title={t("Switch language")}
+        type="button"
+      >
+        {lang === "en" ? "বাংলা" : "English"}
+      </button>
 
       {/* Theme toggle */}
       <button
