@@ -9,6 +9,8 @@ class AgentRegistry
     public const AGENTS = [
         'reorder' => ReorderAgent::class,
         'expiry' => ExpiryAgent::class,
+        'prescription_reader' => PrescriptionReaderAgent::class,
+        'order_assistant' => OrderAssistantAgent::class,
         'weekly_report' => WeeklyReportAgent::class,
     ];
 

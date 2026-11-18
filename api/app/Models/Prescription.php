@@ -11,7 +11,7 @@ class Prescription extends Model
 
     protected $hidden = ['image_path'];
 
-    protected $casts = ['issued_date' => 'date', 'verified_at' => 'datetime'];
+    protected $casts = ['issued_date' => 'date', 'verified_at' => 'datetime', 'agent_reading' => 'array'];
 
     public function order()
     {

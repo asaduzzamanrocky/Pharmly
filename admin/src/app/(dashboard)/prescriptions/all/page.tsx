@@ -70,6 +70,18 @@ function ReviewDialog({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/prescriptions/${rx.id}/file`} alt="Prescription" className="max-h-[480px] mx-auto rounded-lg border border-border" />
             )}
+            {rx.agent_reading && (
+              <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Suggested reading (a machine's guess: check the original yourself)</p>
+                {rx.agent_reading.doctor && <p>Doctor: {rx.agent_reading.doctor}</p>}
+                <ul className="list-disc list-inside">
+                  {rx.agent_reading.medicines.map((m, i) => (
+                    <li key={i}>{[m.written.text, m.written.strength].filter(Boolean).join(" ")}{m.written.instructions ? ` (${m.written.instructions})` : ""} &rarr; {m.matches.length ? m.matches.map((x) => x.name + (x.is_controlled ? " [controlled]" : "") + (x.in_stock ? "" : " [out of stock]")).join(" / ") : "no match"}</li>
+                  ))}
+                  {rx.agent_reading.unclear.map((u, i) => <li key={`u${i}`} className="text-destructive">Unclear: {u}</li>)}
+                </ul>
+              </div>
+            )}
             {rx.status !== "pending" && (
               <p className="text-muted-foreground">
                 {rx.status} by {rx.verified_by ?? "-"}

@@ -2,6 +2,7 @@
 
 namespace App\Services\Store;
 
+use App\Agents\AgentTriggers;
 use App\Models\Order;
 use App\Models\Prescription;
 use App\Models\PrescriptionAccessLog;
@@ -28,7 +29,7 @@ class PrescriptionService
 
         $path = Storage::disk('local')->putFile('prescriptions', $file);
 
-        return Prescription::create([
+        $rx = Prescription::create([
             'store_account_id' => $account->id,
             'order_id' => $order->id,
             'image_path' => $path,
@@ -37,6 +38,10 @@ class PrescriptionService
             'doctor_name' => $doctor,
             'issued_date' => $issued,
         ]);
+
+        AgentTriggers::prescriptionUploaded($rx);
+
+        return $rx;
     }
 
     /** The pharmacist has checked it. A prescription order waiting on hold can now be confirmed. */
@@ -52,6 +57,7 @@ class PrescriptionService
             $order = Order::whereKey($p->order_id)->lockForUpdate()->first();
             if ($order && $order->status === Order::ON_HOLD) {
                 $order->update(['status' => Order::PENDING]);
+                AgentTriggers::orderPending($order);     // verified: the assistant may now suggest confirming it
             }
 
             return $p;

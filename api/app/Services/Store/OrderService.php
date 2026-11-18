@@ -2,6 +2,7 @@
 
 namespace App\Services\Store;
 
+use App\Agents\AgentTriggers;
 use App\Models\Customer;
 use App\Models\Delivery;
 use App\Models\Medicine;
@@ -166,6 +167,10 @@ class OrderService
                     'line_total' => Money::fromPaisa($l['line_total']),
                     'requires_prescription' => $m->requires_prescription,
                 ]);
+            }
+
+            if ($order->status === Order::PENDING) {
+                AgentTriggers::orderPending($order);
             }
 
             return $order->load('items');

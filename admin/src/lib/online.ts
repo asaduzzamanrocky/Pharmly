@@ -69,6 +69,12 @@ export interface PrescriptionRow extends PrescriptionInfo {
   mime: string;
   original_name: string | null;
   verified_by: string | null;
+  /** What the prescription reader suggested (saved after a pharmacist approved it in the Agent Inbox). Not a verification. */
+  agent_reading: {
+    doctor: string | null;
+    medicines: { written: { text?: string; strength?: string | null; instructions?: string | null }; matches: { id: number; name: string; in_stock: boolean; is_controlled: boolean }[] }[];
+    unclear: string[];
+  } | null;
   order: { id: number; order_no: string; status: OrderStatus } | null;
   customer: { id: number; name: string; phone: string };
 }

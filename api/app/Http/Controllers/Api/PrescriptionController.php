@@ -31,6 +31,7 @@ class PrescriptionController extends Controller
             'mime' => $p->mime,
             'original_name' => $p->original_name,
             'reject_reason' => $p->reject_reason,
+            'agent_reading' => $p->agent_reading,
             'verified_by' => $p->verifier?->name,
             'verified_at' => $p->verified_at?->toIso8601String(),
             'order' => $p->order ? ['id' => $p->order->id, 'order_no' => $p->order->order_no, 'status' => $p->order->status] : null,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Store;
 
+use App\Agents\AgentTriggers;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Payments\PaymentManager;
@@ -40,6 +41,9 @@ class PaymentCallbackController extends Controller
 
         if ($result->paid) {
             $order->update(['payment_status' => 'paid', 'payment_reference' => $result->reference ?? $order->payment_reference]);
+            if ($order->status === Order::PENDING) {
+                AgentTriggers::orderPending($order);
+            }
         } else {
             $order->update(['payment_status' => 'failed']);
         }
