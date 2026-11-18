@@ -7,7 +7,9 @@ class AgentRegistry
 {
     /** @var array<string,class-string<Agent>> */
     public const AGENTS = [
-        // filled in by the agents themselves (Part D step 14)
+        'reorder' => ReorderAgent::class,
+        'expiry' => ExpiryAgent::class,
+        'weekly_report' => WeeklyReportAgent::class,
     ];
 
     /** @return array<string,Agent> */
