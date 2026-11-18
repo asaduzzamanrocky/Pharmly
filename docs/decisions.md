@@ -344,3 +344,4 @@ in paisa; revenue and VAT read the amounts stored on each sale and order item, n
 **Template features dropped**: the mock report pages (charts, scheduled / emailed reports, mock data) for Sales, Purchases, Inventory, Expiry, Profit & Loss,
 Tax and Customers were replaced by the real ones; originals are in `docs/template-backup/reports-*.original.tsx.txt`. Menu: "Customer Reports" became
 "Customer Dues Report"; "Supplier Dues Report" and "Controlled Drug Report" were added.
+**Template features dropped (dashboard)**: the dashboard's demo cards and charts (total purchases, revenue, pending POs mock, sales-and-purchases area chart with Daily/Weekly/Monthly/Yearly switch, category chart) were replaced by real figures; the original components are in `docs/template-backup/` (`dashboard-page`, `dashboard-RecentSalesTable`, `dashboard-TopSellingMedicines`, `charts-*`). The category chart and the period switch are not rebuilt.

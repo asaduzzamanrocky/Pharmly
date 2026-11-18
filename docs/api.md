@@ -733,3 +733,20 @@ calendar days (Asia/Dhaka), both ends included. `format=xlsx` / `pdf` download t
 VAT and revenue come from the amounts stored on each sale / order item (after discounts, in the VAT mode of that sale), so they never change
 when the setting changes. Online orders count on the day they are delivered; an online refund (cancelled paid order) is shown in the profit and
 loss report for information only, because that order was never revenue.
+
+## Dashboard
+
+`GET /dashboard` returns only what the signed-in role may see (other parts are `null`):
+
+| Part | Roles | Content |
+|---|---|---|
+| `sales` | Admin, Manager | today / this month counter sales (total net of refunds, bills), yesterday's total, online orders placed today |
+| `chart` | Admin, Manager | total sales per Dhaka day for the last 14 days |
+| `top_sellers` | Admin, Manager | top 6 medicines of the last 30 days (quantity net of returns, revenue incl. VAT) |
+| `dues` | Admin, Manager | what customers owe, what is owed to suppliers |
+| `stock` | Admin, Manager, Pharmacist | medicines, stocked, low, out of stock, batches expiring within 30 days, expired batches with stock |
+| `purchases` | Admin, Manager, Pharmacist | open purchase orders |
+| `orders` | Admin, Manager, Pharmacist, Delivery | online orders by stage |
+| `recent_sales` | Admin, Manager, Pharmacist, Cashier | the last 6 sales |
+
+"Low stock" and "out of stock" count medicines that have had stock (at least one batch) and are active: low = sellable stock above 0 and at or below the reorder level.

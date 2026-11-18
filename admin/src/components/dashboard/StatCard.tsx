@@ -8,6 +8,8 @@ interface StatCardProps {
   icon: LucideIcon;
   change?: number;
   changeLabel?: string;
+  /** A short line under the value when there is no percentage change to show. */
+  hint?: string;
   iconColor?: string;
   iconBg?: string;
 }
@@ -18,6 +20,7 @@ export default function StatCard({
   icon: Icon,
   change,
   changeLabel = "vs last month",
+  hint,
   iconColor = "text-accent-foreground",
   iconBg = "bg-accent/15",
 }: StatCardProps) {
@@ -41,6 +44,7 @@ export default function StatCard({
           <Icon className={cn("h-5 w-5", iconColor)} />
         </div>
       </div>
+      {change === undefined && hint && <p className="text-xs text-muted-foreground mt-3">{hint}</p>}
       {change !== undefined && (
         <div className="flex items-center gap-1.5 mt-3">
           {isPositive && (

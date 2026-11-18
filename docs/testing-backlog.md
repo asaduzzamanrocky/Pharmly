@@ -125,3 +125,10 @@ step only as a regression check.
 - Exports: `format=xlsx` opens as a valid workbook (numbers stored as numbers, header bold, totals row, notes); `format=pdf` starts with `%PDF`, wide reports are landscape, special characters (& < >) are escaped, Content-Disposition names; temp xlsx file is deleted after sending.
 - Permissions: Pharmacist gets the 3 allowed reports and 403 on the rest; Cashier / Delivery 403; unknown report 404; bad `group_by`, `days` or `to` before `from` is 422; `GET /reports` only lists allowed ones.
 - Admin (Playwright): each report page loads, filters change the table, Excel and PDF links download.
+
+## Dashboard (Part B step 12)
+- Per role: Admin/Manager get everything; Pharmacist gets stock, purchases, orders, recent sales but `sales`, `chart`, `top_sellers`, `dues` are null; Cashier only `recent_sales`; Delivery only `orders`; guests 401.
+- Today/month totals use Dhaka days (a sale at 23:30 Dhaka belongs to that day) and subtract refunds made in the period; yesterday comparison; empty shop shows zeros without errors.
+- Chart has exactly 14 entries including days without sales; top sellers net of returns; low/out/expiring counts agree with the Stock Levels and Expiry pages.
+- Dues figures equal the dues reports' totals; negative customer balances are not counted as owed.
+- Admin (Playwright): dashboard loads for Admin and for Cashier, with the right cards.

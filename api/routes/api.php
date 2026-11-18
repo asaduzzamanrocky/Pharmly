@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ControlledRegisterController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerDueController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DrugClassController;
 use App\Http\Controllers\Api\ExpenseController;
@@ -98,6 +99,7 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
 
+    Route::get('dashboard', [DashboardController::class, 'show']);
     Route::get('reports', [ReportController::class, 'index']);
     Route::get('reports/{report}', [ReportController::class, 'show']);
 
