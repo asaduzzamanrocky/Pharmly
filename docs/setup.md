@@ -14,6 +14,21 @@ You only open **http://localhost:3000** in the browser. The admin forwards
 `/api/*` and `/sanctum/*` to the API (see `admin/next.config.ts`), so the
 login cookie works without any CORS or virtual-host setup.
 
+### Online store (storefront)
+
+```powershell
+cd C:\Users\Rocky\Desktop\PMS\storefront
+npm install        # first time
+npm run dev        # http://localhost:3001
+```
+
+It forwards `/api/*` to the Laravel API (`API_PROXY_TARGET`, default `http://127.0.0.1:8000`, read when
+Next starts or builds). Server-rendered pages (home, product pages, sitemap) read the API through
+`API_URL` (falls back to `API_PROXY_TARGET`). For payment gateway redirects set `STOREFRONT_URL` in
+`api/.env` and `NEXT_PUBLIC_SITE_URL` for the storefront. Prescription orders and online payments are
+off or in test mode until you change them in Settings > Business and `.env` (see docs/api.md).
+Uploaded prescriptions are kept in `api/storage/app/private/prescriptions` and must never be made public.
+
 ## 1. Requirements
 
 - XAMPP with **PHP 8.3+** (`C:\xampp\php\php.exe -v`). In `C:\xampp\php\php.ini`

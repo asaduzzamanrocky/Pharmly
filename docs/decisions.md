@@ -247,3 +247,34 @@ after the owner confirms DGDA rules. The licence number comes from settings and 
 **Providers**: `PaymentProvider` (cash on delivery working; bKash, Nagad, SSLCommerz sandbox only),
 `CourierProvider` (`manual` default; Pathao, Steadfast, RedX sandbox only), `MessageProvider` (fake
 driver by default, used for OTP later).
+
+### 2026-11-20 - Online store: how it was built
+**Auth**: customers get Sanctum **bearer tokens** on a `customer` guard (provider `customers`, the
+`customers` table with a nullable password). The storefront keeps the token in `localStorage`; XSS on
+the storefront could read it, so the storefront must never render untrusted HTML. Staff routes also
+check `actor:staff` and customer routes `actor:customer`, so neither kind of login works on the
+other's routes. A shop customer (no password) can claim their record by registering with the phone
+number; their in-store data is not shown in the store. Until OTP exists, anybody who knows such a
+phone number could claim that record (only name and phone are reachable).
+**Orders are separate from POS sales** (`orders`, `order_items`, `order_item_allocations`,
+`deliveries`): they have no shift or cash drawer. Phase 3 reports must read both. Stock is taken when
+staff confirm (movement type `sale`, reference the order), not when the customer orders, so unpaid
+or unverified orders never lock stock.
+**Prices**: the server prices every order from the medicine record; VAT is added on top of
+`selling_price`, like the POS. The open question about VAT-inclusive prices (see the 2026-11-19
+settings decision) applies to the store too.
+**Prescriptions**: stored on the private `local` disk under random names; the model hides the path;
+staff reads are logged. Verifying is for Admin and Pharmacist only. A rejected prescription leaves
+the order on hold so the customer can upload another; staff cancel it if nothing usable arrives.
+**Online payments**: an order paid online must be paid before staff can confirm it; the gateway is
+always asked to confirm (callbacks are never trusted); a paid order that is cancelled becomes
+`refund_due` and is refunded by hand. Nothing here touches a live payment account.
+**Unverified drivers**: SSLCommerz, bKash, Nagad, Pathao, Steadfast and RedX drivers have only been
+tested against faked responses. Nagad especially.
+**Search in the store** is plain text matching (name, generic, strength, brand); it does not tolerate
+typos like the POS search does.
+**API behaviour change**: guests on `/api/*` get a JSON 401 instead of a failed redirect to a login
+page that does not exist (this was a 500 for requests without an `Accept: application/json` header).
+**Template features dropped** from admin pages: the mock Prescriptions list (`/prescriptions/all`)
+was replaced with the real prescription queue (original in `docs/template-backup`). The mock
+"Prescription Details" and "Prescription History" pages are still the template's demo data.

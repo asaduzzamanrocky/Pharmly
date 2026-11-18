@@ -60,6 +60,12 @@ class StoreAccountApiTest extends TestCase
         }
     }
 
+    public function test_a_missing_login_is_a_401_even_without_an_accept_header(): void
+    {
+        $this->get('/api/prescriptions/1/file')->assertUnauthorized();      // e.g. an <img> tag
+        $this->withHeader('Authorization', 'Bearer not-a-real-token')->get('/api/store/me')->assertUnauthorized();
+    }
+
     public function test_a_customer_token_cannot_reach_the_admin_api(): void
     {
         [$token] = $this->registerCustomer();

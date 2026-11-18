@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import RequireLogin from "@/components/RequireLogin";
+import { api, ApiError } from "@/lib/api";
+import { useCart } from "@/lib/cart";
+import { taka, useI18n, type Key } from "@/lib/i18n";
+import type { Address, PlacedOrder, ShopSettings } from "@/lib/types";
+
+const NEW = "new";
+
+function Checkout() {
+  const { t } = useI18n();
+  const cart = useCart();
+  const router = useRouter();
+
+  const [shop, setShop] = useState<ShopSettings | null>(null);
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [addressId, setAddressId] = useState<string>(NEW);
+  const [addr, setAddr] = useState({ recipient_name: "", recipient_phone: "", address_line: "", area: "", city: "" });
+  const [delivery, setDelivery] = useState<"delivery" | "pickup">("delivery");
+  const [payment, setPayment] = useState("cod");
+  const [note, setNote] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [doctor, setDoctor] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<{ subtotal: string; tax_total: string; delivery_fee: string; total: string } | null>(null);
+
+  useEffect(() => {
+    api.get<ShopSettings>("settings").then(setShop).catch(() => {});
+    api
+      .get<Address[]>("addresses")
+      .then((list) => {
+        setAddresses(list);
+        const def = list.find((a) => a.is_default) ?? list[0];
+        if (def) setAddressId(String(def.id));
+      })
+      .catch(() => {});
+  }, []);
+
+  const items = cart.lines.map((l) => ({ medicine_id: l.medicine_id, sale_unit: l.sale_unit, quantity: l.quantity }));
+  const itemsKey = JSON.stringify(items);
+
+  // Ask the server for the real totals (VAT, delivery fee). Problems such as stock are shown here too.
+  useEffect(() => {
+    if (items.length === 0) return;
+    let current = true;
+    const t0 = setTimeout(() => {
+      api
+        .post<{ subtotal: string; tax_total: string; delivery_fee: string; total: string }>("checkout/quote", { items, delivery_option: delivery })
+        .then((q) => {
+          if (current) {
+            setQuote(q);
+            setError(null);
+          }
+        })
+        .catch((e) => current && setError(e instanceof ApiError ? e.message : "Could not check your cart."));
+    }, 0);
+    return () => {
+      current = false;
+      clearTimeout(t0);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, delivery]);
+
+  if (cart.lines.length === 0) {
+    return (
+      <div className="card p-6 text-center space-y-3">
+        <p>{t("cart.empty")}</p>
+        <Link href="/products" className="btn">{t("cart.continue")}</Link>
+      </div>
+    );
+  }
+
+  const set = (k: keyof typeof addr) => (e: React.ChangeEvent<HTMLInputElement>) => setAddr((a) => ({ ...a, [k]: e.target.value }));
+  const methods = shop?.payment_methods ?? ["cod"];
+
+  const place = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cart.needsPrescription && !file) {
+      setError(t("co.rxHelp"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const body: Record<string, unknown> = { items, delivery_option: delivery, payment_method: payment, note: note || null };
+      if (delivery === "delivery") {
+        if (addressId !== NEW) body.address_id = Number(addressId);
+        else body.address = addr;
+      }
+      const res = await api.post<PlacedOrder>("orders", body);
+      cart.clear();
+
+      if (file && res.order.requires_prescription) {
+        const fd = new FormData();
+        fd.append("file", file);
+        if (doctor) fd.append("doctor_name", doctor);
+        try {
+          await api.post(`orders/${res.order.order_no}/prescriptions`, fd);
+        } catch {
+          /* the order page offers the upload again */
+        }
+      }
+
+      if (res.payment.redirect_url) {
+        window.location.href = res.payment.redirect_url;
+        return;
+      }
+      router.push(`/orders/${res.order.order_no}?placed=1${res.payment.error ? `&payerr=${encodeURIComponent(res.payment.error)}` : ""}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={place} className="grid lg:grid-cols-[1fr_20rem] gap-5 items-start">
+      <div className="space-y-5">
+        <h1 className="text-2xl font-bold">{t("co.title")}</h1>
+
+        <section className="card p-4 space-y-2">
+          <h2 className="font-bold">{t("co.delivery")}</h2>
+          {(["delivery", "pickup"] as const).map((d) => (
+            <label key={d} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="delivery" checked={delivery === d} onChange={() => setDelivery(d)} />
+              {d === "delivery" ? t("co.home") : t("co.pickup")}
+            </label>
+          ))}
+        </section>
+
+        {delivery === "delivery" && (
+          <section className="card p-4 space-y-3">
+            <h2 className="font-bold">{t("co.address")}</h2>
+            {addresses.length > 0 && (
+              <select className="field" value={addressId} onChange={(e) => setAddressId(e.target.value)} aria-label={t("co.saved")}>
+                {addresses.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {(a.label || a.recipient_name)} - {a.address_line}, {a.area}
+                  </option>
+                ))}
+                <option value={NEW}>{t("co.newAddress")}</option>
+              </select>
+            )}
+            {addressId === NEW && (
+              <div className="grid sm:grid-cols-2 gap-3">
+                <input className="field" placeholder={t("co.name")} value={addr.recipient_name} onChange={set("recipient_name")} required />
+                <input className="field" placeholder={t("co.phone")} value={addr.recipient_phone} onChange={set("recipient_phone")} required inputMode="tel" />
+                <input className="field sm:col-span-2" placeholder={t("co.line")} value={addr.address_line} onChange={set("address_line")} required />
+                <input className="field" placeholder={t("co.area")} value={addr.area} onChange={set("area")} required />
+                <input className="field" placeholder={t("co.city")} value={addr.city} onChange={set("city")} required />
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="card p-4 space-y-2">
+          <h2 className="font-bold">{t("co.payment")}</h2>
+          {methods.map((m) => (
+            <label key={m} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="payment" checked={payment === m} onChange={() => setPayment(m)} />
+              {t(`pay.${m}` as Key)}
+            </label>
+          ))}
+          {payment !== "cod" && <p className="text-xs text-muted-foreground">{t("pay.sandboxNote")}</p>}
+        </section>
+
+        {cart.needsPrescription && (
+          <section className="card p-4 space-y-2 border-destructive/30">
+            <h2 className="font-bold">{t("co.rxTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("co.rxHelp")}</p>
+            <input type="file" accept="image/jpeg,image/png,application/pdf" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label={t("co.rxTitle")} />
+            <input className="field" placeholder={t("co.doctor")} value={doctor} onChange={(e) => setDoctor(e.target.value)} maxLength={120} />
+          </section>
+        )}
+
+        <textarea className="field" rows={2} placeholder={t("co.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+      </div>
+
+      <aside className="card p-4 space-y-2 lg:sticky lg:top-20">
+        <ul className="text-sm space-y-1">
+          {cart.lines.map((l) => (
+            <li key={`${l.medicine_id}-${l.sale_unit}`} className="flex justify-between gap-2">
+              <span className="truncate">{l.quantity} × {l.name} ({t(`unit.${l.sale_unit}` as Key)})</span>
+              <span>{taka(Number(l.price) * l.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <hr className="border-border" />
+        {quote && (
+          <div className="text-sm space-y-1">
+            <p className="flex justify-between"><span>{t("cart.subtotal")}</span><span>{taka(quote.subtotal)}</span></p>
+            <p className="flex justify-between"><span>{t("co.vat")}</span><span>{taka(quote.tax_total)}</span></p>
+            <p className="flex justify-between"><span>{t("co.fee")}</span><span>{taka(quote.delivery_fee)}</span></p>
+            <p className="flex justify-between font-bold text-base"><span>{t("co.total")}</span><span>{taka(quote.total)}</span></p>
+          </div>
+        )}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <button className="btn btn-lime w-full" disabled={busy || !quote}>{busy ? t("co.placing") : t("co.place")}</button>
+      </aside>
+    </form>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <RequireLogin>
+      <Checkout />
+    </RequireLogin>
+  );
+}

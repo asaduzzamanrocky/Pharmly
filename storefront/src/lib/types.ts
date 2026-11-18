@@ -1,0 +1,101 @@
+// Shapes returned by the Laravel /api/store/* endpoints.
+
+export type SaleUnit = "unit" | "strip" | "box";
+
+export interface Pack {
+  unit: SaleUnit;
+  size: number;
+  price: string;
+  max_qty: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  generic_name: string | null;
+  brand: string | null;
+  category: { id: number; name: string } | null;
+  dosage_form: string | null;
+  strength: string | null;
+  units_per_strip: number;
+  strips_per_box: number;
+  requires_prescription: boolean;
+  in_stock: boolean;
+  low_stock: boolean;
+  can_order_online: boolean;
+  price_per_unit: string;
+  tax_rate: string;
+  packs: Pack[];
+  alternatives?: Product[];
+  alternatives_note?: string | null;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  product_count: number;
+}
+
+export interface Page<T> {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  total: number;
+}
+
+export interface ShopSettings {
+  shop_name: string;
+  shop_address: string;
+  shop_phone: string;
+  licence_no: string;
+  delivery_fee: string;
+  online_rx_enabled: boolean;
+  payment_methods: string[];
+}
+
+export interface Customer {
+  id: number;
+  name: string;
+  phone: string;
+}
+
+export interface Address {
+  id: number;
+  label: string | null;
+  recipient_name: string;
+  recipient_phone: string;
+  address_line: string;
+  area: string;
+  city: string;
+  is_default: boolean;
+}
+
+export type OrderStatus = "pending" | "on_hold" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled";
+
+export interface Order {
+  id: number;
+  order_no: string;
+  status: OrderStatus;
+  placed_at: string;
+  subtotal: string;
+  tax_total: string;
+  delivery_fee: string;
+  total: string;
+  payment: { method: string; status: string; reference: string | null };
+  delivery_option: "delivery" | "pickup";
+  address: { recipient_name: string; recipient_phone: string; address_line: string; area: string; city: string } | null;
+  requires_prescription: boolean;
+  items: { id: number; name: string; sale_unit: string; quantity: number; line_total: string }[];
+  delivery: { courier: string; tracking_no: string | null; status: string } | null;
+  prescriptions: { id: number; status: string; reject_reason: string | null }[];
+  needs_prescription_upload: boolean;
+  timeline: Record<"placed" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled", string | null>;
+  cancel_reason: string | null;
+  can_cancel: boolean;
+  can_pay: boolean;
+}
+
+export interface PlacedOrder {
+  order: Order;
+  payment: { redirect_url: string | null; error: string | null };
+}

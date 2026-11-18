@@ -494,6 +494,7 @@ defaults when nothing is saved yet:
 | `licence_no` | DGDA drug licence number |
 | `vat_rate` | standard VAT %, the default tax rate for a new medicine (default `0.00`) |
 | `receipt_footer` | last line of the receipt |
+| `online_rx_enabled`, `delivery_fee` | online store switches (see the store section below) |
 
 ### `PUT /settings/business`
 
@@ -509,3 +510,101 @@ settings above: shop name, address, phone, BIN and licence; invoice number, date
 sold at** (`sale_items.tax_rate`, stored at sale time, so a reprint is unchanged if the medicine's
 rate changes later); subtotal without VAT, VAT per rate, discount, total; each payment with its
 reference, and cash tendered and change. 58 mm or 80 mm layout; English or Bangla labels.
+
+## Online store API (`/api/store/*`)
+
+Public endpoints need no login. Customer endpoints need `Authorization: Bearer <token>` from
+`/store/auth/login` or `/store/auth/register`. Tokens belong to the separate **`customer` guard**:
+a customer token is refused (403) on every staff route, and a staff token or browser session is
+refused on every `/store/*` customer route. A request without a login always gets **401 JSON**
+(also without an `Accept` header). Money is returned as strings with two decimals.
+
+### Public
+
+| Endpoint | Returns |
+|---|---|
+| `GET /store/settings` | shop name, address, phone, `licence_no`, `delivery_fee`, `online_rx_enabled`, `payment_methods` |
+| `GET /store/home` | `featured` products and `categories` (with `product_count`) |
+| `GET /store/categories` | top-level categories that have products on sale |
+| `GET /store/products?search=&category_id=&rx=only\|none&page=&per_page=` | paginated products |
+| `GET /store/products/{id}` | one product; when out of stock also `alternatives` (level 1 only) and `alternatives_note` |
+
+Only medicines that are `is_active`, `is_online`, **not controlled** and have sellable (unexpired)
+stock are listed. A hidden product is a 404 by id too. A product has `packs` (unit, strip, box with
+`price` and `max_qty`, capped at 100), `in_stock`, `low_stock`, `requires_prescription` and
+`can_order_online` (false for prescription medicines while the setting `online_rx_enabled` is off).
+Exact stock numbers are never exposed.
+
+### Account (rate limited: 10 per minute on register and login)
+
+- `POST /store/auth/register {name, phone, password}` and `POST /store/auth/login {phone, password}`
+  return `{token, customer}`. Phones are normalised (`+8801712345678` is `01712345678`) and must be a
+  Bangladesh mobile number. A shop customer with no password can open an account on their phone
+  number; their in-store history and address are never returned by the store API (OTP is added later
+  through `MessageProvider`).
+- `POST /store/auth/logout`, `GET /store/me`, `PUT /store/me {name}`.
+- `GET/POST /store/addresses`, `PUT/DELETE /store/addresses/{id}` (own addresses only; one default).
+
+### Checkout and orders
+
+- `POST /store/checkout/quote {items, delivery_option}` returns totals, or 422 with the problem.
+- `POST /store/orders {items:[{medicine_id, sale_unit, quantity}], delivery_option: delivery|pickup,
+  payment_method: cod|bkash|nagad|sslcommerz, address_id | address{...}, note}` returns
+  `{order, payment:{redirect_url, error}}`. Prices, VAT (added on top, like the POS) and the delivery
+  fee are always calculated by the server. Refused (422, nothing created): unknown, offline or
+  **controlled** medicines, a unit the medicine is not sold in, more than the sellable stock (two
+  lines of the same medicine count together), and prescription medicines while `online_rx_enabled` is
+  off. Stock is **not** taken at this point.
+- `GET /store/orders`, `GET /store/orders/{order_no}` (own orders only).
+- `POST /store/orders/{order_no}/pay` starts or restarts an online payment.
+- `POST /store/orders/{order_no}/cancel` only while `pending` or `on_hold`.
+- `POST /store/orders/{order_no}/prescriptions` (multipart: `file` jpg/png/pdf up to 5 MB,
+  `doctor_name`, `issued_date`; at most 5 per order). Files go to the **private** disk.
+- `GET|POST /store/payments/{provider}/callback?order=` is where a gateway sends the browser back.
+  Nothing in the request is trusted: the gateway is asked whether the payment really happened, then
+  the browser is redirected to `<STOREFRONT_URL>/orders/{order_no}?payment=success|failed`.
+
+### Order statuses
+
+`pending` (or `on_hold` when it holds prescription medicine) -> `confirmed` -> `packed` -> `shipped` ->
+`delivered`, or `cancelled` before shipping. A prescription order stays `on_hold` until a pharmacist
+verifies a prescription (then it becomes `pending`). **Confirming** takes the stock from the
+earliest-expiring unexpired batches (FEFO, one `order_item_allocations` row per batch, a `sale`
+stock movement each); an order paid online must be paid before it can be confirmed. Cancelling after
+confirmation puts the stock back into the same batches (`return` movements). A paid online order that
+is cancelled gets payment status `refund_due`: refunds are done by hand. Pickup orders skip shipping
+(packed -> delivered). Cash on delivery is marked paid when the order is delivered.
+
+### Staff endpoints
+
+| Endpoint | Who |
+|---|---|
+| `GET /online-orders?status=&search=`, `GET /online-orders/summary`, `GET /online-orders/{id}` | Admin, Manager, Pharmacist, Delivery |
+| `POST /online-orders/{id}/confirm`, `/pack`, `/ship {courier, tracking_no}`, `/cancel {reason}` | Admin, Manager, Pharmacist |
+| `POST /online-orders/{id}/deliver` | also Delivery |
+| `GET /prescriptions?status=`, `GET /prescriptions/{id}`, `GET /prescriptions/{id}/file` | Admin, Manager, Pharmacist |
+| `POST /prescriptions/{id}/verify`, `/reject {reason}` | Admin, Pharmacist |
+
+Opening a prescription file writes a row to `prescription_access_logs`. The file response is
+`Cache-Control: private, no-store`.
+
+### Providers (sandbox only)
+
+Configured in `api/config/store.php` and `.env`. Every driver points at the provider's **sandbox**
+URL; there is no switch for live ones.
+
+- `PaymentProvider`: `cod` (works), `sslcommerz`, `bkash`, `nagad`. Without keys a driver says
+  "not configured" and the order is still saved (the customer can retry from the order page).
+- `CourierProvider`: `manual` (default; staff type a tracking number, or `MAN-<order_no>` is made up),
+  `steadfast`, `pathao`, `redx`. A courier that is not configured or refuses leaves the order packed.
+- `MessageProvider`: interface plus a fake driver that only logs (for OTP later).
+
+The gateway and courier drivers were written from the providers' public documentation and are tested
+only with faked HTTP answers. **None has been run against a live sandbox, and the Nagad driver is
+the least certain** (RSA signing written from memory). Treat them as unverified until each is
+tried with real sandbox keys.
+
+### New settings keys
+
+`online_rx_enabled` (`"0"`/`"1"`, default off) and `delivery_fee` (default `60.00`), saved with
+`PUT /settings/business`.

@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { serverGet } from "@/lib/api";
+import type { Product } from "@/lib/types";
+import ProductView from "@/components/ProductView";
+
+type Props = { params: Promise<{ id: string }> };
+
+async function load(id: string) {
+  return /^\d+$/.test(id) ? serverGet<Product>(`products/${id}`) : null;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const p = await load((await params).id);
+  if (!p) return { title: "Product not found" };
+  const detail = [p.strength, p.dosage_form].filter(Boolean).join(" ");
+  return {
+    title: `${p.name} ${detail}`.trim(),
+    description: `Buy ${p.name}${p.generic_name ? ` (${p.generic_name})` : ""} online. ${p.in_stock ? "In stock." : "Currently out of stock."}`,
+  };
+}
+
+export default async function ProductPage({ params }: Props) {
+  const p = await load((await params).id);
+  if (!p) notFound();
+
+  // Structured data for search engines. No medical claims: name, form, price and availability only.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: [p.name, p.strength].filter(Boolean).join(" "),
+    category: p.category?.name,
+    brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "BDT",
+      price: p.packs[0]?.price ?? p.price_per_unit,
+      availability: p.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <ProductView p={p} />
+    </>
+  );
+}

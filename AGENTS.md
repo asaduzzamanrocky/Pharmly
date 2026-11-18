@@ -204,6 +204,17 @@ Compliance: controlled medicines are never sold online; Rx online sales stay beh
 setting `online_rx_enabled` (default off) until the owner confirms DGDA rules; the pharmacy
 licence number (from settings) is shown in every page footer.
 
+Done in Phase 4 (sandbox / test mode only; see docs/api.md and docs/decisions.md):
+- Store API, separate `customer` guard, catalogue with level-1 alternatives, account, addresses, checkout,
+  online orders with FEFO confirmation, private prescription upload, pharmacist verification
+- Admin pages: Online Orders, Prescriptions, online-store settings
+- Next.js storefront in `/storefront` (English / Bangla, mobile first, SEO, licence in footer)
+- `PaymentProvider` (cash on delivery working; bKash, Nagad, SSLCommerz sandbox, unverified) and
+  `CourierProvider` (manual default; Pathao, Steadfast, RedX sandbox, unverified)
+
+Still to do in Phase 4: OTP phone verification, real gateway / courier sandbox runs, courier status
+webhooks, refunds for paid cancelled orders, DGDA confirmation before `online_rx_enabled` is turned on.
+
 **Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
 **Phase 6 — Hardening**

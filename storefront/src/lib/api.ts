@@ -1,0 +1,84 @@
+// API client for the Laravel store API. Browser calls go to the same origin (/api, proxied by Next.js);
+// server components call the API directly (API_URL).
+
+export class ApiError extends Error {
+  status: number;
+  errors: Record<string, string[]>;
+  constructor(status: number, message: string, errors: Record<string, string[]> = {}) {
+    super(message);
+    this.status = status;
+    this.errors = errors;
+  }
+}
+
+const TOKEN_KEY = "pf_token";
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* private mode: the login just will not persist */
+  }
+}
+
+type Query = Record<string, string | number | null | undefined>;
+
+async function call<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+  const url = `/api/store/${path}${params.toString() ? `?${params}` : ""}`;
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+
+  let res: Response;
+  try {
+    res = await fetch(url, { method, headers, body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "Cannot reach the shop. Check your connection and try again.");
+  }
+
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const errors = (data?.errors ?? {}) as Record<string, string[]>;
+    const first = Object.values(errors)[0]?.[0];
+    throw new ApiError(res.status, first ?? data?.message ?? "Something went wrong.", errors);
+  }
+  return data as T;
+}
+
+export const api = {
+  get: <T>(path: string, query?: Query) => call<T>("GET", path, undefined, query),
+  post: <T>(path: string, body?: unknown) => call<T>("POST", path, body ?? {}),
+  put: <T>(path: string, body?: unknown) => call<T>("PUT", path, body ?? {}),
+  delete: <T>(path: string) => call<T>("DELETE", path),
+};
+
+/** For server components (SEO pages): read a public endpoint straight from Laravel. */
+export async function serverGet<T>(path: string, query?: Query): Promise<T | null> {
+  const base = (process.env.API_URL || process.env.API_PROXY_TARGET || "http://127.0.0.1:8000").replace(/\/$/, "");
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+  try {
+    const res = await fetch(`${base}/api/store/${path}${params.toString() ? `?${params}` : ""}`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 10 },
+    });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
