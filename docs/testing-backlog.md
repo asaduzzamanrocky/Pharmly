@@ -193,3 +193,9 @@ step only as a regression check.
 - Stock adjustments: decrease below zero is 422 and nothing changes, increase raises `qty_received` too, one `adjustment` movement with reason and user, Pharmacist / Cashier 403, another branch's batch is 404, expired and depleted batches can be adjusted.
 - Webhook signature tests are in the agents section; payment callbacks with a forged status stay unpaid (store payments tests).
 - Admin (Playwright): an idle session returns to the login page; the audit log page lists an action and filters; adjust stock end to end.
+
+## Backups (Part E step 19)
+- `backup:run` on a sqlite file database and on MySQL (needs mysqldump): the zip holds the dump and `private/` files; an empty private folder still works; `--no-files` leaves out the files.
+- Retention: with 5 existing zips and `--keep=3` only the 3 newest remain; keep is never below 1; a failed dump deletes nothing and returns failure; a missing mysqldump gives a clear message.
+- The scheduler entry exists at `BACKUP_TIME` and is absent when `BACKUP_ENABLED=false`.
+- A real restore of a MySQL backup into an empty database (do this once on a copy).

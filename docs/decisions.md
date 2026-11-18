@@ -383,3 +383,6 @@ phone / department) were replaced; originals are in `docs/template-backup/` (`st
 audit trail needs one and the template's page was a mock. **Decisions for the owner**: the audit log keeps rows forever (no purge job); agent prompts in it can contain customers' messages (see the agents decision); the idle timeout
 default is 120 minutes (the POS counter may want a shorter one); two-factor login is not built. **Template features dropped**: the mock Stock Adjustments page (approval workflow, attachments, export, mock data) was replaced; the
 original is in `docs/template-backup/inventory-adjustments.original.tsx.txt`. Menu: "Audit Log" added under Settings.
+
+### 2026-11-29 - Backups
+**Decision**: `backup:run` makes one zip (SQL dump + private files) in a configurable folder and prunes to the newest N; it is scheduled nightly. It never uploads anywhere, so no paid service or credentials are involved. **Decision for the owner**: copy the backup folder off the machine (second drive or a cloud-synced folder) - a backup on the same disk does not survive a disk failure; consider encrypting it because it contains prescription images and customer data.

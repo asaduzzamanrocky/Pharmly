@@ -157,6 +157,28 @@ php artisan queue:work      # queued jobs
 php artisan schedule:work   # scheduled tasks (expiry alerts, agents)
 ```
 
+## 5b. Backups and the scheduler
+
+`php artisan backup:run` writes one zip (database dump + private files such as prescription images) to `BACKUP_PATH`
+(default `api/storage/backups`) and keeps the newest `BACKUP_KEEP` (default 14). It never uploads anything: copy the
+folder to another drive or a synced cloud folder yourself. On MySQL it needs `mysqldump` (XAMPP:
+`BACKUP_MYSQLDUMP=C:\xampp\mysql\bin\mysqldump.exe`); on sqlite it copies the file. The password is passed to
+mysqldump through the environment, not the command line.
+
+The nightly backup (02:00 Dhaka, `BACKUP_TIME`), the AI agents and the refill reminders all run from the Laravel
+scheduler, so one task must call it every minute.
+
+**Windows (Task Scheduler)** - run once in an Administrator PowerShell, adjust the paths:
+
+```
+schtasks /Create /SC MINUTE /MO 1 /TN "PharmaFlow scheduler" /TR "C:\xampp\php\php.exe C:\Users\Rocky\Desktop\PMS\api\artisan schedule:run" /F
+```
+
+**Linux (cron)**: `* * * * * cd /var/www/pharmaflow/api && php artisan schedule:run >> /dev/null 2>&1`
+
+Restore: unzip, import `database.sql` into an empty database (`mysql pharmaflow < database.sql`) or replace the sqlite
+file with `database.sqlite`, and copy `private/` back to `api/storage/app/private`. Test a restore before you need it.
+
 ## 6. Tests
 
 ```powershell

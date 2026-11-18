@@ -19,3 +19,8 @@ foreach (app(AgentRegistry::class)->all() as $key => $agent) {
 
 // Refill reminders go out once a day at 10:00 (opt-in customers only).
 Schedule::command('reminders:send')->dailyAt('10:00')->timezone(config('app.shop_timezone'))->withoutOverlapping();
+
+// Nightly backup (database + private files) into BACKUP_PATH; keeps the newest BACKUP_KEEP.
+if (config('backup.enabled')) {
+    Schedule::command('backup:run')->dailyAt(config('backup.time'))->timezone(config('app.shop_timezone'))->withoutOverlapping();
+}
