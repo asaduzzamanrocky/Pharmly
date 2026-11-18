@@ -61,3 +61,8 @@ step only as a regression check.
 - Controlled => requires_prescription forced on; imported rows are `is_online` false, `reorder_level` from `default_reorder_level`, tax from `vat_rate` when blank.
 - Chunking: a 2,000-row file is processed in chunks (progress lines), a failing chunk rolls back as a unit.
 - Brands, generics (with drug class), categories and units are created once and reused.
+
+## medicine:seed-bulk (Part A step 4)
+- Refuses outside local/testing; `seed-bulk 2000` makes 2,000 medicines; running it again with the same seed makes 0 new ones.
+- About `--stock`% have one batch and a matching `purchase` movement of 500; `--online`% are online; no controlled medicines.
+- 50,000 rows finish in a reasonable time on SQLite and on MySQL (used by the Part F speed test).
