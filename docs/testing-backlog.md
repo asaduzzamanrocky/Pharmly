@@ -4,6 +4,22 @@ Tests that were deliberately **not written yet** while building ("syntax checks 
 (full testing) writes and runs them. Each item says what to prove. Existing tests were run after each
 step only as a regression check.
 
+## Status after Part F (read this first)
+
+Written and passing (486 feature / unit tests on SQLite and on MariaDB 10.4, plus Playwright end-to-end tests):
+VAT unit tests; POS discount, VAT mode and due (baki khata); purchasing (orders, goods received, supplier returns, supplier dues);
+agents (approval rules, nothing changes before approval, who may decide, audit log append-only); staff, login hardening, audit log, idle
+timeout and stock adjustments; reports, exports, dashboard and expenses; branches and transfers; store accounts, OTP and password reset;
+online refunds, VAT mode online and store search; chat guard rails, webhook signatures and refill reminders; medicine import, seed-bulk,
+pos:demo safety and backup:run.
+
+**Not written (left on purpose, still listed below):** a populated-database migration run (branches, store accounts: needs a copy of real
+data); the prescription reader and the order assistant against `Http::fake` (the Anthropic client itself and the tool loop are tested); real payment and courier
+sandboxes; a real MySQL restore of a backup; most screens' pixel-level behaviour (only the flows in `admin/e2e` and `storefront/e2e` are
+covered); the Bangla toggle and phone-width layouts; idle timeout in the browser. They remain as the lists below.
+
+---
+
 ## VAT mode (prices_include_vat)
 - `Vat::line`: inclusive and exclusive, rates 0 / 5 / 15, odd paisa rounding; `net + tax = gross` always.
 - POS sale with prices inclusive (default): total equals the sum of prices, `sale_items.line_total` is the

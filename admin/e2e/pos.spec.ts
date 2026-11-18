@@ -1,9 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, loginWithForm } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
-test("a staff member can log in and sees the dashboard", async ({ page }) => {
+test.describe("login screen", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("a wrong password is refused and the right one opens the dashboard", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByPlaceholder("admin@pharmaflow.test").fill("admin@pharmaflow.test");
+    await page.getByPlaceholder("Enter your password").fill("not-the-password");
+    await page.getByRole("button", { name: /sign in/i }).click();
+    await expect(page).toHaveURL(/login/);
+    await loginWithForm(page);
+  });
+});
+
+test("a signed-in staff member sees the dashboard", async ({ page }) => {
   await login(page);
   await expect(page.getByText("Dashboard").first()).toBeVisible();
 });

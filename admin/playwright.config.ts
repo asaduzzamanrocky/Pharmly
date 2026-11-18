@@ -7,13 +7,17 @@ const WEB_PORT = process.env.E2E_WEB_PORT || "3010";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /.*\.spec\.ts/,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
   retries: 0,
   reporter: [["list"]],
+  projects: [
+    // Logs in once and saves the session; the login screen itself has its own spec (the login route is rate limited).
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    { name: "admin", testMatch: /.*\.spec\.ts/, dependencies: ["setup"], use: { storageState: "e2e/.auth/admin.json" } },
+  ],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     // Uses the Microsoft Edge that comes with Windows, so no browser download is needed.
