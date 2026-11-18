@@ -286,8 +286,9 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Next step to do:** Part E step 16 of `docs/build-plan.md` (branches). Parts A, B, C and D are finished in code (build mode: syntax
-checks only; every skipped test is listed in `docs/testing-backlog.md`). After E (steps 16 to 22) comes Part F (full testing).
+**Next step to do:** Part F (full testing) of `docs/build-plan.md`. Parts A to E are finished in code (build mode: syntax checks only; every skipped
+test is listed in `docs/testing-backlog.md`). Part E added branches, staff management, security (rate limits, audit log, idle timeout, stock
+adjustments), backups (`backup:run`), a Bangla admin (menus + POS), the offline Option A notes (docs/setup.md 5c) and `docs/deploy.md`.
 
 Working mode (from the plan): no new tests until Part F; `php -l` on changed PHP files, `npx tsc --noEmit` in `/admin` and `/storefront` at
 the end of each Part; running the existing test suite as a regression check is allowed; commit after each step; add skipped tests to
