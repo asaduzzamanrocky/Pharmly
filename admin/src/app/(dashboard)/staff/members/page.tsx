@@ -1,205 +1,185 @@
 "use client";
 
-import { useState } from "react";
-import { cn, formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Plus, Search, Download, Eye, Edit, Trash2, UserCheck, UserX, Shield } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import ActionMenu from "@/components/ui/action-menu";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { api } from "@/lib/api";
+import { describeError, usePaginated } from "@/lib/useResource";
+import { cn, formatDhakaTime } from "@/lib/utils";
 
-interface StaffMember {
-  id: string;
+const ROLES = ["Admin", "Manager", "Pharmacist", "Cashier", "Delivery"] as const;
+
+interface Member {
+  id: number;
   name: string;
   email: string;
-  phone: string;
-  role: string;
-  department: string;
-  joinDate: string;
-  status: string;
-  lastActive: string;
+  roles: string[];
+  branch: { id: number; name: string } | null;
+  is_active: boolean;
+  must_change_password: boolean;
+  last_login_at: string | null;
 }
 
-const demoStaff: StaffMember[] = [
-  { id: "1", name: "Sarah Wilson", email: "sarah@pharmaly.com", phone: "+1-555-2001", role: "Pharmacist", department: "Pharmacy", joinDate: "2022-03-15", status: "active", lastActive: "2024-12-15" },
-  { id: "2", name: "Mike Johnson", email: "mike@pharmaly.com", phone: "+1-555-2002", role: "Cashier", department: "Sales", joinDate: "2023-01-10", status: "active", lastActive: "2024-12-15" },
-  { id: "3", name: "Emily Chen", email: "emily@pharmaly.com", phone: "+1-555-2003", role: "Pharmacist", department: "Pharmacy", joinDate: "2023-06-20", status: "active", lastActive: "2024-12-14" },
-  { id: "4", name: "James Taylor", email: "james@pharmaly.com", phone: "+1-555-2004", role: "Manager", department: "Management", joinDate: "2021-09-01", status: "active", lastActive: "2024-12-15" },
-  { id: "5", name: "Amanda Clark", email: "amanda@pharmaly.com", phone: "+1-555-2005", role: "Cashier", department: "Sales", joinDate: "2024-02-14", status: "active", lastActive: "2024-12-13" },
-  { id: "6", name: "David Kim", email: "david@pharmaly.com", phone: "+1-555-2006", role: "Inventory Clerk", department: "Inventory", joinDate: "2023-08-05", status: "inactive", lastActive: "2024-11-30" },
-  { id: "7", name: "Lisa Brown", email: "lisa@pharmaly.com", phone: "+1-555-2007", role: "Pharmacist", department: "Pharmacy", joinDate: "2024-01-08", status: "active", lastActive: "2024-12-12" },
-];
+interface BranchOption {
+  id: number;
+  name: string;
+  is_active: boolean;
+}
 
-const roleColors: Record<string, string> = {
-  Manager: "bg-primary/10 text-primary",
-  Pharmacist: "bg-success/10 text-success",
-  Cashier: "bg-info/10 text-info",
-  "Inventory Clerk": "bg-warning/10 text-warning",
-};
+function MemberDialog({ member, open, branches, onClose, onSaved }: { member: Member | null; open: boolean; branches: BranchOption[]; onClose: () => void; onSaved: () => void }) {
+  const [form, setForm] = useState({ name: "", email: "", password: "", roles: ["Cashier"] as string[], branch_id: "", is_active: true });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      setError(null);
+      setForm({ name: member?.name ?? "", email: member?.email ?? "", password: "", roles: member?.roles ?? ["Cashier"], branch_id: member?.branch ? String(member.branch.id) : "", is_active: member?.is_active ?? true });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open, member]);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const body = { name: form.name, email: form.email, roles: form.roles, branch_id: form.branch_id ? Number(form.branch_id) : null, ...(member ? { is_active: form.is_active } : { password: form.password }) };
+      if (member) await api.put(`/api/staff/${member.id}`, body);
+      else await api.post("/api/staff", body);
+      toast.success("Saved");
+      onSaved();
+    } catch (e) {
+      setError(describeError(e).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleRole = (r: string) => setForm((f) => ({ ...f, roles: f.roles.includes(r) ? f.roles.filter((x) => x !== r) : [...f.roles, r] }));
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{member ? `Edit ${member.name}` : "New staff member"}</DialogTitle>
+          <DialogDescription>{member ? "Change the role, branch or switch the account off." : "They must choose their own password at the first login."}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <label className="block">Name<input className={cn(selectClass, "mt-1 w-full")} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} maxLength={120} /></label>
+          <label className="block">Email (their login)<input type="email" className={cn(selectClass, "mt-1 w-full")} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></label>
+          {!member && <label className="block">Temporary password (10+ characters, letters and numbers)<input type="text" className={cn(selectClass, "mt-1 w-full")} value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} autoComplete="off" /></label>}
+          <fieldset>
+            <legend className="mb-1">Role</legend>
+            <div className="flex flex-wrap gap-3">{ROLES.map((r) => <label key={r} className="flex items-center gap-1.5"><input type="checkbox" checked={form.roles.includes(r)} onChange={() => toggleRole(r)} />{r}</label>)}</div>
+          </fieldset>
+          {branches.length > 1 && (
+            <label className="block">Branch
+              <select className={cn(selectClass, "mt-1 w-full")} value={form.branch_id} onChange={(e) => setForm((f) => ({ ...f, branch_id: e.target.value }))}>
+                <option value="">Main branch</option>
+                {branches.filter((b) => b.is_active).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          )}
+          {member && <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} />Account is active (a switched-off account cannot log in)</label>}
+          {error && <p role="alert" className="text-destructive">{error}</p>}
+          <div className="flex justify-end"><Button disabled={saving || !form.name.trim() || !form.email.trim() || form.roles.length === 0 || (!member && form.password.length < 10)} onClick={save}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save</Button></div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function StaffMembersPage() {
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [openAdd, setOpenAdd] = useState(false);
-  const [viewItem, setViewItem] = useState<StaffMember | null>(null);
-  const [editItem, setEditItem] = useState<StaffMember | null>(null);
-  const [deleteItem, setDeleteItem] = useState<StaffMember | null>(null);
+  const { user, hasRole } = useAuth();
+  const allowed = hasRole("Admin", "Manager");
+  const isAdmin = hasRole("Admin");
+  const [role, setRole] = useState("");
+  const [branches, setBranches] = useState<BranchOption[]>([]);
+  const [editor, setEditor] = useState<{ open: boolean; member: Member | null }>({ open: false, member: null });
+  const [temp, setTemp] = useState<{ name: string; password: string } | null>(null);
+  const list = usePaginated<Member>("/api/staff", 10, { role });
 
-  const filtered = demoStaff.filter((s) => {
-    const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) || s.email.toLowerCase().includes(search.toLowerCase());
-    const matchRole = roleFilter === "all" || s.role === roleFilter;
-    return matchSearch && matchRole;
-  });
+  const loadBranches = useCallback(() => api.get<{ branches: BranchOption[] }>("/api/branches").then((r) => setBranches(r.branches)).catch(() => {}), []);
+  useEffect(() => {
+    const t = setTimeout(loadBranches, 0);
+    return () => clearTimeout(t);
+  }, [loadBranches]);
+
+  if (!allowed) return <p className="text-muted-foreground">Only a Manager or Admin can see staff accounts.</p>;
+
+  const reset = async (m: Member) => {
+    if (!window.confirm(`Give ${m.name} a new temporary password? They will be signed out.`)) return;
+    try {
+      const r = await api.post<{ temporary_password: string }>(`/api/staff/${m.id}/reset-password`);
+      setTemp({ name: m.name, password: r.temporary_password });
+      list.reload();
+    } catch (e) {
+      toast.error(describeError(e).message);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Staff Members</h1>
-          <p className="text-muted-foreground mt-1">Manage your pharmacy staff ({filtered.length} members)</p>
+          <p className="text-muted-foreground mt-1">People who can log in. Accounts are switched off, never deleted, because their sales and stock changes refer to them.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline"><Download className="h-4 w-4 mr-2" /> Export</Button>
-          <Button onClick={() => setOpenAdd(true)}><Plus className="h-4 w-4 mr-2" /> Add Member</Button>
-        </div>
+        {isAdmin && <Button onClick={() => setEditor({ open: true, member: null })}><Plus className="h-4 w-4 mr-2" />New staff member</Button>}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-card rounded-xl border border-border p-4"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center"><UserCheck className="h-5 w-5 text-success" /></div><div><p className="text-xs font-medium text-muted-foreground">Active</p><p className="text-xl font-bold text-foreground">{demoStaff.filter((s) => s.status === "active").length}</p></div></div></div>
-        <div className="bg-card rounded-xl border border-border p-4"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center"><UserX className="h-5 w-5 text-destructive" /></div><div><p className="text-xs font-medium text-muted-foreground">Inactive</p><p className="text-xl font-bold text-foreground">{demoStaff.filter((s) => s.status === "inactive").length}</p></div></div></div>
-        <div className="bg-card rounded-xl border border-border p-4"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><Shield className="h-5 w-5 text-primary" /></div><div><p className="text-xs font-medium text-muted-foreground">Roles</p><p className="text-xl font-bold text-foreground">{new Set(demoStaff.map((s) => s.role)).size}</p></div></div></div>
-      </div>
-
-      <div className="bg-card rounded-xl border border-border p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><input type="text" placeholder="Search staff members..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all" /></div>
-          <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2.5 rounded-lg border border-border bg-background text-sm">
-            <option value="all">All Roles</option><option value="Manager">Manager</option><option value="Pharmacist">Pharmacist</option><option value="Cashier">Cashier</option><option value="Inventory Clerk">Inventory Clerk</option>
-          </select>
+      {temp && (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm space-y-1">
+          <p>Temporary password for <b>{temp.name}</b> (shown once, write it down and give it to them):</p>
+          <p className="font-mono text-base select-all">{temp.password}</p>
+          <button className="text-xs underline" onClick={() => setTemp(null)}>Hide</button>
         </div>
+      )}
+
+      <div className="bg-card rounded-xl border border-border p-4 flex flex-col sm:flex-row gap-3">
+        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search name or email..." />
+        <select className={cn(selectClass, "sm:w-48")} value={role} onChange={(e) => { setRole(e.target.value); list.setPage(1); }} aria-label="Role">
+          <option value="">All roles</option>
+          {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead><tr className="border-b border-border">
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Member</th>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden md:table-cell">Role</th>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden lg:table-cell">Department</th>
-              <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Status</th>
-              <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden sm:table-cell">Joined</th>
-              <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Actions</th>
-            </tr></thead>
+            <thead>
+              <tr className="border-b border-border">
+                <th className={cn(thClass, "text-left")}>Name</th>
+                <th className={cn(thClass, "text-left")}>Role</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>Branch</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Last login</th>
+                <th className={cn(thClass, "text-right")} />
+              </tr>
+            </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map((s) => (
-                <tr key={s.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-semibold">{s.name.split(" ").map((n) => n[0]).join("")}</div><div><p className="text-sm font-medium text-foreground">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p></div></div></td>
-                  <td className="px-5 py-3.5 hidden md:table-cell"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium", roleColors[s.role])}>{s.role}</span></td>
-                  <td className="px-5 py-3.5 hidden lg:table-cell"><span className="text-sm text-foreground">{s.department}</span></td>
-                  <td className="px-5 py-3.5 text-center"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize", s.status === "active" ? "bg-success/10 text-success border-success/20" : "bg-muted text-muted-foreground border-border")}>{s.status}</span></td>
-                  <td className="px-5 py-3.5 hidden sm:table-cell"><span className="text-sm text-muted-foreground">{formatDate(s.joinDate)}</span></td>
-                  <td className="px-5 py-3.5 text-right">
-                    <ActionMenu activeMenu={openMenu} menuId={s.id} setActiveMenu={setOpenMenu} items={[
-                      { label: "View", icon: Eye, onClick: () => setViewItem(s) },
-                      { label: "Edit", icon: Edit, onClick: () => setEditItem(s) },
-                      { label: "Delete", icon: Trash2, onClick: () => setDeleteItem(s), destructive: true },
-                    ]} />
+              <TableState colSpan={5} loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText="No staff found." onRetry={list.reload} />
+              {!list.error && list.items.map((m) => (
+                <tr key={m.id} className={cn(!m.is_active && "opacity-60")}>
+                  <td className="px-5 py-3.5 text-sm"><span className="font-medium">{m.name}</span>{m.id === user.id && <span className="text-[11px] text-muted-foreground"> (you)</span>}{!m.is_active && <span className="ml-2 text-[11px] text-destructive">switched off</span>}{m.must_change_password && <span className="ml-2 text-[11px] text-warning">temporary password</span>}<p className="text-[11px] text-muted-foreground">{m.email}</p></td>
+                  <td className="px-5 py-3.5 text-sm">{m.roles.join(", ")}</td>
+                  <td className="px-5 py-3.5 text-sm hidden md:table-cell">{m.branch?.name ?? "Main branch"}</td>
+                  <td className="px-5 py-3.5 text-sm hidden lg:table-cell">{m.last_login_at ? formatDhakaTime(m.last_login_at) : "Never"}</td>
+                  <td className="px-5 py-3.5 text-sm text-right whitespace-nowrap">
+                    {isAdmin && <><button className="text-xs underline mr-3" onClick={() => setEditor({ open: true, member: m })}>Edit</button><button className="text-xs underline" onClick={() => reset(m)}>Reset password</button></>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <Pagination meta={list.meta} label="staff" onPage={list.setPage} />
       </div>
-
-      {/* View Dialog */}
-      <Dialog open={!!viewItem} onOpenChange={() => setViewItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Staff Details</DialogTitle></DialogHeader>
-          {viewItem && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3"><div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">{viewItem.name.split(" ").map((n) => n[0]).join("")}</div><div><p className="text-lg font-semibold">{viewItem.name}</p><p className="text-sm text-muted-foreground">{viewItem.email}</p></div></div>
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-muted-foreground">Phone</p><p className="text-sm font-medium">{viewItem.phone}</p></div>
-                <div><p className="text-xs text-muted-foreground">Role</p><p className="text-sm font-medium">{viewItem.role}</p></div>
-                <div><p className="text-xs text-muted-foreground">Department</p><p className="text-sm font-medium">{viewItem.department}</p></div>
-                <div><p className="text-xs text-muted-foreground">Status</p><p className="text-sm font-medium capitalize">{viewItem.status}</p></div>
-                <div><p className="text-xs text-muted-foreground">Join Date</p><p className="text-sm font-medium">{formatDate(viewItem.joinDate)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Last Active</p><p className="text-sm font-medium">{formatDate(viewItem.lastActive)}</p></div>
-              </div>
-              <DialogFooter><Button variant="outline" onClick={() => setViewItem(null)}>Close</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Dialog */}
-      <Dialog open={!!editItem} onOpenChange={() => setEditItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Edit Staff Member</DialogTitle></DialogHeader>
-          {editItem && (
-            <form onSubmit={(e) => { e.preventDefault(); toast.success("Staff member updated!"); setEditItem(null); }}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
-                <div className="space-y-2"><Label>Full Name</Label><Input defaultValue={editItem.name} required /></div>
-                <div className="space-y-2"><Label>Email</Label><Input type="email" defaultValue={editItem.email} required /></div>
-                <div className="space-y-2"><Label>Phone</Label><Input defaultValue={editItem.phone} required /></div>
-                <div className="space-y-2"><Label>Role</Label>
-                  <select defaultValue={editItem.role} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                    <option value="Pharmacist">Pharmacist</option><option value="Cashier">Cashier</option><option value="Inventory Clerk">Inventory Clerk</option><option value="Manager">Manager</option>
-                  </select>
-                </div>
-                <div className="space-y-2 sm:col-span-2"><Label>Department</Label>
-                  <select defaultValue={editItem.department} className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                    <option value="Pharmacy">Pharmacy</option><option value="Sales">Sales</option><option value="Inventory">Inventory</option><option value="Management">Management</option>
-                  </select>
-                </div>
-              </div>
-              <DialogFooter><Button type="button" variant="outline" onClick={() => setEditItem(null)}>Cancel</Button><Button type="submit">Update</Button></DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Dialog */}
-      <Dialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Delete Staff Member</DialogTitle></DialogHeader>
-          {deleteItem && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">Are you sure you want to delete <span className="font-semibold text-foreground">{deleteItem.name}</span>?</p>
-              <DialogFooter><Button variant="outline" onClick={() => setDeleteItem(null)}>Cancel</Button><Button variant="destructive" onClick={() => { toast.success("Staff member deleted!"); setDeleteItem(null); }}>Delete</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Dialog */}
-      <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader><DialogTitle>Add Member</DialogTitle></DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); toast.success("Member created successfully!"); setOpenAdd(false); }}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
-              <div className="space-y-2"><Label htmlFor="name">Full Name</Label><Input id="name" placeholder="Enter full name" /></div>
-              <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" placeholder="Enter email address" /></div>
-              <div className="space-y-2"><Label htmlFor="phone">Phone</Label><Input id="phone" placeholder="Enter phone number" /></div>
-              <div className="space-y-2"><Label htmlFor="role">Role</Label>
-                <select id="role" className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                  <option value="Pharmacist">Pharmacist</option><option value="Cashier">Cashier</option><option value="Inventory Clerk">Inventory Clerk</option><option value="Manager">Manager</option>
-                </select>
-              </div>
-              <div className="space-y-2 sm:col-span-2"><Label htmlFor="department">Department</Label>
-                <select id="department" className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                  <option value="Pharmacy">Pharmacy</option><option value="Sales">Sales</option><option value="Inventory">Inventory</option><option value="Management">Management</option>
-                </select>
-              </div>
-            </div>
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button><Button type="submit">Save</Button></DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <MemberDialog open={editor.open} member={editor.member} branches={branches} onClose={() => setEditor({ open: false, member: null })} onSaved={() => { setEditor({ open: false, member: null }); list.reload(); }} />
     </div>
   );
 }

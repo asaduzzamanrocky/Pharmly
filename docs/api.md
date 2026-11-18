@@ -821,3 +821,15 @@ A single shop has just the **Main Branch** (made by the migration; every existin
   `POST /stock-transfers/{id}/approve` (Admin, or a Manager of the sending branch who did not make the request) moves it in one transaction: a negative `transfer` movement on the
   source batch and a positive one on the destination batch (same batch number, expiry date and cost; it is created or topped up); `POST .../reject {reason}` (approver or requester).
   `GET /stock-transfers?status=` lists the transfers that involve the caller's branch (an Admin sees all). Approval re-checks the stock and refuses if it is gone.
+
+## Staff accounts and passwords
+
+- `GET /staff?search=&role=&active=` and `GET /roles` (Admin, Manager). `POST /staff {name, email, password, roles[], branch_id}`, `PUT /staff/{id} {name, email, roles[], branch_id, is_active}`,
+  `POST /staff/{id}/reset-password` (Admin only). New accounts must choose their own password at the first login. Accounts are never deleted: they are switched off (`is_active`).
+- Passwords: at least 10 characters with letters and numbers. `POST /auth/password {current_password, password, password_confirmation}` changes your own and signs your other devices out.
+  A reset gives a generated temporary password (returned once) and ends the person's sessions and tokens; until they change it, every staff route answers 403 `must_change_password`
+  except `/auth/*`. A switched-off account cannot log in, and its existing sessions and tokens stop working at once.
+- Safety rules: the last active Admin cannot lose the Admin role or be switched off; you cannot switch off your own account. Changes are written to the audit log
+  (`staff.created`, `staff.updated`, `staff.roles_changed`, `staff.password_reset`, `staff.password_changed`).
+- **Roles are fixed** (Admin, Manager, Pharmacist, Cashier, Delivery); what each may do is enforced by the policies. `GET /roles` also returns `config/capabilities.php`, a written list of what each
+  role can do, shown on the Permissions page. There is no editable permission set.

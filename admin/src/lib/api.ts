@@ -131,6 +131,8 @@ export interface AuthUser {
   email: string;
   roles: string[];
   branch?: { id: number; name: string } | null;
+  /** An Admin gave a temporary password: it must be replaced before anything else works. */
+  must_change_password?: boolean;
 }
 
 export async function login(email: string, password: string): Promise<AuthUser> {

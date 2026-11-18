@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupplierController;
@@ -104,6 +105,14 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'branch'])->group(function () 
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
 
     Route::get('dashboard', [DashboardController::class, 'show']);
+
+    Route::post('auth/password', [AuthController::class, 'changePassword']);
+
+    Route::get('staff', [StaffController::class, 'index']);
+    Route::post('staff', [StaffController::class, 'store']);
+    Route::put('staff/{user}', [StaffController::class, 'update']);
+    Route::post('staff/{user}/reset-password', [StaffController::class, 'resetPassword']);
+    Route::get('roles', [StaffController::class, 'roles']);
 
     Route::get('branches', [BranchController::class, 'index']);
     Route::post('branches', [BranchController::class, 'store']);

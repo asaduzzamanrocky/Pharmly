@@ -24,6 +24,16 @@ class EnsureActor
             return response()->json(['message' => 'This account cannot use this part of the system.'], 403);
         }
 
+        if ($user instanceof User) {
+            if ($user->is_active === false) {
+                return response()->json(['message' => 'This account is switched off. Ask an Admin.'], 403);
+            }
+            // A temporary password must be replaced first: only these routes work until then.
+            if ($user->must_change_password && ! $request->is('api/auth/*', 'api/user')) {
+                return response()->json(['message' => 'Please choose a new password first.', 'code' => 'must_change_password'], 403);
+            }
+        }
+
         return $next($request);
     }
 }

@@ -369,3 +369,11 @@ reporting queries are deliberately company-wide. **Decisions for the owner**: (1
 sending branch's Manager or an Admin, never by the person who asked (an Admin can approve their own); (5) a cashier's cash shift belongs to their branch. `pos:demo` still seeds the main branch.
 **Template features dropped**: the mock Stock Transfers page (status workflow with "in transit", shipping details, mock data) was replaced; the original is in `docs/template-backup/inventory-transfers.original.tsx.txt`.
 Menu: "Branches" added under Settings. Two lint errors in `AppSidebar.tsx` (from the template) are still there.
+
+### 2026-11-28 - Staff management
+**Decision**: roles stay fixed and policy-driven; the Roles and Permissions pages show them (Permissions as a read-only matrix from `config/capabilities.php`, which must be kept in step with the policies). A user-editable permission
+set would not change what the policies allow, so it was not built. Accounts are switched off, never deleted. A new or reset account has a temporary password and must change it at the first login.
+**Decisions for the owner**: the seeded admin (`admin@pharmaflow.test` / `password123`) must be replaced before going live (see docs/deploy.md checklist); password rule is 10+ characters with letters and numbers; there is no email-based
+"forgot my password" for staff (an Admin resets it).
+**Template features dropped**: the mock Staff Members, Roles and Permissions pages (invite by email, per-permission toggles, custom roles, activity logs, avatars, mock data) and the mock Profile page (photo upload, notification settings,
+phone / department) were replaced; originals are in `docs/template-backup/` (`staff-*`, `profile-page`).

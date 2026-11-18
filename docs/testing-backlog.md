@@ -173,3 +173,13 @@ step only as a regression check.
 - Returns of a sale made in another branch still work (history relations ignore the branch scope); the sales detail dialog shows batches from another branch.
 - Agent approvals (write-off, supplier return, confirm order) work for a batch / order of another branch than the approver's.
 - Admin (Playwright): create a branch, assign staff, switch branch in the header, request and approve a transfer, stock appears in the destination.
+
+## Staff (Part E step 17)
+- Admin creates a user (weak / short / letters-only password refused, duplicate email refused); the user logs in, is told to change the password (403 `must_change_password` on other routes, `/auth/me` and `/auth/password` still work), changes it, and everything works.
+- Update: role and branch change; the last active Admin cannot be demoted or switched off (422) but can when another active Admin exists; you cannot switch yourself off; Manager can list but not write (403); other roles 403.
+- Switch-off: login refused with the message; an existing token / session of that user gets 403 / is deleted from `sessions`; switching back on works.
+- Reset: returns a temporary password once (never logged in the audit meta), old password stops working, tokens gone, `must_change_password` set.
+- Self change: wrong current password 422, same as old password 422, confirmation mismatch 422, other tokens revoked but the current one stays.
+- `last_login_at` is set at login; audit rows for create / update / roles_changed / reset / password_changed with the acting user.
+- `GET /roles` counts match; the capability list names only the five roles (a test that every role in `config/capabilities.php` exists).
+- Admin (Playwright): create a user, log in as them, forced password change, deactivate and the login fails.

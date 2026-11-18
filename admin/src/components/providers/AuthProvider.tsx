@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { ApiError, AuthUser, currentUser, logout as apiLogout } from "@/lib/api";
 
@@ -26,6 +26,7 @@ export function useAuth(): AuthContextValue {
  */
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +47,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       cancelled = true;
     };
   }, [router]);
+
+  // A temporary password has to be replaced first: only the profile page is usable until then.
+  useEffect(() => {
+    if (user?.must_change_password && pathname !== "/profile") router.replace("/profile");
+  }, [user, pathname, router]);
 
   const signOut = useCallback(async () => {
     try {
