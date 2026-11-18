@@ -392,3 +392,4 @@ original is in `docs/template-backup/inventory-adjustments.original.tsx.txt`. Me
 
 ### Part F findings (bugs found by the new tests and fixed)
 - **Dates "not in the future" used the server's UTC day.** `before_or_equal:today` on goods received, supplier payments, expenses and the prescription issue date compared against UTC, so between 00:00 and 06:00 in Dhaka today's date was refused ("must be before or equal to today"). They now compare against the shop's date (`Batch::today()`, Asia/Dhaka). Found by `PurchasingTest`.
+- **Stock Adjustments list crashed (HTTP 500).** `StockMovement` had no `user()` relation although the adjustments list loads it. Added. Found by `StaffSecurityTest`.
