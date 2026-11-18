@@ -68,6 +68,13 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const xsrf = readCookie("XSRF-TOKEN");
   if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
+  // An Admin may work in another branch or in all of them (chosen in the header; the API ignores it for everyone else).
+  try {
+    const branch = typeof localStorage !== "undefined" ? localStorage.getItem("pf_branch") : null;
+    if (branch) headers["X-Branch-Id"] = branch;
+  } catch {
+    /* private mode */
+  }
 
   let res: Response;
   try {
@@ -123,6 +130,7 @@ export interface AuthUser {
   name: string;
   email: string;
   roles: string[];
+  branch?: { id: number; name: string } | null;
 }
 
 export async function login(email: string, password: string): Promise<AuthUser> {

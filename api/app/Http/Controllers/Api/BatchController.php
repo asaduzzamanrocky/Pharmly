@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\Medicine;
 use App\Services\StockService;
+use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class BatchController extends Controller
             'medicine_id' => ['required', 'integer', 'exists:medicines,id'],
             'batch_no' => [
                 'required', 'string', 'max:100',
-                Rule::unique('batches')->where('medicine_id', $request->input('medicine_id')),
+                Rule::unique('batches')->where('medicine_id', $request->input('medicine_id'))->where('branch_id', app(BranchContext::class)->idOrMain()),
             ],
             'mfg_date' => ['nullable', 'date'],
             // "after today" in the shop's own timezone (Asia/Dhaka).

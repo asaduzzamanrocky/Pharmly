@@ -361,3 +361,11 @@ Real model prices must be set in `.env` for the cost column to mean anything. A 
 - **Reorder suggestions** assume 21 days of cover and the last supplier and price; the manager sends the draft PO.
 - **Expiry returns** are suggested for batches that have 15 to 90 days left; check your suppliers' real return windows.
 - WhatsApp and Messenger drivers were written from the public documentation and never run live.
+
+### 2026-11-27 - Branches
+**Decision**: a request-scoped `BranchContext` plus a global scope on `batches` (stock) keep each branch's stock apart without changing every query; history relations to a batch ignore the scope. Raw
+reporting queries are deliberately company-wide. **Decisions for the owner**: (1) reports, the dashboard, supplier dues, customer dues and purchase orders are for the whole company, not per branch
+(no branch filter yet); (2) the online store sells the stock of ONE branch (chosen under Settings > Branches); (3) the reorder agent looks at all branches' stock together; (4) a transfer must be approved by the
+sending branch's Manager or an Admin, never by the person who asked (an Admin can approve their own); (5) a cashier's cash shift belongs to their branch. `pos:demo` still seeds the main branch.
+**Template features dropped**: the mock Stock Transfers page (status workflow with "in transit", shipping details, mock data) was replaced; the original is in `docs/template-backup/inventory-transfers.original.tsx.txt`.
+Menu: "Branches" added under Settings. Two lint errors in `AppSidebar.tsx` (from the template) are still there.

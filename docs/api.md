@@ -802,3 +802,22 @@ Strictly opt-in. A customer needs a **verified phone** and must switch reminders
 - `php artisan reminders:send` (scheduled daily at 10:00, shop time): for reminders that are due, whose account opted in and is verified, sends **one message per customer
   a day** listing the medicines, then moves each reminder on by its interval. A message that could not be sent stays due and is tried again the next day.
   Messages go through `MessageProvider` (the fake driver only writes them to `storage/logs/laravel.log`) and only say that it may be time to refill: no dosing or medical advice.
+
+## Branches and stock transfers
+
+A single shop has just the **Main Branch** (made by the migration; every existing row belongs to it) and never notices any of this.
+
+- **Branch-scoped data.** `branch_id` is on users, batches, stock movements, sales, cash shifts, online orders, goods receipts and supplier returns. A staff request works in the
+  user's branch (`users.branch_id`, empty = main): batches (the stock) are filtered by a global scope, so the POS, stock pages, expiry pages, FEFO picking and alternatives only see
+  that branch's stock; new rows are filed under it; the sales and purchases lists show the branch's own rows. History keeps working across branches (a sale's batch is still
+  shown to another branch). Customers, medicines, suppliers, purchase orders and the reports / dashboard are company-wide.
+- An **Admin** can work in another branch or in all of them: send `X-Branch-Id: <id>` or `all` (the admin header switcher does). For everyone else the header is ignored.
+- **The online store** (store API, webhooks, the event-driven agents) works in the branch set by `online_branch_id` (default the main branch); online orders are filed under it.
+- `GET /branches` (every staff member): `{my_branch_id, current_branch_id, branches[{id, name, code, is_main, is_active, is_online, staff}]}`.
+  Admin: `POST /branches {name, code, address, phone}`, `PUT /branches/{id}` (a branch with stock or staff cannot be switched off; neither can the main branch or the online one),
+  `POST /branches/{id}/online`. `GET /auth/me` includes the user's `branch`.
+- `batches` are unique per medicine, **branch** and batch number, so the same batch can exist in two branches.
+- **Transfers.** `POST /stock-transfers {from_branch_id? (Admin only), to_branch_id, note, items:[{batch_id, purchase_unit, quantity}]}` makes a `pending` request (no stock moves);
+  `POST /stock-transfers/{id}/approve` (Admin, or a Manager of the sending branch who did not make the request) moves it in one transaction: a negative `transfer` movement on the
+  source batch and a positive one on the destination batch (same batch number, expiry date and cost; it is created or topped up); `POST .../reject {reason}` (approver or requester).
+  `GET /stock-transfers?status=` lists the transfers that involve the caller's branch (an Admin sees all). Approval re-checks the stock and refuses if it is gone.

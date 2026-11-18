@@ -162,3 +162,14 @@ step only as a regression check.
 - `reminders:send`: only reminders due today or earlier (Dhaka date, with `Carbon::setTestNow` around midnight); one message per customer a day even with several reminders; `next_due_date` moves by the interval and `last_sent_at` is set; a throwing provider leaves it due; message text has no dosing words; the fake provider writes to the log; audit row per customer.
 - Second run the same day sends nothing.
 - Storefront (Playwright): switch on, add a reminder, remove it, switch off.
+
+## Branches (Part E step 16)
+- Migration on a populated database (copy of the dev DB): every existing batch / sale / movement / shift / order / user gets the Main Branch; the new unique index works; nothing else changes (a single-shop run of the whole suite stays green).
+- Isolation: a cashier in branch A cannot sell, search, see stock, expiry or batches of branch B (FEFO never picks B's batch; alternatives and POS search show A's stock only); sales and goods-received lists show only the branch's rows; the same batch number can exist in both branches.
+- New rows get the branch: batch, movement (from its batch), sale, shift, goods receipt, supplier return; online orders the online branch; `online_branch_id` switch moves the store's stock source and the order assistant follows it.
+- Admin: `X-Branch-Id: all` and a specific branch work; the header is ignored for a Manager / Cashier (they cannot read another branch by sending it).
+- Branches API: only Admin writes; duplicate code refused; cannot switch off the main branch, the online branch, or one with stock or staff; `makeOnline` refuses an inactive branch.
+- Transfers: request does not move stock; approve by the source branch's Manager and by Admin works, by the requester (non-Admin), the destination's Manager, a Pharmacist or a Manager of a third branch is 403; approval creates / tops up the destination batch with the same number, expiry and cost, writes exactly two `transfer` movements per line and the totals add up; a second approval is 422; stock sold in between makes approval fail cleanly with nothing moved; reject needs a reason; wrong-branch batch and the same batch twice are 422.
+- Returns of a sale made in another branch still work (history relations ignore the branch scope); the sales detail dialog shows batches from another branch.
+- Agent approvals (write-off, supplier return, confirm order) work for a batch / order of another branch than the approver's.
+- Admin (Playwright): create a branch, assign staff, switch branch in the header, request and approve a transfer, stock appears in the destination.

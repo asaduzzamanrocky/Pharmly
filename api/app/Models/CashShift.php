@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class CashShift extends Model
 {
+    use BelongsToBranch;
+
     public const METHODS = ['cash', 'card', 'bkash', 'nagad'];
 
     protected $fillable = [

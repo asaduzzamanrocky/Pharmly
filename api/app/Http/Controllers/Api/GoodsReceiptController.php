@@ -7,6 +7,7 @@ use App\Models\Batch;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Services\GoodsReceiptService;
+use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,7 @@ class GoodsReceiptController extends Controller
 
         $query = GoodsReceipt::query()->with(['supplier:id,name', 'purchaseOrder:id,po_no'])->withCount('items')
             ->when($f['supplier_id'] ?? null, fn ($q, $s) => $q->where('supplier_id', $s))
+            ->when(app(BranchContext::class)->id(), fn ($q, $b) => $q->where('branch_id', $b))
             ->when($f['from'] ?? null, fn ($q, $d) => $q->where('received_date', '>=', $d))
             ->when($f['to'] ?? null, fn ($q, $d) => $q->where('received_date', '<=', $d));
 

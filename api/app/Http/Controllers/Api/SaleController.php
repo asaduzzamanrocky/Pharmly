@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Support\BranchContext;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ class SaleController extends Controller
             ->with(['customer:id,name,phone', 'user:id,name', 'payments:id,sale_id,method'])
             ->withCount('items')
             ->withSum('returns as refunded_total', 'refund_total')
+            ->when(app(BranchContext::class)->id(), fn ($q, $b) => $q->where('sales.branch_id', $b))   // a branch sees its own sales
             ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', Carbon::parse($d, $tz)->startOfDay()->utc()))
             ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', Carbon::parse($d, $tz)->endOfDay()->utc()))
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s));

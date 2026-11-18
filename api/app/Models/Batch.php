@@ -2,12 +2,22 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
+use App\Models\Scopes\BranchScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Batch extends Model
 {
+    use BelongsToBranch;
+
+    /** Stock belongs to a branch: while a branch is set, only its batches are visible. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new BranchScope);
+    }
+
     protected $fillable = [
         'medicine_id',
         'batch_no',

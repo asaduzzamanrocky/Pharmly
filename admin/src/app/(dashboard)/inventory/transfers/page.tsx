@@ -1,264 +1,247 @@
 "use client";
 
-import { useState } from "react";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useEffect, useState } from "react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Plus, Search, Download, ChevronLeft, ChevronRight, Eye, Edit, Trash2, ArrowRight } from "lucide-react";
-import ActionMenu from "@/components/ui/action-menu";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pagination, selectClass } from "@/components/ui/data-table-parts";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { api, type Paginated } from "@/lib/api";
+import { UNIT_LABEL, unitSizes, type PurchaseUnit } from "@/lib/purchasing";
+import { breakdown, medicineLabel, type BatchRow, type StockMedicine } from "@/lib/stock";
+import { describeError, usePaginated } from "@/lib/useResource";
+import { cn, formatDhakaTime } from "@/lib/utils";
 
 interface Transfer {
-  id: string;
-  transferNumber: string;
-  medicineName: string;
-  batchNumber: string;
-  fromBranch: string;
-  toBranch: string;
-  quantity: number;
-  status: string;
-  requestedBy: string;
-  date: string;
+  id: number;
+  transfer_no: string;
+  status: "pending" | "completed" | "rejected";
+  from: { id: number; name: string };
+  to: { id: number; name: string };
+  note: string | null;
+  requested_by: string | null;
+  requested_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  can_decide: boolean;
+  items: { id: number; medicine: StockMedicine; batch_no: string; expiry_date: string; base_qty: number }[];
 }
 
-const demoTransfers: Transfer[] = [
-  { id: "1", transferNumber: "TRF-2024-001", medicineName: "Amoxicillin 500mg", batchNumber: "BAT-2024-001", fromBranch: "Main Pharmacy", toBranch: "Downtown Branch", quantity: 50, status: "completed", requestedBy: "Sarah Wilson", date: "2024-12-15" },
-  { id: "2", transferNumber: "TRF-2024-002", medicineName: "Paracetamol 500mg", batchNumber: "BAT-2024-002", fromBranch: "Downtown Branch", toBranch: "Main Pharmacy", quantity: 30, status: "in-transit", requestedBy: "Mike Johnson", date: "2024-12-14" },
-  { id: "3", transferNumber: "TRF-2024-003", medicineName: "Metformin 500mg", batchNumber: "BAT-2024-004", fromBranch: "Main Pharmacy", toBranch: "Airport Branch", quantity: 25, status: "pending", requestedBy: "Sarah Wilson", date: "2024-12-13" },
-  { id: "4", transferNumber: "TRF-2024-004", medicineName: "Cetirizine 10mg", batchNumber: "BAT-2024-006", fromBranch: "Airport Branch", toBranch: "Main Pharmacy", quantity: 40, status: "completed", requestedBy: "Admin", date: "2024-12-12" },
-  { id: "5", transferNumber: "TRF-2024-005", medicineName: "Omeprazole 20mg", batchNumber: "BAT-2024-003", fromBranch: "Main Pharmacy", toBranch: "Downtown Branch", quantity: 15, status: "cancelled", requestedBy: "Mike Johnson", date: "2024-12-11" },
-];
+interface BranchList {
+  my_branch_id: number;
+  current_branch_id: number | null;
+  branches: { id: number; name: string; is_active: boolean }[];
+}
 
-const statusColors: Record<string, string> = {
+const STATUS = {
   pending: "bg-warning/10 text-warning border-warning/20",
-  "in-transit": "bg-info/10 text-info border-info/20",
   completed: "bg-success/10 text-success border-success/20",
-  cancelled: "bg-muted text-muted-foreground border-border",
-};
+  rejected: "bg-muted text-muted-foreground border-border",
+} as const;
 
-export default function TransfersPage() {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [openAdd, setOpenAdd] = useState(false);
-  const [viewItem, setViewItem] = useState<Transfer | null>(null);
-  const [editItem, setEditItem] = useState<Transfer | null>(null);
-  const [deleteItem, setDeleteItem] = useState<Transfer | null>(null);
-  const itemsPerPage = 8;
+interface Line {
+  batch: BatchRow;
+  unit: PurchaseUnit;
+  qty: string;
+}
 
-  const filtered = demoTransfers.filter((t) => {
-    const matchSearch =
-      t.medicineName.toLowerCase().includes(search.toLowerCase()) ||
-      t.transferNumber.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === "all" || t.status === statusFilter;
-    return matchSearch && matchStatus;
-  });
+function RequestDialog({ open, branches, onClose, onSaved }: { open: boolean; branches: BranchList | null; onClose: () => void; onSaved: () => void }) {
+  const { hasRole } = useAuth();
+  const [toId, setToId] = useState("");
+  const [note, setNote] = useState("");
+  const [term, setTerm] = useState("");
+  const [found, setFound] = useState<BatchRow[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast.success("Transfer created successfully!");
-    setOpenAdd(false);
+  const from = branches?.current_branch_id ?? branches?.my_branch_id;
+
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      setToId("");
+      setNote("");
+      setTerm("");
+      setFound([]);
+      setLines([]);
+      setError(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  useEffect(() => {
+    const q = term.trim();
+    if (q.length < 2) return;
+    let current = true;
+    const t = setTimeout(() => {
+      api.get<Paginated<BatchRow>>("/api/batches", { search: q, per_page: 8 }).then((r) => current && setFound(r.data.filter((b) => b.qty_available > 0 && b.status === "active"))).catch(() => current && setFound([]));
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(t);
+    };
+  }, [term]);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await api.post("/api/stock-transfers", {
+        from_branch_id: hasRole("Admin") ? from : undefined,
+        to_branch_id: Number(toId),
+        note: note || null,
+        items: lines.map((l) => ({ batch_id: l.batch.id, purchase_unit: l.unit, quantity: parseInt(l.qty, 10) || 0 })),
+      });
+      toast.success("Transfer requested");
+      onSaved();
+    } catch (e) {
+      setError(describeError(e).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const totalPages = Math.ceil(filtered.length / itemsPerPage);
-  const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Request a stock transfer</DialogTitle>
+          <DialogDescription>Stock leaves {branches?.branches.find((b) => b.id === from)?.name ?? "your branch"} only after the sending branch&apos;s manager approves.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <label className="block">Send to
+            <select className={cn(selectClass, "mt-1 w-full")} value={toId} onChange={(e) => setToId(e.target.value)}>
+              <option value="">Choose a branch...</option>
+              {branches?.branches.filter((b) => b.is_active && b.id !== from).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-background" placeholder="Search a batch to send (medicine or batch no)..." value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search batch" />
+            {found.length > 0 && (
+              <ul className="mt-1 rounded-lg border border-border bg-card max-h-48 overflow-auto">
+                {found.map((b) => (
+                  <li key={b.id}>
+                    <button type="button" className="w-full text-left px-3 py-2 hover:bg-muted" onClick={() => { setLines((ls) => ls.some((l) => l.batch.id === b.id) ? ls : [...ls, { batch: b, unit: "unit", qty: "1" }]); setFound([]); setTerm(""); }}>
+                      {medicineLabel(b.medicine)} · batch <span className="font-mono">{b.batch_no}</span>
+                      <span className="block text-[11px] text-muted-foreground">{breakdown(b.qty_available, b.medicine)} · exp {b.expiry_date}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {lines.map((l, i) => {
+            const sizes = unitSizes(l.batch.medicine);
+            const size = sizes[l.unit] ?? 1;
+            const base = (parseInt(l.qty, 10) || 0) * size;
+            return (
+              <div key={l.batch.id} className="grid grid-cols-12 gap-2 items-center rounded-lg border border-border p-2">
+                <p className="col-span-12 sm:col-span-5">{medicineLabel(l.batch.medicine)} <span className="font-mono text-xs">{l.batch.batch_no}</span></p>
+                <select className={cn(selectClass, "col-span-5 sm:col-span-3")} value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value as PurchaseUnit })} aria-label="Unit">
+                  {(Object.keys(sizes) as PurchaseUnit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
+                </select>
+                <input type="number" min={1} className={cn(selectClass, "col-span-4 sm:col-span-2")} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} aria-label="Quantity" />
+                <button type="button" className="col-span-3 sm:col-span-2 text-xs text-destructive text-right" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))}>Remove</button>
+                <p className={cn("col-span-12 text-[11px]", base > l.batch.qty_available ? "text-destructive" : "text-muted-foreground")}>{base} in the smallest unit · {breakdown(l.batch.qty_available, l.batch.medicine)} available</p>
+              </div>
+            );
+          })}
+          <input className={cn(selectClass, "w-full")} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={255} />
+          {error && <p role="alert" className="text-destructive">{error}</p>}
+          <div className="flex justify-end"><Button disabled={saving || !toId || lines.length === 0} onClick={save}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Request transfer</Button></div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TransferCard({ t, onChanged }: { t: Transfer; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+
+  const act = async (action: "approve" | "reject") => {
+    setBusy(true);
+    try {
+      await api.post(`/api/stock-transfers/${t.id}/${action}`, action === "reject" ? { reason: reason.trim() } : undefined);
+      toast.success(action === "approve" ? "Approved: the stock has moved" : "Rejected");
+    } catch (e) {
+      toast.error(describeError(e).message);
+    } finally {
+      setBusy(false);
+      onChanged();
+    }
+  };
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-4 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-sm">{t.transfer_no}</span>
+        <span className={cn("inline-flex px-2 py-0.5 rounded-full text-xs font-medium border capitalize", STATUS[t.status])}>{t.status}</span>
+        <span className="text-xs text-muted-foreground ml-auto">{formatDhakaTime(t.requested_at)}{t.requested_by ? ` · ${t.requested_by}` : ""}</span>
+      </div>
+      <p className="font-semibold">{t.from.name} &rarr; {t.to.name}</p>
+      <ul className="text-sm list-disc list-inside">
+        {t.items.map((i) => <li key={i.id}>{medicineLabel(i.medicine)} · batch {i.batch_no} (exp {i.expiry_date}): {breakdown(i.base_qty, i.medicine)}</li>)}
+      </ul>
+      {t.note && <p className="text-sm text-muted-foreground">Note: {t.note}</p>}
+      {t.decided_by && <p className="text-xs text-muted-foreground">{t.status === "rejected" ? "Rejected" : "Approved"} by {t.decided_by}{t.decision_note ? ` · ${t.decision_note}` : ""}</p>}
+      {t.can_decide && (
+        <div className="space-y-2">
+          {rejecting && <input className={cn(selectClass, "w-full")} placeholder="Why? (required)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />}
+          <div className="flex gap-2 justify-end">
+            {rejecting ? <Button variant="destructive" disabled={busy || !reason.trim()} onClick={() => act("reject")}>Reject</Button> : <Button variant="outline" disabled={busy} onClick={() => setRejecting(true)}>Reject&hellip;</Button>}
+            <Button disabled={busy} onClick={() => act("approve")}>Approve and move the stock</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function TransfersPage() {
+  const { hasRole } = useAuth();
+  const allowed = hasRole("Admin", "Manager", "Pharmacist");
+  const [status, setStatus] = useState("pending");
+  const [branches, setBranches] = useState<BranchList | null>(null);
+  const [open, setOpen] = useState(false);
+  const list = usePaginated<Transfer>("/api/stock-transfers", 10, { status });
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      api.get<BranchList>("/api/branches").then(setBranches).catch(() => {});
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!allowed) return <p className="text-muted-foreground">Only the pharmacy team can use stock transfers.</p>;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Stock Transfers</h1>
-          <p className="text-muted-foreground mt-1">Manage inter-branch medicine transfers ({filtered.length} transfers)</p>
+          <p className="text-muted-foreground mt-1">Move stock between branches. The sending branch&apos;s manager approves; the stock moves batch by batch with its expiry date and cost.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline"><Download className="h-4 w-4 mr-2" /> Export</Button>
-          <Button onClick={() => setOpenAdd(true)}><Plus className="h-4 w-4 mr-2" /> New Transfer</Button>
-        </div>
+        {(branches?.branches.length ?? 0) > 1 && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />Request a transfer</Button>}
       </div>
-
-      <div className="bg-card rounded-xl border border-border p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input type="text" placeholder="Search transfers..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all" />
-          </div>
-          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="in-transit">In Transit</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
+      {branches && branches.branches.length <= 1 && <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">There is only one branch. An Admin can add more under Settings &rarr; Branches.</p>}
+      <div className="flex gap-1.5">
+        {["pending", "completed", "rejected", ""].map((s) => (
+          <button key={s} onClick={() => { setStatus(s); list.setPage(1); }} className={cn("px-3 py-1.5 rounded-lg text-xs font-medium border capitalize", status === s ? "bg-accent text-accent-foreground border-accent" : "border-border text-muted-foreground hover:bg-muted")}>{s || "All"}</button>
+        ))}
       </div>
-
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Transfer #</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Medicine</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden md:table-cell">Batch</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden lg:table-cell">Route</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Qty</th>
-                <th className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Status</th>
-                <th className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3 hidden sm:table-cell">Date</th>
-                <th className="text-right text-xs font-medium text-muted-foreground uppercase tracking-wider px-5 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {paginated.map((t) => (
-                <tr key={t.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-5 py-3.5"><span className="text-sm font-medium text-foreground">{t.transferNumber}</span></td>
-                  <td className="px-5 py-3.5">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{t.medicineName}</p>
-                      <p className="text-xs text-muted-foreground">By {t.requestedBy}</p>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 hidden md:table-cell"><span className="text-sm font-mono text-muted-foreground">{t.batchNumber}</span></td>
-                  <td className="px-5 py-3.5 hidden lg:table-cell">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="text-foreground">{t.fromBranch}</span>
-                      <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-foreground">{t.toBranch}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-center"><span className="text-sm font-semibold text-foreground">{t.quantity}</span></td>
-                  <td className="px-5 py-3.5 text-center"><span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize", statusColors[t.status])}>{t.status.replace("-", " ")}</span></td>
-                  <td className="px-5 py-3.5 hidden sm:table-cell"><span className="text-sm text-muted-foreground">{formatDate(t.date)}</span></td>
-                  <td className="px-5 py-3.5 text-right">
-                    <ActionMenu
-                      activeMenu={openMenu}
-                      menuId={t.id}
-                      setActiveMenu={setOpenMenu}
-                      items={[
-                        { label: "View", icon: Eye, onClick: () => setViewItem(t) },
-                        { label: "Edit", icon: Edit, onClick: () => setEditItem(t) },
-                        { label: "Delete", icon: Trash2, onClick: () => setDeleteItem(t), destructive: true },
-                      ]}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex items-center justify-between px-5 py-3 border-t border-border">
-          <p className="text-sm text-muted-foreground">Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filtered.length)} of {filtered.length}</p>
-          <div className="flex items-center gap-1">
-            <button onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronLeft className="h-4 w-4" /></button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button key={page} onClick={() => setCurrentPage(page)} className={cn("w-8 h-8 rounded-lg text-sm font-medium transition-colors", currentPage === page ? "bg-accent text-accent-foreground" : "hover:bg-muted text-foreground")}>{page}</button>
-            ))}
-            <button onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-2 rounded-lg hover:bg-muted disabled:opacity-50"><ChevronRight className="h-4 w-4" /></button>
-          </div>
-        </div>
-      </div>
-
-      {/* View Dialog */}
-      <Dialog open={!!viewItem} onOpenChange={() => setViewItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Transfer Details</DialogTitle></DialogHeader>
-          {viewItem && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-muted-foreground">Transfer #</p><p className="text-sm font-semibold">{viewItem.transferNumber}</p></div>
-                <div><p className="text-xs text-muted-foreground">Medicine</p><p className="text-sm font-medium">{viewItem.medicineName}</p></div>
-                <div><p className="text-xs text-muted-foreground">Batch #</p><p className="text-sm font-mono">{viewItem.batchNumber}</p></div>
-                <div><p className="text-xs text-muted-foreground">Quantity</p><p className="text-sm font-semibold">{viewItem.quantity}</p></div>
-                <div><p className="text-xs text-muted-foreground">From</p><p className="text-sm font-medium">{viewItem.fromBranch}</p></div>
-                <div><p className="text-xs text-muted-foreground">To</p><p className="text-sm font-medium">{viewItem.toBranch}</p></div>
-                <div><p className="text-xs text-muted-foreground">Requested By</p><p className="text-sm font-medium">{viewItem.requestedBy}</p></div>
-                <div><p className="text-xs text-muted-foreground">Date</p><p className="text-sm font-medium">{formatDate(viewItem.date)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Status</p><p className="text-sm font-medium capitalize">{viewItem.status}</p></div>
-              </div>
-              <DialogFooter><Button variant="outline" onClick={() => setViewItem(null)}>Close</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Dialog */}
-      <Dialog open={!!editItem} onOpenChange={() => setEditItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Edit Transfer</DialogTitle></DialogHeader>
-          {editItem && (
-            <form onSubmit={(e) => { e.preventDefault(); toast.success("Transfer updated!"); setEditItem(null); }}>
-              <div className="space-y-4 py-4">
-                <div><Label>Medicine</Label><Input defaultValue={editItem.medicineName} required /></div>
-                <div className="grid grid-cols-2 gap-4"><div><Label>From</Label><Input defaultValue={editItem.fromBranch} required /></div><div><Label>To</Label><Input defaultValue={editItem.toBranch} required /></div></div>
-                <div><Label>Quantity</Label><Input type="number" defaultValue={editItem.quantity} required /></div>
-              </div>
-              <DialogFooter><Button type="button" variant="outline" onClick={() => setEditItem(null)}>Cancel</Button><Button type="submit">Update</Button></DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Dialog */}
-      <Dialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Delete Transfer</DialogTitle></DialogHeader>
-          {deleteItem && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">Are you sure you want to delete <span className="font-semibold text-foreground">{deleteItem.transferNumber}</span>?</p>
-              <DialogFooter><Button variant="outline" onClick={() => setDeleteItem(null)}>Cancel</Button><Button variant="destructive" onClick={() => { toast.success("Transfer deleted!"); setDeleteItem(null); }}>Delete</Button></DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New Transfer</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="medicineName">Medicine Name</Label>
-                <Input id="medicineName" placeholder="Medicine name" required />
-              </div>
-              <div>
-                <Label htmlFor="batchNumber">Batch Number</Label>
-                <Input id="batchNumber" placeholder="Batch number" required />
-              </div>
-              <div>
-                <Label htmlFor="fromBranch">From Branch</Label>
-                <select id="fromBranch" required className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                  <option value="">Select source branch</option>
-                  <option value="Main Pharmacy">Main Pharmacy</option>
-                  <option value="Downtown Branch">Downtown Branch</option>
-                  <option value="Airport Branch">Airport Branch</option>
-                </select>
-              </div>
-              <div>
-                <Label htmlFor="toBranch">To Branch</Label>
-                <select id="toBranch" required className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30">
-                  <option value="">Select destination branch</option>
-                  <option value="Main Pharmacy">Main Pharmacy</option>
-                  <option value="Downtown Branch">Downtown Branch</option>
-                  <option value="Airport Branch">Airport Branch</option>
-                </select>
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="quantity">Quantity</Label>
-                <Input id="quantity" type="number" placeholder="0" required />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button>
-              <Button type="submit">Save</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {list.error && <p role="alert" className="text-destructive">{list.error}</p>}
+      {!list.loading && !list.error && list.items.length === 0 && <p className="text-muted-foreground">No transfers here.</p>}
+      <div className="space-y-3">{list.items.map((t) => <TransferCard key={t.id} t={t} onChanged={list.reload} />)}</div>
+      <div className="bg-card rounded-xl border border-border"><Pagination meta={list.meta} label="transfers" onPage={list.setPage} /></div>
+      <RequestDialog open={open} branches={branches} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); list.reload(); }} />
     </div>
   );
 }

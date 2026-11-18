@@ -88,6 +88,7 @@ class BusinessSettingsApiTest extends TestCase
             'prices_include_vat' => '1',
             'max_discount_percent' => '10',
             'default_reorder_level' => '10',
+            'online_branch_id' => '0',
             'tax_invoice_enabled' => '0',
             'online_rx_enabled' => '0',
             'delivery_fee' => '60.00',

@@ -5,6 +5,7 @@ namespace App\Agents;
 use App\Models\AgentTask;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -71,7 +72,8 @@ class AgentTaskService
             if (! $agent) {
                 throw new \RuntimeException("The {$task->agent} agent no longer exists.");
             }
-            $result = DB::transaction(fn () => $agent->execute($task->fresh(), $user));
+            // A proposal can concern any branch's stock, whichever branch the approver works in.
+            $result = app(BranchContext::class)->withAll(fn () => DB::transaction(fn () => $agent->execute($task->fresh(), $user)));
             $task->update(['status' => AgentTask::DONE, 'result' => $result ?: null, 'executed_at' => now(), 'error' => null]);
             $this->audit->record('agent.approved', $user, $task, $task->title, ['agent' => $task->agent, 'type' => $task->type, 'result' => $result]);
         } catch (\Throwable $e) {

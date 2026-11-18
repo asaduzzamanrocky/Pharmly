@@ -18,7 +18,13 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'branch_id',
     ];
+
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
 
     protected $hidden = [
         'password',

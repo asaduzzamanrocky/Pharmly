@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActor;
+use App\Http\Middleware\SetBranch;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         // There is no login page in this API: a guest gets a 401, never a redirect.
         $middleware->redirectGuestsTo(fn () => null);
-        $middleware->alias(['actor' => EnsureActor::class]);
+        $middleware->alias(['actor' => EnsureActor::class, 'branch' => SetBranch::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Everything under /api answers in JSON, also for clients that do not send an Accept header

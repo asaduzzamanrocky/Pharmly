@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 
 /** A delivery from a supplier. Creates batches and `purchase` stock movements, and adds to what is owed to the supplier. */
 class GoodsReceipt extends Model
 {
+    use BelongsToBranch;
+
     protected $guarded = [];
 
     protected $casts = ['received_date' => 'date', 'total' => 'decimal:2'];

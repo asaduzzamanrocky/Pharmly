@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\BusinessSettings;
 use App\Services\Couriers\CourierManager;
 use App\Services\StockService;
+use App\Support\BranchContext;
 use App\Support\Money;
 use App\Support\Vat;
 use Illuminate\Support\Facades\DB;
@@ -130,6 +131,7 @@ class OrderService
             $order = Order::create([
                 'order_no' => 'TMP-'.bin2hex(random_bytes(8)),
                 'store_account_id' => $account->id,
+                'branch_id' => app(BranchContext::class)->onlineId(),
                 'customer_id' => $account->customer_id,      // the shop customer, once the phone is verified
                 'status' => $quote['requires_prescription'] ? Order::ON_HOLD : Order::PENDING,
                 'subtotal' => Money::fromPaisa($quote['subtotal']),

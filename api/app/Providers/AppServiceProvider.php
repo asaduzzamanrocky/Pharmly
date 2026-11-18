@@ -53,6 +53,7 @@ use App\Policies\UserPolicy;
 use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
 use App\Services\Reports\ReportService;
+use App\Support\BranchContext;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -63,6 +64,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Which branch this request works in (see App\Support\BranchContext).
+        $this->app->singleton(BranchContext::class);
+
         // The model behind the agents: "fake" (default, no network) or "anthropic" (needs keys in .env).
         $this->app->bind(LlmClient::class, fn () => config('agents.driver') === 'anthropic' ? new AnthropicClient : new FakeLlmClient);
 

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Agents\AgentRegistry;
+use App\Support\BranchContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -20,10 +21,13 @@ class RunAgentJob implements ShouldQueue
 
     public function handle(AgentRegistry $registry): void
     {
+        // Event-driven agents deal with the online store: they work in the branch that serves it.
+        // (withBranch puts the request's own branch back afterwards: with the sync queue this runs inside a staff request.)
+        $context = app(BranchContext::class);
         $agent = $registry->get($this->agent);
 
         if ($agent && method_exists($agent, $this->method)) {
-            $agent->{$this->method}($this->id);
+            $context->withBranch($context->onlineId(), fn () => $agent->{$this->method}($this->id));
         }
     }
 }

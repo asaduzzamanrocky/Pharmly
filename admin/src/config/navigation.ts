@@ -189,6 +189,7 @@ export const navigation: NavItem[] = [
       { title: "General", href: "/settings/general", icon: Settings },
       { title: "Pharmacy Profile", href: "/settings/profile", icon: Building2 },
       { title: "Business", href: "/settings/business", icon: Landmark },
+      { title: "Branches", href: "/settings/branches", icon: Building2 },
       { title: "Tax", href: "/settings/tax", icon: ReceiptText },
       { title: "Payment", href: "/settings/payment", icon: CreditCard },
       { title: "Invoice", href: "/settings/invoice", icon: FileText },

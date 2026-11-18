@@ -68,7 +68,7 @@ class ControlledDrugRegister extends Model
 
     public function batch()
     {
-        return $this->belongsTo(Batch::class);
+        return $this->belongsTo(Batch::class)->withoutGlobalScopes();
     }
 
     public function pharmacist()

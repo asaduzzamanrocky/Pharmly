@@ -1,5 +1,6 @@
 "use client";
 
+import BranchSwitcher from "@/components/layout/BranchSwitcher";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -38,6 +39,7 @@ const breadcrumbMap: Record<string, string> = {
   "online-orders": "Online Orders",
   dues: "Dues",
   agents: "AI Agents",
+  branches: "Branches",
   inbox: "Agent Inbox",
   controlled: "Controlled Drug Report",
   "supplier-dues": "Supplier Dues Report",
@@ -214,6 +216,8 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
           <Moon className="h-5 w-5 text-foreground" />
         )}
       </button>
+
+      <BranchSwitcher />
 
       {/* Notifications */}
       <div className="relative">

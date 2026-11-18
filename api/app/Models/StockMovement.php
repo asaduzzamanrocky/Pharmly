@@ -33,9 +33,19 @@ class StockMovement extends Model
 
     protected $casts = ['quantity' => 'integer'];
 
+    /** A movement is filed under the branch of the batch it moves. */
+    protected static function booted(): void
+    {
+        static::creating(function (self $m) {
+            if (! $m->branch_id && $m->batch_id) {
+                $m->branch_id = Batch::withoutGlobalScopes()->whereKey($m->batch_id)->value('branch_id');
+            }
+        });
+    }
+
     public function batch()
     {
-        return $this->belongsTo(Batch::class);
+        return $this->belongsTo(Batch::class)->withoutGlobalScopes();
     }
 
     public function reference()

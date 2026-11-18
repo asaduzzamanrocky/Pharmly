@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AgentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
+use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BusinessSettingsController;
 use App\Http\Controllers\Api\CategoryController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
+use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\SupplierDuesController;
 use App\Http\Controllers\Api\SupplierReturnController;
@@ -36,7 +38,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
 
-Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
+Route::middleware(['auth:sanctum', 'actor:staff', 'branch'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -103,6 +105,16 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
 
     Route::get('dashboard', [DashboardController::class, 'show']);
 
+    Route::get('branches', [BranchController::class, 'index']);
+    Route::post('branches', [BranchController::class, 'store']);
+    Route::put('branches/{branch}', [BranchController::class, 'update']);
+    Route::post('branches/{branch}/online', [BranchController::class, 'makeOnline']);
+
+    Route::get('stock-transfers', [StockTransferController::class, 'index']);
+    Route::post('stock-transfers', [StockTransferController::class, 'store']);
+    Route::post('stock-transfers/{stockTransfer}/approve', [StockTransferController::class, 'approve']);
+    Route::post('stock-transfers/{stockTransfer}/reject', [StockTransferController::class, 'reject']);
+
     Route::get('agents', [AgentController::class, 'agents']);
     Route::post('agents/{agent}/run', [AgentController::class, 'run']);
     Route::get('agent-tasks', [AgentController::class, 'index']);
@@ -139,7 +151,7 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
 /*
 | Online store API. Public catalogue; customer endpoints need a customer login (separate guard).
 */
-Route::prefix('store')->group(function () {
+Route::prefix('store')->middleware('branch:online')->group(function () {
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);
@@ -187,7 +199,7 @@ Route::prefix('store')->group(function () {
 /*
 | Chat webhooks (WhatsApp Cloud API, Messenger). Public, but every POST must carry a valid signature.
 */
-Route::prefix('webhooks')->middleware('throttle:120,1')->group(function () {
+Route::prefix('webhooks')->middleware(['throttle:120,1', 'branch:online'])->group(function () {
     Route::get('{channel}', [ChatWebhookController::class, 'verify'])->whereIn('channel', ['whatsapp', 'messenger']);
     Route::post('{channel}', [ChatWebhookController::class, 'receive'])->whereIn('channel', ['whatsapp', 'messenger']);
 });

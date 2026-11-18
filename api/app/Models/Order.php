@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 
 /** An online store order. Statuses: pending, on_hold, confirmed, packed, shipped, delivered, cancelled. */
 class Order extends Model
 {
+    use BelongsToBranch;
+
     public const PENDING = 'pending';
 
     public const ON_HOLD = 'on_hold';

@@ -68,13 +68,14 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load('roles');
+        $user = $request->user()->load(['roles', 'branch:id,name']);
 
         return response()->json([
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'roles' => $user->getRoleNames()->toArray(),
+            'branch' => $user->branch ? ['id' => $user->branch->id, 'name' => $user->branch->name] : null,
         ]);
     }
 }
