@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class BusinessSettingsController extends Controller
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'online_rx_enabled' => ['sometimes', 'boolean'],
             'prices_include_vat' => ['sometimes', 'boolean'],
+            'session_timeout_minutes' => ['sometimes', 'integer', 'min:5', 'max:1440'],
             'max_discount_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'default_reorder_level' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'tax_invoice_enabled' => ['sometimes', 'boolean'],
@@ -58,6 +60,13 @@ class BusinessSettingsController extends Controller
             $data['delivery_fee'] = number_format((float) $data['delivery_fee'], 2, '.', '');
         }
 
-        return response()->json($this->settings->update($data));
+        $before = $this->settings->all();
+        $after = $this->settings->update($data);
+        $changed = array_keys(array_filter($after, fn ($v, $k) => ($before[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH));
+        if ($changed) {
+            app(AuditLogger::class)->record('settings.changed', $request->user(), null, 'Business settings changed', ['keys' => $changed, 'before' => array_intersect_key($before, array_flip($changed)), 'after' => array_intersect_key($after, array_flip($changed))]);
+        }
+
+        return response()->json($after);
     }
 }

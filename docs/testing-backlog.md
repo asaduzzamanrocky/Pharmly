@@ -183,3 +183,13 @@ step only as a regression check.
 - `last_login_at` is set at login; audit rows for create / update / roles_changed / reset / password_changed with the acting user.
 - `GET /roles` counts match; the capability list names only the five roles (a test that every role in `config/capabilities.php` exists).
 - Admin (Playwright): create a user, log in as them, forced password change, deactivate and the login fails.
+
+## Security (Part E step 18)
+- Login throttle: the 6th wrong password for one email in a minute is 429, the 11th request from one address is 429, a different email / address is not blocked; the limit resets after a minute; staff API 601st request is 429; checkout 21st is 429; store register/login/OTP limits still apply.
+- Failed login writes `auth.login_failed` (email lower-cased, no password); successful login does not.
+- Audit rows exist, with the acting user and sensible meta, for each action listed in docs/api.md: change a price (only when a price really changed), adjust stock, write off, supplier return, goods received, transfer, return a sale, controlled sale, discount override, close a shift with a difference, refund an online order, supplier payment, customer payment, expense create / update / delete, settings change (only the changed keys), staff changes.
+- Audit log API: Admin only (Manager 403); filters (action prefix, actor, user, Dhaka date range, text) and pagination; the model refuses update / delete and a raw `AuditLog::query()->update()` is not used anywhere.
+- Idle timeout: with `Carbon::setTestNow` a session idle past the setting gets 401 `idle_timeout` and is logged out; activity within the limit refreshes it; token requests are not affected; the setting validates 5 to 1440.
+- Stock adjustments: decrease below zero is 422 and nothing changes, increase raises `qty_received` too, one `adjustment` movement with reason and user, Pharmacist / Cashier 403, another branch's batch is 404, expired and depleted batches can be adjusted.
+- Webhook signature tests are in the agents section; payment callbacks with a forged status stay unpaid (store payments tests).
+- Admin (Playwright): an idle session returns to the login page; the audit log page lists an action and filters; adjust stock end to end.

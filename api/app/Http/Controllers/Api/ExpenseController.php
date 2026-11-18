@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Services\AuditLogger;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -75,6 +76,7 @@ class ExpenseController extends Controller
         $data = $request->validate($this->rules());
 
         $expense = Expense::create($data + ['user_id' => $request->user()->id]);
+        app(AuditLogger::class)->record('expense.created', $request->user(), $expense, 'Expense recorded', ['amount' => $expense->amount, 'category_id' => $expense->expense_category_id]);
 
         return response()->json($this->present($expense->load(['category', 'user'])), 201);
     }
@@ -82,7 +84,9 @@ class ExpenseController extends Controller
     public function update(Request $request, Expense $expense): JsonResponse
     {
         $this->authorize('manage', Expense::class);
+        $before = $expense->only(['amount', 'expense_category_id', 'expense_date']);
         $expense->update($request->validate($this->rules()));
+        app(AuditLogger::class)->record('expense.updated', $request->user(), $expense, 'Expense changed', ['before' => $before, 'after' => $expense->only(['amount', 'expense_category_id', 'expense_date'])]);
 
         return response()->json($this->present($expense->fresh(['category', 'user'])));
     }
@@ -90,6 +94,7 @@ class ExpenseController extends Controller
     public function destroy(Expense $expense): JsonResponse
     {
         $this->authorize('manage', Expense::class);
+        app(AuditLogger::class)->record('expense.deleted', $request->user(), null, 'Expense deleted', ['amount' => $expense->amount, 'category_id' => $expense->expense_category_id, 'date' => $expense->expense_date->toDateString()]);
         $expense->delete();
 
         return response()->json(null, 204);

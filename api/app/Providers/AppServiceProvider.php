@@ -54,7 +54,10 @@ use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
 use App\Services\Reports\ReportService;
 use App\Support\BranchContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -81,6 +84,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Rate limits. Login: per address and per account name, so one person cannot try many passwords. Staff: generous (the POS searches as you type).
+        RateLimiter::for('login', fn (Request $r) => [
+            Limit::perMinute(10)->by('ip:'.$r->ip()),
+            Limit::perMinute(5)->by('login:'.mb_strtolower((string) $r->input('email')).'|'.$r->ip()),
+        ]);
+        RateLimiter::for('staff', fn (Request $r) => Limit::perMinute(600)->by('staff:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
+        RateLimiter::for('store', fn (Request $r) => Limit::perMinute(120)->by('store:'.$r->ip()));
+        RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(20)->by('checkout:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
+
         // Reports: Admin and Manager open all of them; a Pharmacist only the stock and compliance ones.
         Gate::define('view-report', fn (User $user, string $report) => $user->hasAnyRole(['Admin', 'Manager'])
             || ($user->hasRole('Pharmacist') && in_array($report, ReportService::PHARMACIST, true)));

@@ -74,6 +74,8 @@ class SupplierReturnService
                 'reference_id' => $return->getKey(),
             ]);
 
+            app(AuditLogger::class)->record('supplier.return', $user, $return, "Stock returned to a supplier ({$return->return_no})", ['batch' => $batch->batch_no, 'quantity' => $baseQty, 'credit' => $return->credit_amount, 'reason' => $data['reason']]);
+
             return $return;
         });
     }

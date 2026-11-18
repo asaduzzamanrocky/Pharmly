@@ -95,7 +95,7 @@ class SupplierLedger
                 throw ValidationException::withMessages(['reference' => 'Enter the bank slip or transaction ID.']);
             }
 
-            return SupplierPayment::create([
+            $payment = SupplierPayment::create([
                 'supplier_id' => $data['supplier_id'],
                 'amount' => Money::fromPaisa($amount),
                 'method' => $data['method'],
@@ -104,6 +104,9 @@ class SupplierLedger
                 'note' => $data['note'] ?? null,
                 'user_id' => $user->id,
             ]);
+            app(AuditLogger::class)->record('supplier.payment', $user, $payment, 'Payment to a supplier', ['supplier_id' => $payment->supplier_id, 'amount' => $payment->amount, 'method' => $payment->method]);
+
+            return $payment;
         });
     }
 

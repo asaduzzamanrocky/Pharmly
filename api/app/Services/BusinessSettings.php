@@ -22,6 +22,7 @@ class BusinessSettings
         'max_discount_percent' => '10',      // largest bill discount (%) a cashier / pharmacist may give; Manager / Admin can go higher
         'default_reorder_level' => '10',     // prefilled reorder level for new medicines
         'online_branch_id' => '0',           // the branch whose stock serves the online store (0 = the main branch)
+        'session_timeout_minutes' => '120',  // a browser session is signed out after this many idle minutes
         'tax_invoice_enabled' => '0',        // 1 = the receipt is titled TAX INVOICE (only when the shop may issue one)
         'receipt_footer' => 'Thank you for your purchase!',
         'online_rx_enabled' => '0',          // 1 = prescription medicines may be ordered online (DGDA rules confirmed)

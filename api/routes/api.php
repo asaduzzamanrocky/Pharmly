@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AgentController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BranchController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\StockAdjustmentController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupplierController;
@@ -37,9 +39,9 @@ use App\Http\Controllers\Store;
 use App\Http\Controllers\Webhooks\ChatWebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-Route::middleware(['auth:sanctum', 'actor:staff', 'branch'])->group(function () {
+Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'branch'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -119,6 +121,10 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'branch'])->group(function () 
     Route::put('branches/{branch}', [BranchController::class, 'update']);
     Route::post('branches/{branch}/online', [BranchController::class, 'makeOnline']);
 
+    Route::get('stock-adjustments', [StockAdjustmentController::class, 'index']);
+    Route::post('stock-adjustments', [StockAdjustmentController::class, 'store']);
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
+
     Route::get('stock-transfers', [StockTransferController::class, 'index']);
     Route::post('stock-transfers', [StockTransferController::class, 'store']);
     Route::post('stock-transfers/{stockTransfer}/approve', [StockTransferController::class, 'approve']);
@@ -160,7 +166,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'branch'])->group(function () 
 /*
 | Online store API. Public catalogue; customer endpoints need a customer login (separate guard).
 */
-Route::prefix('store')->middleware('branch:online')->group(function () {
+Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(function () {
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);
@@ -197,7 +203,7 @@ Route::prefix('store')->middleware('branch:online')->group(function () {
 
         Route::post('checkout/quote', [Store\OrderController::class, 'quote']);
         Route::get('orders', [Store\OrderController::class, 'index']);
-        Route::post('orders', [Store\OrderController::class, 'store']);
+        Route::post('orders', [Store\OrderController::class, 'store'])->middleware('throttle:checkout');
         Route::get('orders/{orderNo}', [Store\OrderController::class, 'show']);
         Route::post('orders/{orderNo}/pay', [Store\OrderController::class, 'pay']);
         Route::post('orders/{orderNo}/cancel', [Store\OrderController::class, 'cancel']);

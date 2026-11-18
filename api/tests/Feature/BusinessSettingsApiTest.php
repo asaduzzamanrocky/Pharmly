@@ -89,6 +89,7 @@ class BusinessSettingsApiTest extends TestCase
             'max_discount_percent' => '10',
             'default_reorder_level' => '10',
             'online_branch_id' => '0',
+            'session_timeout_minutes' => '120',
             'tax_invoice_enabled' => '0',
             'online_rx_enabled' => '0',
             'delivery_fee' => '60.00',

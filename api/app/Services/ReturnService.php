@@ -134,6 +134,8 @@ class ReturnService
             $return->update(['refund_total' => Money::fromPaisa($refundTotal)]);
             $sale->update(['status' => $everythingReturned ? 'returned' : 'partially_returned']);
 
+            app(AuditLogger::class)->record('sale.returned', $user, $sale, "Return on {$sale->invoice_no}", ['refund_total' => Money::fromPaisa($refundTotal), 'reason' => $return->reason]);
+
             return $return->load(['items.medicine', 'items.batch', 'refunds', 'user']);
         });
     }

@@ -148,6 +148,13 @@ export default function BusinessSettingsPage() {
         </div>
       </section>
 
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Security</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {field("session_timeout_minutes", "Sign out after idle minutes", { type: "number", min: "5", max: "1440", step: "1", required: true }, "A browser left alone for this long is signed out (5 to 1440 minutes).")}
+        </div>
+      </section>
+
       <section className="bg-card rounded-xl border border-border p-5 space-y-3">
         <h2 className="font-semibold text-foreground text-lg">VAT on prices</h2>
         {([

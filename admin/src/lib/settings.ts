@@ -20,6 +20,8 @@ export interface BusinessSettings {
   max_discount_percent: string;
   /** Prefilled reorder level for a new medicine. */
   default_reorder_level: string;
+  /** A browser session is signed out after this many idle minutes. */
+  session_timeout_minutes: string;
   receipt_footer: string;
   /** "1" when prescription medicines may be ordered online (only after the owner confirms the DGDA rules). */
   online_rx_enabled: string;
@@ -58,6 +60,7 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   tax_invoice_enabled: "0",
   max_discount_percent: "10",
   default_reorder_level: "10",
+  session_timeout_minutes: "120",
   receipt_footer: "Thank you for your purchase!",
   online_rx_enabled: "0",
   delivery_fee: "60.00",

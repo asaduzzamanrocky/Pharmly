@@ -128,11 +128,14 @@ class CustomerDueService
                 }
             }
 
-            return CustomerDue::create([
+            $due = CustomerDue::create([
                 'customer_id' => $customer->id, 'type' => CustomerDue::PAYMENT, 'amount' => Money::fromPaisa($amount),
                 'method' => $method, 'reference' => $reference !== '' ? $reference : null, 'reference_key' => $key,
                 'note' => $data['note'] ?? null, 'user_id' => $user->id, 'cash_shift_id' => $shift?->id,
             ]);
+            app(AuditLogger::class)->record('customer.payment', $user, $due, 'Customer paid part of their dues', ['customer_id' => $customer->id, 'amount' => $due->amount, 'method' => $method]);
+
+            return $due;
         });
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CashShift;
+use App\Services\AuditLogger;
 use App\Services\ShiftService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +49,10 @@ class ShiftController extends Controller
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        return response()->json($this->shifts->present($this->shifts->close($shift, $data['counted_cash'], $data['notes'] ?? null)));
+        $closed = $this->shifts->close($shift, $data['counted_cash'], $data['notes'] ?? null);
+        app(AuditLogger::class)->record('shift.closed', $request->user(), $closed, 'Cash register shift closed', ['expected_cash' => $closed->expected_cash, 'counted_cash' => $closed->counted_cash, 'difference' => $closed->difference]);
+
+        return response()->json($this->shifts->present($closed));
     }
 
     /** GET /api/shifts - history. Managers see everyone's shifts, everyone else only their own. */

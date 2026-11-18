@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Controllers\Controller;
 use App\Models\Generic;
 use App\Models\Medicine;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -110,7 +111,13 @@ class MedicineController extends Controller
 
         $data = $this->linkGeneric($data);
 
+        $before = $medicine->only(['mrp', 'selling_price', 'tax_rate']);
         $medicine->update($data);
+
+        $changed = array_filter(['mrp' => 1, 'selling_price' => 1, 'tax_rate' => 1], fn ($v, $k) => (float) $before[$k] !== (float) $medicine->fresh()->$k, ARRAY_FILTER_USE_BOTH);
+        if ($changed) {
+            app(AuditLogger::class)->record('medicine.price_changed', $request->user(), $medicine, "Price of {$medicine->name} changed", ['before' => $before, 'after' => $medicine->fresh()->only(['mrp', 'selling_price', 'tax_rate'])]);
+        }
 
         return response()->json($medicine->fresh()->load(['brand', 'category', 'unit', 'generic']));
     }

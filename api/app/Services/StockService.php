@@ -8,6 +8,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The only place that changes batch quantities. Every change writes a
@@ -116,6 +117,39 @@ class StockService
                 'user_id' => $user?->id,
                 'reason' => $reason ?: 'Expired stock written off',
             ]);
+            app(AuditLogger::class)->record('stock.written_off', $user, $batch, "Expired batch {$batch->batch_no} written off", ['quantity' => $qty, 'reason' => $reason]);
+        });
+    }
+
+    /**
+     * A correction of a batch's quantity (damage, theft, a miscount, stock found). `$signed` is in the smallest unit:
+     * negative removes stock, positive adds it. Written as an `adjustment` movement and to the audit log.
+     */
+    public function adjust(Batch $batch, int $signed, User $user, string $reason): StockMovement
+    {
+        return DB::transaction(function () use ($batch, $signed, $user, $reason) {
+            $batch = Batch::whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            $before = $batch->qty_available;
+
+            if ($signed === 0) {
+                throw ValidationException::withMessages(['quantity' => 'The quantity cannot be zero.']);
+            }
+            if ($before + $signed < 0) {
+                throw ValidationException::withMessages(['quantity' => "Only {$before} are in this batch (in the smallest unit)."]);
+            }
+
+            $batch->increment('qty_available', $signed);
+            if ($signed > 0) {
+                $batch->increment('qty_received', $signed);     // keeps received >= available
+            }
+
+            $movement = StockMovement::create([
+                'medicine_id' => $batch->medicine_id, 'batch_id' => $batch->id, 'type' => StockMovement::ADJUSTMENT,
+                'quantity' => $signed, 'user_id' => $user->id, 'reason' => $reason,
+            ]);
+            app(AuditLogger::class)->record('stock.adjusted', $user, $batch, "Stock of batch {$batch->batch_no} adjusted", ['change' => $signed, 'before' => $before, 'after' => $before + $signed, 'reason' => $reason]);
+
+            return $movement;
         });
     }
 

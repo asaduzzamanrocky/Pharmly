@@ -377,3 +377,9 @@ set would not change what the policies allow, so it was not built. Accounts are 
 "forgot my password" for staff (an Admin resets it).
 **Template features dropped**: the mock Staff Members, Roles and Permissions pages (invite by email, per-permission toggles, custom roles, activity logs, avatars, mock data) and the mock Profile page (photo upload, notification settings,
 phone / department) were replaced; originals are in `docs/template-backup/` (`staff-*`, `profile-page`).
+
+### 2026-11-29 - Security hardening
+**Decision**: login is limited per address and per account name; the audit log (append-only) records money, stock, price, staff and agent actions; idle sessions are signed out by a setting. A real **stock adjustment** action was added because the
+audit trail needs one and the template's page was a mock. **Decisions for the owner**: the audit log keeps rows forever (no purge job); agent prompts in it can contain customers' messages (see the agents decision); the idle timeout
+default is 120 minutes (the POS counter may want a shorter one); two-factor login is not built. **Template features dropped**: the mock Stock Adjustments page (approval workflow, attachments, export, mock data) was replaced; the
+original is in `docs/template-backup/inventory-adjustments.original.tsx.txt`. Menu: "Audit Log" added under Settings.

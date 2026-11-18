@@ -12,6 +12,7 @@ use App\Models\OrderItemAllocation;
 use App\Models\OrderRefund;
 use App\Models\StoreAccount;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
 use App\Services\Couriers\CourierManager;
 use App\Services\StockService;
@@ -331,6 +332,7 @@ class OrderService
                 'refunded_at' => now(),
             ]);
             $order->update(['payment_status' => 'refunded']);
+            app(AuditLogger::class)->record('order.refunded', $user, $order, "Refund of order {$order->order_no} recorded", ['amount' => $order->total, 'method' => $method, 'reference' => $reference]);
 
             return $order;
         });

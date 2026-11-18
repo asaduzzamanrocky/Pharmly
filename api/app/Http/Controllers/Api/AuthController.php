@@ -24,6 +24,8 @@ class AuthController extends Controller
         $guard = Auth::guard('web');
 
         if (! $guard->attempt($credentials)) {
+            app(AuditLogger::class)->record('auth.login_failed', null, null, 'Failed staff login', ['email' => mb_strtolower($credentials['email'])], 'system');
+
             return response()->json([
                 'message' => 'Invalid credentials.',
             ], 422);

@@ -833,3 +833,16 @@ A single shop has just the **Main Branch** (made by the migration; every existin
   (`staff.created`, `staff.updated`, `staff.roles_changed`, `staff.password_reset`, `staff.password_changed`).
 - **Roles are fixed** (Admin, Manager, Pharmacist, Cashier, Delivery); what each may do is enforced by the policies. `GET /roles` also returns `config/capabilities.php`, a written list of what each
   role can do, shown on the Permissions page. There is no editable permission set.
+
+## Security: rate limits, audit log, idle timeout, stock adjustments
+
+- **Rate limits.** Staff login: 10 a minute per address and 5 a minute per account name and address (429 after that). Staff API: 600 a minute per user. Store API: 120 a minute per address
+  (register / login / OTP / password reset also have their own tighter limits); checkout: 20 a minute per customer. Chat webhooks: 120 a minute plus 20 messages a minute per sender.
+- **Webhook signatures.** The WhatsApp and Messenger webhooks need a valid `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the app secret); payment gateway callbacks never trust the browser and re-check with the
+  gateway.
+- **Audit log** (`GET /audit-logs?action=&actor=&user_id=&from=&to=&search=`, Admin only, read-only, append-only). Written for: staff created / changed / roles changed / password reset or changed, price changes
+  (`medicine.price_changed` with old and new MRP, selling price, VAT rate), stock adjustments, expired write-offs, supplier returns, goods received, stock transfers, sales returns, controlled medicine sold, discount above the
+  shop limit, cash shifts closed (with the difference), online order refunds, supplier and customer payments, expenses (created, changed, deleted), business settings changes, failed logins, and every AI agent call and decision.
+- **Idle timeout.** `session_timeout_minutes` in Settings > Business (default 120, 5 to 1440): a browser session idle for longer is signed out (401 `idle_timeout`) and the admin returns to the login page. API tokens are not affected.
+- **Stock adjustments.** `GET /stock-adjustments`, `POST /stock-adjustments {batch_id, direction: increase|decrease, purchase_unit, quantity, reason}` (Admin, Manager): an `adjustment` stock movement of the batch of the branch being
+  worked in, never below zero, audit-logged with before and after.

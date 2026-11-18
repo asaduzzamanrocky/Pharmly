@@ -110,6 +110,7 @@ class GoodsReceiptService
             }
 
             $receipt->update(['total' => Money::fromPaisa($total)]);
+            app(AuditLogger::class)->record('purchase.received', $user, $receipt, "Goods received {$receipt->grn_no}", ['supplier_id' => $receipt->supplier_id, 'total' => $receipt->total, 'lines' => count($data['items'])]);
 
             if ($po) {
                 foreach ($receivedNow as $itemId => $qty) {

@@ -166,6 +166,13 @@ class SaleService
                 'change_given' => Money::fromPaisa($tendered - $total),
             ]);
 
+            if ($controlled !== null) {
+                app(AuditLogger::class)->record('controlled.dispensed', $user, $sale, "Controlled medicine sold on {$sale->invoice_no}", ['patient' => $controlled['patient_name'], 'doctor_reg_no' => $controlled['doctor']->registration_no]);
+            }
+            if ($overrideBy !== null) {
+                app(AuditLogger::class)->record('sale.discount_override', $user, $sale, "Discount above the shop limit on {$sale->invoice_no}", ['discount' => Money::fromPaisa($discount), 'max_percent' => $maxPercent]);
+            }
+
             foreach ($rows as $i => $row) {
                 if ($row['method'] === 'due') {
                     $this->dues->charge($sale, $row['amount'], $user);
