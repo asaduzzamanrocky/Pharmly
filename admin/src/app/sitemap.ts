@@ -38,8 +38,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/customers/groups",
     "/customers/transactions",
     "/prescriptions/all",
-    "/prescriptions/details",
-    "/prescriptions/history",
     "/finance/payments",
     "/finance/expenses",
     "/finance/income",

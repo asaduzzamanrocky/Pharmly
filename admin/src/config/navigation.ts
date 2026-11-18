@@ -34,9 +34,7 @@ import {
   TrendingUp,
   TrendingDown,
   ClipboardList,
-  Clock,
   PieChart,
-  FileBarChart,
   ReceiptText,
   Shield,
   UserCog as StaffIcon,
@@ -127,9 +125,7 @@ export const navigation: NavItem[] = [
     href: "/prescriptions",
     icon: Stethoscope,
     children: [
-      { title: "All Prescriptions", href: "/prescriptions/all", icon: FileText },
-      { title: "Prescription Details", href: "/prescriptions/details", icon: FileBarChart },
-      { title: "Prescription History", href: "/prescriptions/history", icon: Clock },
+      { title: "Prescription Queue", href: "/prescriptions/all", icon: FileText },
     ],
   },
   {

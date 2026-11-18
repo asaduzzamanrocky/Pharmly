@@ -285,3 +285,6 @@ page that does not exist (this was a 500 for requests without an `Accept: applic
 **Template features dropped** from admin pages: the mock Prescriptions list (`/prescriptions/all`)
 was replaced with the real prescription queue (original in `docs/template-backup`). The mock
 "Prescription Details" and "Prescription History" pages are still the template's demo data.
+**Template features dropped (2026-11-21)**: the mock "Prescription Details" and "Prescription History" pages
+were removed from the menu and deleted (originals in `docs/template-backup`). The Prescription Queue page
+covers both: its status filter "All" is the history, and opening a row is the detail view. The sitemap entries went too.
