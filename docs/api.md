@@ -621,3 +621,14 @@ tried with real sandbox keys.
 
 `online_rx_enabled` (`"0"`/`"1"`, default off) and `delivery_fee` (default `60.00`), saved with
 `PUT /settings/business`.
+
+### Refunds of cancelled paid online orders
+
+A paid online order that is cancelled gets payment status `refund_due`. The shop pays the customer back
+outside the system, then a Manager or Admin records it:
+
+- `POST /online-orders/{id}/refund {method: bkash|nagad|card|bank|cash, reference, note}` writes one
+  `order_refunds` row (a payment reversal of the whole order amount, with who and when) and sets the
+  payment status to `refunded`. A reference (the refund's transaction ID) is required unless the method is `cash`.
+- `GET /online-orders/refunds?from=&to=` lists the reversals (and their total) for the reports; the
+  staff order detail also carries a `refund` object.

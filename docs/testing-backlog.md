@@ -33,3 +33,10 @@ step only as a regression check.
 - Rate limits: `otp/send`, `forgot` (5 per minute) return 429 on the 6th call.
 - Migration: an old `customers.password` row becomes an unverified `store_accounts` row with its addresses, orders and prescriptions moved (run against a copy of a populated database).
 - Storefront (Playwright): sign-up leads to /verify; code from the log verifies; checkout banner for unverified; forgot/reset pages.
+
+## Online refunds ("Mark refunded")
+- Only an order with payment status `refund_due` can be refunded; paid-and-delivered, unpaid and already refunded orders are refused (422).
+- Manager and Admin only (Pharmacist, Cashier, Delivery get 403); non-cash methods need a reference; cash does not.
+- Creates exactly one `order_refunds` row for the full order total, sets payment status `refunded`; a second call is refused.
+- `GET /online-orders/refunds?from=&to=` sums refunds in the shop-timezone date range and is Manager/Admin only.
+- Cancel paid online order, then refund: end-to-end with the admin dialog (Playwright).

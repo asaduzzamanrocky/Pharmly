@@ -58,6 +58,11 @@ class Order extends Model
         return $this->hasOne(Delivery::class);
     }
 
+    public function refund()
+    {
+        return $this->hasOne(OrderRefund::class);
+    }
+
     public function prescriptions()
     {
         return $this->hasMany(Prescription::class);

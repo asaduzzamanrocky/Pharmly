@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\OrderRefund;
 use App\Services\Couriers\CourierManager;
 use App\Services\Store\OrderPresenter;
 use App\Services\Store\OrderService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -110,6 +112,50 @@ class OnlineOrderController extends Controller
         $this->authorize('deliver', $order);
 
         return $this->respond($this->orders->deliver($order));
+    }
+
+    /** POST /api/online-orders/{order}/refund {method, reference, note} - mark a refund_due order as refunded. */
+    public function refund(Request $request, Order $order): JsonResponse
+    {
+        $this->authorize('refund', $order);
+
+        $data = $request->validate([
+            'method' => ['required', 'in:bkash,nagad,card,bank,cash'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return $this->respond($this->orders->markRefunded($order, $request->user(), $data['method'], $data['reference'] ?? null, $data['note'] ?? null));
+    }
+
+    /** GET /api/online-orders/refunds?from=&to= - payment reversals, for the reports. */
+    public function refunds(Request $request): JsonResponse
+    {
+        $this->authorize('refund', Order::class);
+
+        $data = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $tz = config('app.shop_timezone');
+
+        $rows = OrderRefund::query()->with(['order:id,order_no', 'user:id,name'])
+            ->when($data['from'] ?? null, fn ($q, $d) => $q->where('refunded_at', '>=', Carbon::parse($d, $tz)->startOfDay()->utc()))
+            ->when($data['to'] ?? null, fn ($q, $d) => $q->where('refunded_at', '<=', Carbon::parse($d, $tz)->endOfDay()->utc()))
+            ->latest('id')->get();
+
+        return response()->json([
+            'total' => number_format($rows->sum(fn ($r) => (float) $r->amount), 2, '.', ''),
+            'data' => $rows->map(fn (OrderRefund $r) => [
+                'order_no' => $r->order->order_no,
+                'amount' => $r->amount,
+                'method' => $r->method,
+                'reference' => $r->reference,
+                'note' => $r->note,
+                'refunded_by' => $r->user->name,
+                'refunded_at' => $r->refunded_at->toIso8601String(),
+            ])->values(),
+        ]);
     }
 
     public function cancel(Request $request, Order $order): JsonResponse

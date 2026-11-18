@@ -8,6 +8,7 @@ use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemAllocation;
+use App\Models\OrderRefund;
 use App\Models\StoreAccount;
 use App\Models\User;
 use App\Services\BusinessSettings;
@@ -290,6 +291,39 @@ class OrderService
                 // Money already received online is not refunded by the system: staff see this and refund by hand.
                 'payment_status' => $order->payment_status === 'paid' && $order->payment_method !== 'cod' ? 'refund_due' : $order->payment_status,
             ]);
+
+            return $order;
+        });
+    }
+
+    /**
+     * Staff paid the customer back (outside the system: bKash, Nagad, card, bank or cash). Recorded as a
+     * payment reversal of the whole order amount; the order's payment status becomes "refunded".
+     */
+    public function markRefunded(Order $order, User $user, string $method, ?string $reference, ?string $note): Order
+    {
+        return DB::transaction(function () use ($order, $user, $method, $reference, $note) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($order->payment_status !== 'refund_due') {
+                $this->fail('Only a cancelled order whose online payment is waiting to be refunded can be marked refunded.');
+            }
+
+            $reference = trim((string) $reference);
+            if ($method !== 'cash' && $reference === '') {
+                throw ValidationException::withMessages(['reference' => 'Enter the transaction ID of the refund.']);
+            }
+
+            OrderRefund::create([
+                'order_id' => $order->id,
+                'amount' => $order->total,
+                'method' => $method,
+                'reference' => $reference !== '' ? $reference : null,
+                'note' => $note,
+                'user_id' => $user->id,
+                'refunded_at' => now(),
+            ]);
+            $order->update(['payment_status' => 'refunded']);
 
             return $order;
         });

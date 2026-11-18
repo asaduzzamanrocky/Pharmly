@@ -32,12 +32,16 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
   const { hasRole } = useAuth();
   const canManage = hasRole("Admin", "Manager", "Pharmacist");
   const canDeliver = hasRole("Admin", "Manager", "Pharmacist", "Delivery");
+  const canRefund = hasRole("Admin", "Manager");
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [courier, setCourier] = useState("manual");
   const [tracking, setTracking] = useState("");
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [refundMethod, setRefundMethod] = useState("bkash");
+  const [refundRef, setRefundRef] = useState("");
+  const [refundNote, setRefundNote] = useState("");
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -173,6 +177,42 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
               </p>
             )}
             {order.cancel_reason && <p className="text-destructive">Cancelled: {order.cancel_reason}</p>}
+
+            {order.payment.status === "refund_due" && (
+              <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 space-y-2">
+                <p className="font-semibold">Refund due: &#2547;{order.total} was paid online ({PAYMENT_LABEL[order.payment.method] ?? order.payment.method}).</p>
+                {canRefund ? (
+                  <>
+                    <p className="text-xs text-muted-foreground">Pay the customer back outside this system, then record it here.</p>
+                    <div className="grid sm:grid-cols-3 gap-2">
+                      <select className={selectClass} value={refundMethod} onChange={(e) => setRefundMethod(e.target.value)} aria-label="Refund method">
+                        <option value="bkash">bKash</option>
+                        <option value="nagad">Nagad</option>
+                        <option value="card">Card</option>
+                        <option value="bank">Bank transfer</option>
+                        <option value="cash">Cash</option>
+                      </select>
+                      <input className={selectClass} placeholder={refundMethod === "cash" ? "Reference (optional)" : "Transaction ID (required)"} value={refundRef} onChange={(e) => setRefundRef(e.target.value)} />
+                      <input className={selectClass} placeholder="Note (optional)" value={refundNote} onChange={(e) => setRefundNote(e.target.value)} />
+                    </div>
+                    <Button
+                      disabled={busy || (refundMethod !== "cash" && !refundRef.trim())}
+                      onClick={() => act("refund", { method: refundMethod, reference: refundRef.trim() || undefined, note: refundNote.trim() || undefined })}
+                    >
+                      Mark refunded
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground">A Manager or Admin records the refund.</p>
+                )}
+              </div>
+            )}
+            {order.refund && (
+              <p className="text-sm text-muted-foreground">
+                Refunded &#2547;{order.refund.amount} by {order.refund.method}
+                {order.refund.reference ? ` (${order.refund.reference})` : ""} &middot; {order.refund.by ?? "-"} &middot; {formatDhakaTime(order.refund.at)}
+              </p>
+            )}
 
             {order.status === "packed" && order.delivery_option === "delivery" && canManage && (
               <div className="grid sm:grid-cols-3 gap-2">

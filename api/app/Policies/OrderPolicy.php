@@ -23,6 +23,12 @@ class OrderPolicy
         return $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
     }
 
+    /** Paying money back to a customer is a manager's decision. */
+    public function refund(User $user): bool
+    {
+        return $user->hasAnyRole(['Admin', 'Manager']);
+    }
+
     public function deliver(User $user): bool
     {
         return $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist', 'Delivery']);

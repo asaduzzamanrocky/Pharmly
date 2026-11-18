@@ -62,6 +62,7 @@ export interface OrderDetail {
   customer: { id: number; name: string; phone: string };
   batches: { item: string; batch_no: string; expiry_date: string; base_qty: number }[];
   cancel_reason: string | null;
+  refund: { amount: string; method: string; reference: string | null; note: string | null; by: string | null; at: string } | null;
 }
 
 export interface PrescriptionRow extends PrescriptionInfo {

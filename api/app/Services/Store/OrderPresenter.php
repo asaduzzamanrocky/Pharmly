@@ -85,6 +85,15 @@ class OrderPresenter
             $order->loadMissing(['customer:id,name,phone', 'confirmedBy:id,name', 'items.allocations.batch:id,batch_no,expiry_date']);
             $data['customer'] = ['id' => $order->customer->id, 'name' => $order->customer->name, 'phone' => $order->customer->phone];
             $data['confirmed_by'] = $order->confirmedBy?->name;
+            $order->loadMissing('refund.user:id,name');
+            $data['refund'] = $order->refund ? [
+                'amount' => $order->refund->amount,
+                'method' => $order->refund->method,
+                'reference' => $order->refund->reference,
+                'note' => $order->refund->note,
+                'by' => $order->refund->user?->name,
+                'at' => $order->refund->refunded_at->toIso8601String(),
+            ] : null;
             $data['batches'] = $order->items->flatMap(fn (OrderItem $i) => $i->allocations->map(fn ($a) => [
                 'item' => $i->medicine_name,
                 'batch_no' => $a->batch->batch_no,

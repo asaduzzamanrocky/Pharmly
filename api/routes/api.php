@@ -67,6 +67,7 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::get('sale-returns', [SaleReturnController::class, 'index']);
 
     Route::get('online-orders/summary', [OnlineOrderController::class, 'summary']);
+    Route::get('online-orders/refunds', [OnlineOrderController::class, 'refunds']);
     Route::get('online-orders', [OnlineOrderController::class, 'index']);
     Route::get('online-orders/{order}', [OnlineOrderController::class, 'show']);
     Route::post('online-orders/{order}/confirm', [OnlineOrderController::class, 'confirm']);
@@ -74,6 +75,7 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::post('online-orders/{order}/ship', [OnlineOrderController::class, 'ship']);
     Route::post('online-orders/{order}/deliver', [OnlineOrderController::class, 'deliver']);
     Route::post('online-orders/{order}/cancel', [OnlineOrderController::class, 'cancel']);
+    Route::post('online-orders/{order}/refund', [OnlineOrderController::class, 'refund']);
 
     Route::get('prescriptions', [PrescriptionController::class, 'index']);
     Route::get('prescriptions/{prescription}', [PrescriptionController::class, 'show']);
