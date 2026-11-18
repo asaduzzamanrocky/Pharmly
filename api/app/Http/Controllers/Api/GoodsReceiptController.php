@@ -100,7 +100,7 @@ class GoodsReceiptController extends Controller
         $data = $request->validate([
             'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'purchase_order_id' => ['nullable', 'integer', 'exists:purchase_orders,id'],
-            'received_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'received_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.\App\Models\Batch::today()],
             'supplier_invoice_no' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:200'],

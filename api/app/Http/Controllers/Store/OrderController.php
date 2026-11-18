@@ -177,7 +177,7 @@ class OrderController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'doctor_name' => ['nullable', 'string', 'max:120'],
-            'issued_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'issued_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.\App\Models\Batch::today()],
         ]);
 
         $prescriptions->store($order, $request->user(), $request->file('file'), $data['doctor_name'] ?? null, $data['issued_date'] ?? null);

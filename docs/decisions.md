@@ -389,3 +389,6 @@ original is in `docs/template-backup/inventory-adjustments.original.tsx.txt`. Me
 
 ### 2026-11-29 - Bangla in the admin
 **Decision**: a small `LangProvider` (`admin/src/lib/i18n.tsx`) with an English / বাংলা button in the header, remembered per browser. English text is the key and a missing translation stays English, so no screen breaks. Translated: sidebar and mobile menus, breadcrumbs, Point of Sale (search, cart, discount, payment, similar products, shift prompts). The receipt already has its own English / Bangla option. **Decisions for the owner**: other admin pages (reports, settings, stock screens) are still English only; Bangla wording was written by the assistant and should be read by a Bangla speaker before launch; Bangla text uses the computer's Bangla font (no Bangla web font is loaded, so a PC without one may show boxes).
+
+### Part F findings (bugs found by the new tests and fixed)
+- **Dates "not in the future" used the server's UTC day.** `before_or_equal:today` on goods received, supplier payments, expenses and the prescription issue date compared against UTC, so between 00:00 and 06:00 in Dhaka today's date was refused ("must be before or equal to today"). They now compare against the shop's date (`Batch::today()`, Asia/Dhaka). Found by `PurchasingTest`.
