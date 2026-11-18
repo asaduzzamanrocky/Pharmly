@@ -13,6 +13,10 @@ export interface BusinessSettings {
   /** Standard VAT %, the default for new medicines. */
   vat_rate: string;
   receipt_footer: string;
+  /** "1" when prescription medicines may be ordered online (only after the owner confirms the DGDA rules). */
+  online_rx_enabled: string;
+  /** Flat home-delivery fee (BDT) for online orders. */
+  delivery_fee: string;
 }
 
 let cached: Promise<BusinessSettings> | null = null;
@@ -43,4 +47,6 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   licence_no: "",
   vat_rate: "0.00",
   receipt_footer: "Thank you for your purchase!",
+  online_rx_enabled: "0",
+  delivery_fee: "60.00",
 };

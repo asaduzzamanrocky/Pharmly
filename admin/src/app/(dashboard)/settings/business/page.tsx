@@ -150,6 +150,28 @@ export default function BusinessSettingsPage() {
         </p>
       </section>
 
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Online store</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {field("delivery_fee", "Home delivery fee (৳)", { type: "number", step: "0.01", min: "0" }, "Added to every online order that is delivered. Pickup is free.")}
+        </div>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={!canEdit}
+            checked={form.online_rx_enabled === "1"}
+            onChange={(e) => setForm((f) => ({ ...f, online_rx_enabled: e.target.checked ? "1" : "0" }))}
+          />
+          <span>
+            <b>Allow prescription medicines to be ordered online</b>
+            <span className="block text-[11px] text-muted-foreground">
+              Keep this off until the DGDA rules for online prescription sales are confirmed. Controlled medicines are never sold online. A prescription order waits on hold until a pharmacist verifies the uploaded prescription.
+            </span>
+          </span>
+        </label>
+      </section>
+
       <Dialog open={previewing} onOpenChange={setPreviewing}>
         <DialogContent className="max-w-md">
           <DialogHeader>
