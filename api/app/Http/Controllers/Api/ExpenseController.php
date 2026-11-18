@@ -91,7 +91,7 @@ class ExpenseController extends Controller
         return response()->json($this->present($expense->fresh(['category', 'user'])));
     }
 
-    public function destroy(Expense $expense): JsonResponse
+    public function destroy(Request $request, Expense $expense): JsonResponse
     {
         $this->authorize('manage', Expense::class);
         app(AuditLogger::class)->record('expense.deleted', $request->user(), null, 'Expense deleted', ['amount' => $expense->amount, 'category_id' => $expense->expense_category_id, 'date' => $expense->expense_date->toDateString()]);
