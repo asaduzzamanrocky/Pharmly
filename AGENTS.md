@@ -178,7 +178,7 @@ Done:
 
 Still to do in Phase 2:
 - Controlled drug register: the prescription itself (image / number) is not captured yet
-- Decide with the accountant whether medicine prices are VAT-inclusive (see docs/decisions.md)
+- Confirm with the accountant that "prices include VAT" (the default) is right; it is a setting (Settings > Business)
 - Master catalogue import command `medicine:import {csv}`
 - Measure search speed with 50,000 seeded medicines (target < 300 ms); switch to MySQL
   FULLTEXT if slower
@@ -212,8 +212,12 @@ Done in Phase 4 (sandbox / test mode only; see docs/api.md and docs/decisions.md
 - `PaymentProvider` (cash on delivery working; bKash, Nagad, SSLCommerz sandbox, unverified) and
   `CourierProvider` (manual default; Pathao, Steadfast, RedX sandbox, unverified)
 
-Still to do in Phase 4: OTP phone verification, real gateway / courier sandbox runs, courier status
-webhooks, refunds for paid cancelled orders, DGDA confirmation before `online_rx_enabled` is turned on.
+Also done: separate unverified store accounts linked to the shop customer only after an OTP-verified phone,
+password reset by OTP (fake SMS driver logs the code), "Mark refunded" for cancelled paid orders, store search
+with the POS typo tolerance, VAT mode (`prices_include_vat`, default on) and "Receipt" vs "TAX INVOICE".
+
+Still to do in Phase 4: a real SMS gateway behind `MessageProvider`, real gateway / courier sandbox runs, courier
+status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, customer dues shown to linked accounts.
 
 **Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
@@ -277,3 +281,29 @@ Agent rules:
 - Controlled medicines: in-store only unless the owner confirms otherwise.
 - Keep prescription images private (not in public storage), access logged.
 - Show the pharmacy's licence number in every storefront page footer.
+
+---
+
+## 9. Where the last session stopped (read this first)
+
+**Next step to do:** the written build plan (Parts A to F, with its "Before going live" checklist) is **not in
+the repository**, so Parts B, D, E and F could not be started. Put the plan text in `docs/build-plan.md`
+(or paste it in chat), then continue from it. Do not guess what the parts contain.
+
+Done so far (build mode: syntax checks only, tests for new work go to `docs/testing-backlog.md`):
+- Phase 2 and Phase 4 as listed in section 5; Part C (the Next.js store) is complete in code.
+- Part A step 1: VAT mode. Also done in the last session: separate unverified store accounts + OTP, password
+  reset by OTP, store search with typo tolerance, "Mark refunded", real prescription queue (mock pages removed).
+
+Still open, from the checklists above (probably Part A / B in the plan, confirm with it):
+- `medicine:import {csv}` and the 50,000-medicine search speed test (target under 300 ms).
+- Phase 3: purchasing, goods received, supplier returns, expenses, customer dues, reports (sales, purchase, stock
+  value, expiry, P&L, VAT, controlled-drug register export). VAT reports must use `App\Support\Vat` and the
+  stored `sales.prices_include_vat` / `orders.prices_include_vat`; they must include `order_refunds`.
+- Phase 5 agents, Phase 6 hardening.
+- Part F (full testing): write every test in `docs/testing-backlog.md`, run the whole suite, check the MySQL
+  migrations and the append-only triggers on MySQL, the 50,000-medicine speed test, Playwright e2e for admin and
+  storefront, then the "Before going live" checklist.
+
+Known risks to carry into testing: payment and courier drivers are unverified against live sandboxes (Nagad least
+certain); the MySQL trigger SQL has never been run on MySQL; the dev database has had migrations applied by hand.
