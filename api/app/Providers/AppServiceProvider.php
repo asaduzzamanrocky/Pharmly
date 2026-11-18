@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Doctor;
 use App\Models\DrugClass;
 use App\Models\Generic;
+use App\Models\GoodsReceipt;
 use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\Prescription;
@@ -74,6 +75,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(Prescription::class, PrescriptionPolicy::class);
         Gate::policy(PurchaseOrder::class, PurchasePolicy::class);
+        Gate::policy(GoodsReceipt::class, PurchasePolicy::class);
         Gate::policy(Sale::class, SalePolicy::class);
         Gate::policy(Setting::class, SettingPolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);

@@ -73,3 +73,12 @@ step only as a regression check.
 - Permissions: Admin/Manager manage; Pharmacist can list and view but not create/send/cancel (403); Cashier/Delivery 403 on all; guests 401.
 - `batches.purchase_price` migration to 4 decimals keeps old values; list search by PO number and by supplier name; status filter.
 - Admin (Playwright): create a draft, edit, send, cancel; the "Receive goods" button appears only for sent / partly received.
+
+## Goods received (Part B step 6)
+- Receive without a PO: batches and `purchase` movements are created, `purchase_price` has 4 decimals, receipt total is exact, GRN number format.
+- Receive against a sent PO: `received_base_qty` goes up, status `partially_received` then `received`; over-receiving a line is 422; a line from another PO / wrong medicine is 422;
+  supplier mismatch, a draft / cancelled / received PO is 422.
+- Expired or today's expiry date refused (also at Dhaka midnight with `Carbon::setTestNow`); duplicate batch no (existing and inside the same request) refused and nothing is saved (rollback).
+- Permissions: Admin/Manager receive; Pharmacist can list and view only; Cashier/Delivery 403.
+- `pos:demo --fresh` still works after a receipt of demo stock (see supplier-returns step: it must refuse when goods received refer to demo batches).
+- Admin (Playwright): receive against a PO shows only the outstanding lines and the PO turns "Received"; receive without a PO.

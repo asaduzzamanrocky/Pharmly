@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\DB;
 class StockService
 {
     /** Receive a new batch into stock (writes a "purchase" movement). */
-    public function receive(Medicine $medicine, array $data, ?User $user = null, ?string $reason = null): Batch
+    public function receive(Medicine $medicine, array $data, ?User $user = null, ?string $reason = null, ?Model $reference = null): Batch
     {
-        return DB::transaction(function () use ($medicine, $data, $user, $reason) {
+        return DB::transaction(function () use ($medicine, $data, $user, $reason, $reference) {
             $batch = Batch::create([
                 'medicine_id' => $medicine->id,
                 'batch_no' => $data['batch_no'],
@@ -37,6 +37,8 @@ class StockService
                 'quantity' => $data['qty'],
                 'user_id' => $user?->id,
                 'reason' => $reason ?? 'Stock received',
+                'reference_type' => $reference?->getMorphClass(),
+                'reference_id' => $reference?->getKey(),
             ]);
 
             return $batch;

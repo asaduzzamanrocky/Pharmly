@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DrugClassController;
 use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
+use App\Http\Controllers\Api\GoodsReceiptController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\OnlineOrderController;
 use App\Http\Controllers\Api\PosController;
@@ -84,6 +85,10 @@ Route::middleware(['auth:sanctum', 'actor:staff'])->group(function () {
     Route::put('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update']);
     Route::post('purchase-orders/{purchaseOrder}/send', [PurchaseOrderController::class, 'send']);
     Route::post('purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel']);
+
+    Route::get('goods-receipts', [GoodsReceiptController::class, 'index']);
+    Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);
+    Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);
 
     Route::get('prescriptions', [PrescriptionController::class, 'index']);
     Route::get('prescriptions/{prescription}', [PrescriptionController::class, 'show']);

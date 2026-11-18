@@ -312,3 +312,7 @@ are not shown online until the owner turns `is_online` on. `medicines.dgda_reg_n
 **Template features dropped**: the mock Purchase Orders page (payment-status column, duplicate / print / export actions, mock data) was replaced
 by the real one; the original is in `docs/template-backup/purchases-orders.original.tsx.txt`. A purchase order has no payment status: what is owed
 to a supplier is worked out from goods received, returns and payments (supplier dues).
+**Template features dropped (goods received / all purchases)**: the mock Goods Received and All Purchases pages (payment-status columns, invoice upload,
+export, mock data) were replaced by real ones; originals are in `docs/template-backup`. "All Purchases" is the list of goods receipts.
+**Decisions for the owner**: receiving more than the ordered quantity on a purchase order is refused (extra stock is received without an order);
+a delivery must carry an expiry date in the future.

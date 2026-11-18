@@ -648,3 +648,17 @@ Admin and Manager create and change; Admin, Manager and Pharmacist can read.
 - `POST /purchase-orders/{id}/send` (draft with at least one item), `POST /purchase-orders/{id}/cancel` (draft or sent, before any receipt).
 - Statuses: `draft` -> `sent` -> `partially_received` -> `received`, or `cancelled`. The two "received" statuses are set by goods received.
 - PO numbers look like `PO-20261123-000012`.
+
+### Goods received (`/goods-receipts`)
+
+- `GET /goods-receipts?search=&supplier_id=&from=&to=` (search: GRN number, supplier invoice number, supplier name), `GET /goods-receipts/{id}`:
+  Admin, Manager, Pharmacist.
+- `POST /goods-receipts` (Admin, Manager): `{supplier_id, purchase_order_id?, received_date (not in the future), supplier_invoice_no, notes,
+  items:[{medicine_id, purchase_order_item_id?, batch_no, mfg_date?, expiry_date, purchase_unit, quantity, pack_cost}]}`.
+  In ONE transaction every line creates a batch (`batches.purchase_price` = cost per smallest unit) and a `purchase` stock movement that
+  references the receipt, and the receipt total is what is owed to the supplier.
+- Refused (422, nothing saved): an expiry date that is today or earlier, a batch number the medicine already has (also twice in one request),
+  a purchase order of another supplier or not `sent` / `partially_received`, a line that is not on the purchase order, and receiving more
+  than is still outstanding on a purchase order line. Extra stock is received without a purchase order.
+- A purchase order becomes `partially_received`, or `received` once every line is complete.
+- GRN numbers look like `GRN-20261123-000012`.
