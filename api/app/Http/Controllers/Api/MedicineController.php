@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\AuditLogger;
+use App\Services\BulkOnlineSale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -39,6 +40,44 @@ class MedicineController extends Controller
                 fn ($q) => $q->where('is_active', $request->boolean('is_active')));
 
         return $this->listResponse($query, $request, ['name', 'generic_name', 'barcode', 'strength']);
+    }
+
+    /**
+     * POST /api/medicines/bulk-online (Admin only)
+     * {action: on|off, search?, category_id?, brand_id?, generic_id?, preview: true|false, expected_count?}
+     * `preview: true` only counts. Applying needs the count the admin saw (`expected_count`).
+     */
+    public function bulkOnline(Request $request, BulkOnlineSale $bulk): JsonResponse
+    {
+        $this->authorize('bulkOnline', Medicine::class);
+
+        $data = $request->validate([
+            'action' => ['required', 'in:on,off'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'generic_id' => ['nullable', 'integer', 'exists:generics,id'],
+            'preview' => ['nullable', 'boolean'],
+            'expected_count' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $filter = array_intersect_key($data, array_flip(['search', 'category_id', 'brand_id', 'generic_id']));
+
+        if (! BulkOnlineSale::hasFilter($filter)) {
+            return response()->json(['message' => 'Choose a category, brand, generic or search text first.', 'errors' => ['filter' => ['Choose at least one filter.']]], 422);
+        }
+
+        if ($request->boolean('preview')) {
+            return response()->json($bulk->preview($filter, $data['action']));
+        }
+        if (! array_key_exists('expected_count', $data)) {
+            return response()->json(['message' => 'Preview first and send the count you saw as expected_count.', 'errors' => ['expected_count' => ['Required.']]], 422);
+        }
+
+        try {
+            return response()->json($bulk->apply($filter, $data['action'], $request->user(), (int) $data['expected_count']));
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
     }
 
     public function store(Request $request): JsonResponse

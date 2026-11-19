@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Batch;
+use App\Models\MedicineRequest;
 use App\Models\Order;
 use App\Models\PurchaseOrder;
 use App\Models\User;
@@ -25,7 +26,7 @@ class DashboardService
         $team = $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
         $tz = config('app.shop_timezone');
 
-        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null];
+        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null];
 
         if ($isManager) {
             $out['sales'] = $this->salesFigures();
@@ -43,6 +44,12 @@ class DashboardService
 
         if ($team) {
             $out['stock'] = $this->stock();
+            // Customers asking for medicines the shop does not have (the most requested still-missing ones).
+            $out['requests'] = [
+                'new' => MedicineRequest::where('status', 'new')->count(),
+                'available' => MedicineRequest::where('status', 'available')->count(),
+                'top_missing' => app(MedicineRequestService::class)->demand(5),
+            ];
             $out['purchases'] = ['open_orders' => PurchaseOrder::whereIn('status', [PurchaseOrder::SENT, PurchaseOrder::PARTIAL])->count()];
         }
 

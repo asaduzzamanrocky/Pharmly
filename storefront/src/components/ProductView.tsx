@@ -1,6 +1,7 @@
 "use client";
 
 import AddToCart from "@/components/AddToCart";
+import RequestMedicine from "@/components/RequestMedicine";
 import ProductCard, { RxBadge, StockBadge } from "@/components/ProductCard";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
@@ -47,6 +48,7 @@ export default function ProductView({ p }: { p: Product }) {
           )}
 
           <AddToCart p={p} />
+          {p.can_request && !p.store_only && <RequestMedicine medicine={{ id: p.id, name: p.name }} />}
         </div>
       </div>
 

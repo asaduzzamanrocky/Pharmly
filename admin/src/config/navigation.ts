@@ -1,4 +1,5 @@
 import {
+  MessageSquare,
   LayoutDashboard,
   Globe,
   Bot,
@@ -90,6 +91,7 @@ export const navigation: NavItem[] = [
       { title: "Point of Sale", href: "/sales/pos", icon: ShoppingCart },
       { title: "All Sales", href: "/sales/all", icon: Receipt },
       { title: "Online Orders", href: "/sales/online-orders", icon: Globe },
+      { title: "Medicine Requests", href: "/sales/requests", icon: MessageSquare, roles: ["Admin", "Manager", "Pharmacist"] },
       { title: "Sales Returns", href: "/sales/returns", icon: RotateCcw },
       { title: "Invoices", href: "/sales/invoices", icon: FileText },
     ],

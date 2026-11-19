@@ -2,13 +2,14 @@
 
 import { getBusinessSettings } from "@/lib/settings";
 import { useEffect, useState } from "react";
-import { Edit, Eye, Loader2, Pill, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Edit, Eye, Globe, Loader2, Pill, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import ActionMenu from "@/components/ui/action-menu";
+import BulkOnlineDialog from "@/components/inventory/BulkOnlineDialog";
 import { FieldError, Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Brand, type Category, type Medicine, type Unit } from "@/lib/api";
@@ -112,6 +113,8 @@ export default function MedicinesPage() {
   const { hasRole } = useAuth();
   const canEdit = hasRole("Admin", "Manager", "Pharmacist");
   const canDelete = hasRole("Admin", "Manager");
+  const isAdmin = hasRole("Admin");
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const [showFilters, setShowFilters] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -218,12 +221,20 @@ export default function MedicinesPage() {
             Manage your medicine catalogue ({list.meta?.total ?? 0} products)
           </p>
         </div>
-        {canEdit && (
-          <Button onClick={() => openForm("new")}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Medicine
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setBulkOpen(true)}>
+              <Globe className="h-4 w-4 mr-2" />
+              Sell online
+            </Button>
+          )}
+          {canEdit && (
+            <Button onClick={() => openForm("new")}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Medicine
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Toolbar */}
@@ -547,6 +558,14 @@ export default function MedicinesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {isAdmin && bulkOpen && (
+        <BulkOnlineDialog
+          open
+          onClose={() => setBulkOpen(false)}
+          onDone={() => list.reload()}
+          initial={{ search: list.search, category_id: categoryFilter, brand_id: brandFilter }}
+        />
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Category, Page, Product } from "@/lib/types";
+import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 
 /** Type a few letters, pick a brand or generic name from the list. The chosen id is kept in the address. */
@@ -163,6 +164,10 @@ export default function ProductList() {
           <button className="btn btn-outline" disabled={pageNo >= data.last_page} onClick={() => go({ page: String(pageNo + 1) })}>{t("list.next")}</button>
         </div>
       )}
+
+      <p className="text-center text-sm pt-2">
+        <Link href="/request" className="underline font-medium">{t("req.cantFind")}</Link>
+      </p>
     </div>
   );
 }

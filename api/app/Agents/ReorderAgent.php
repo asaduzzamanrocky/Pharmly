@@ -6,6 +6,7 @@ use App\Models\AgentTask;
 use App\Models\Batch;
 use App\Models\Medicine;
 use App\Models\User;
+use App\Services\MedicineRequestService;
 use App\Services\PurchaseOrderService;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,18 @@ class ReorderAgent extends Agent
                 $this->key(), 'info', 'Low stock but no supplier known ('.count($noSupplier).' items)',
                 'These medicines are running low, but nothing has ever been received for them, so there is no supplier to order from. Create a purchase order by hand.',
                 ['display' => array_column($noSupplier, 'text')], [], null, 'reorder:no-supplier',
+            );
+            $made += $task ? 1 : 0;
+        }
+
+        // Medicines customers asked for online that the shop does not stock (a request is demand even if it never sold a unit).
+        $demand = array_values(array_filter(app(MedicineRequestService::class)->demand(10), fn ($d) => $d['requests'] >= 1));
+        if ($demand) {
+            $task = $this->tasks->propose(
+                $this->key(), 'info', 'Customers are asking for '.count($demand).' medicines you do not stock',
+                'These medicines were requested on the online store. Consider buying them. (A request reserves nothing and takes no money.)',
+                ['display' => array_map(fn ($d) => "{$d['name']}: {$d['requests']} request".($d['requests'] === 1 ? '' : 's')." ({$d['quantity']} units asked)", $demand)],
+                ['requests' => array_sum(array_column($demand, 'requests'))], null, 'reorder:requested',
             );
             $made += $task ? 1 : 0;
         }

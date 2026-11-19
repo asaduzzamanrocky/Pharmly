@@ -21,6 +21,7 @@ interface Dashboard {
   stock: { medicines: number; stocked: number; low: number; out: number; expiring_30: number; expired: number } | null;
   orders: { pending: number; on_hold: number; to_pack: number; to_ship: number; on_the_way: number } | null;
   purchases: { open_orders: number } | null;
+  requests: { new: number; available: number; top_missing: { medicine_id: number | null; name: string; requests: number; quantity: number }[] } | null;
   recent_sales: { invoice_no: string; customer: string | null; total: string; at: string; status: string }[] | null;
 }
 
@@ -144,6 +145,25 @@ export default function DashboardView() {
           </div>
         )}
       </div>
+
+      {data?.requests && (data.requests.top_missing.length > 0 || data.requests.new > 0) && (
+        <div className="bg-card rounded-xl border border-border p-4 sm:p-5" data-testid="requests-card">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold text-foreground">Most requested missing medicines</h3>
+            <Link href="/sales/requests" className="text-xs text-accent underline">
+              {data.requests.new} new · {data.requests.available} available
+            </Link>
+          </div>
+          <ol className="space-y-1.5 text-sm">
+            {data.requests.top_missing.map((d, i) => (
+              <li key={`${d.medicine_id}-${d.name}`} className="flex items-center justify-between gap-2">
+                <span><span className="text-muted-foreground mr-1.5">{i + 1}.</span>{d.name}</span>
+                <span className="text-muted-foreground">{d.requests} request{d.requests === 1 ? "" : "s"} · {d.quantity} units</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       {stock && <ExpiryAlertCard />}
     </div>

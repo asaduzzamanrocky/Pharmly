@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\GoodsReceiptController;
 use App\Http\Controllers\Api\MedicineController;
+use App\Http\Controllers\Api\MedicineRequestController;
 use App\Http\Controllers\Api\OnlineOrderController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PrescriptionController;
@@ -58,6 +59,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::apiResource('doctors', DoctorController::class);
     Route::apiResource('generics', GenericController::class);
     Route::apiResource('drug-classes', DrugClassController::class);
+    Route::post('medicines/bulk-online', [MedicineController::class, 'bulkOnline']);
     Route::apiResource('medicines', MedicineController::class);
     Route::get('batches', [BatchController::class, 'index']);
     Route::post('batches', [BatchController::class, 'store']);
@@ -160,6 +162,10 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('prescriptions', [PrescriptionController::class, 'index']);
     Route::get('prescriptions/{prescription}', [PrescriptionController::class, 'show']);
     Route::get('prescriptions/{prescription}/file', [PrescriptionController::class, 'file']);
+    Route::get('medicine-requests', [MedicineRequestController::class, 'index']);
+    Route::get('medicine-requests/summary', [MedicineRequestController::class, 'summary']);
+    Route::put('medicine-requests/{medicineRequest}', [MedicineRequestController::class, 'update']);
+    Route::post('medicine-requests/{medicineRequest}/notify', [MedicineRequestController::class, 'notify']);
     Route::post('prescriptions/{prescription}/verify', [PrescriptionController::class, 'verify']);
     Route::post('prescriptions/{prescription}/reject', [PrescriptionController::class, 'reject']);
 });
@@ -211,6 +217,10 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
         Route::post('orders/{orderNo}/cancel', [Store\OrderController::class, 'cancel']);
         Route::post('orders/{orderNo}/prescriptions', [Store\OrderController::class, 'uploadPrescription']);
         Route::get('prescriptions/{prescription}/file', Store\PrescriptionFileController::class);
+
+        Route::get('requests', [Store\MedicineRequestController::class, 'index']);
+        Route::post('requests', [Store\MedicineRequestController::class, 'store'])->middleware('throttle:medicine-request');
+        Route::post('requests/{id}/cancel', [Store\MedicineRequestController::class, 'cancel'])->whereNumber('id');
     });
 });
 

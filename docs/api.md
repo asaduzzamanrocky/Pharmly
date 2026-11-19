@@ -63,6 +63,16 @@ implemented yet.
 | PUT/PATCH | `/medicines/{id}` | Update |
 | DELETE | `/medicines/{id}` | Delete |
 
+### `POST /medicines/bulk-online` (Admin only)
+
+Switch "sold online" on or off for many medicines. Body: `action` (`on` / `off`), at least one filter (`search`, `category_id`, `brand_id`, `generic_id`; never the whole catalogue), and either `preview: true` or `expected_count` (the `will_change` the admin saw).
+- `preview: true` returns `{matched, will_change, skipped: {reason: count}, reasons}` and changes nothing.
+- Applying with the wrong `expected_count` is 409 (preview again); without it 422.
+- **ON** changes only medicines that are **active, not controlled and not prescription-only**. Controlled, prescription-only, inactive and already-online ones are skipped and counted (`controlled`, `prescription`, `inactive`, `already_online`). The refusal is in the write itself (the UPDATE excludes them and a controlled medicine that is online afterwards rolls everything back), not only in the filter. **OFF** works for every medicine that is online (`already_offline` are counted).
+- One audit entry per action (`medicines.bulk_online_on` / `medicines.bulk_online_off`) with who, the filter, `matched`, `changed` and the skipped counts, written in the same transaction (no audit entry, no change). A Manager, Pharmacist, Cashier or Delivery user gets 403.
+- Imports (`medicine:import`, and the Step 4 import) always create medicines with `is_online = false`.
+
+
 Fields: `name` (required), `generic_name`, `brand_id`, `category_id`,
 `dosage_form` (required), `strength` (required), `unit_id` (required),
 `barcode`, `requires_prescription` (boolean), `is_controlled` (boolean),
@@ -657,6 +667,27 @@ is cancelled gets payment status `refund_due`: refunds are done by hand. Pickup 
 
 Opening a prescription file writes a row to `prescription_access_logs`. The file response is
 `Cache-Control: private, no-store`.
+
+### Medicine requests (customer side)
+
+A customer asks for a medicine the shop does not have. **A request never reserves stock and never takes payment.** All three endpoints need the customer login; creating needs a **verified phone** (403 with `code: phone_not_verified` otherwise).
+
+| Endpoint | Does |
+|---|---|
+| `POST /store/requests` `{medicine_id}` or `{name, strength?, dosage_form?}`, `quantity?` (1-1000), `note?` (500 chars) | Creates a request (status `new`). Refused (422) when: the medicine is **controlled** (by id, or a typed name / generic that matches a controlled medicine: "Available in store only, with prescription"), it is **in stock** (order it instead), or the same phone already has an **open** request (new / contacted / available) for the same medicine (or the same free-text name and strength). A typed name equal to a catalogue medicine is linked to it. **Rate limit:** 5 per hour per phone and 10 per hour per IP (429) |
+| `GET /store/requests` | The customer's own requests |
+| `POST /store/requests/{id}/cancel` | Cancels the customer's own open request (404 for someone else's) |
+
+### Medicine requests (staff side, Admin / Manager / Pharmacist; Cashier and Delivery get 403)
+
+| Endpoint | Does |
+|---|---|
+| `GET /medicine-requests?status=&medicine_id=&search=&from=&to=&per_page=` | Paginated list (dates are shop days, Asia/Dhaka) |
+| `GET /medicine-requests/summary` | `counts` per status and `demand`: open requests grouped by medicine (or typed name), most requested first |
+| `PUT /medicine-requests/{id}` `{status?, assigned_to?, staff_note?}` | Statuses: new, contacted, available, cancelled, fulfilled. Audit entry `medicine_request.updated` with old / new status |
+| `POST /medicine-requests/{id}/notify` | Sends "it is available" through `MessageProvider` (fake driver: written to the log). Only for status `available` (422 otherwise). Audit `medicine_request.notified` (no phone number in the text) |
+
+When a sellable batch (not expired, quantity above zero) is created, or a batch's quantity goes up, every `new` / `contacted` request for that medicine becomes `available` (closed ones stay closed). `GET /dashboard` has `requests` (`new`, `available`, `top_missing`) for Admin, Manager and Pharmacist; the reorder agent adds an information proposal "Customers are asking for N medicines you do not stock" (it orders nothing).
 
 ### Providers (sandbox only)
 

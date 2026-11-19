@@ -19,6 +19,7 @@ use App\Models\Expense;
 use App\Models\Generic;
 use App\Models\GoodsReceipt;
 use App\Models\Medicine;
+use App\Models\MedicineRequest;
 use App\Models\Order;
 use App\Models\Prescription;
 use App\Models\PurchaseOrder;
@@ -42,6 +43,7 @@ use App\Policies\DrugClassPolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\GenericPolicy;
 use App\Policies\MedicinePolicy;
+use App\Policies\MedicineRequestPolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\PrescriptionPolicy;
 use App\Policies\PurchasePolicy;
@@ -91,6 +93,11 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('staff', fn (Request $r) => Limit::perMinute(600)->by('staff:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('store', fn (Request $r) => Limit::perMinute(120)->by('store:'.$r->ip()));
+        // Medicine requests: per verified phone AND per address, so neither one account nor one connection can flood the shop.
+        RateLimiter::for('medicine-request', fn (Request $r) => [
+            Limit::perHour(10)->by('mr-ip:'.$r->ip()),
+            Limit::perHour(5)->by('mr-phone:'.($r->user()?->phone ?? $r->ip())),
+        ]);
         RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(20)->by('checkout:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
 
         // Reports: Admin and Manager open all of them; a Pharmacist only the stock and compliance ones.
@@ -102,6 +109,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Brand::class, BrandPolicy::class);
         Gate::policy(CashShift::class, CashShiftPolicy::class);
         Gate::policy(Category::class, CategoryPolicy::class);
+        Gate::policy(MedicineRequest::class, MedicineRequestPolicy::class);
         Gate::policy(ControlledDrugRegister::class, ControlledDrugRegisterPolicy::class);
         Gate::policy(Customer::class, CustomerPolicy::class);
         Gate::policy(CustomerDue::class, CustomerDuePolicy::class);

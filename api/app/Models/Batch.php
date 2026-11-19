@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Scopes\BranchScope;
+use App\Services\MedicineRequestService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,28 @@ class Batch extends Model
     protected static function booted(): void
     {
         static::addGlobalScope(new BranchScope);
+
+        // Stock arrived: customers waiting for this medicine are flagged "available" (nothing is reserved or sent).
+        static::created(function (Batch $b) {
+            if ($b->qty_available > 0 && $b->expiry_date->toDateString() >= self::today()) {
+                static::flagRequests($b->medicine_id);
+            }
+        });
+        static::updated(function (Batch $b) {
+            if ($b->wasChanged('qty_available') && $b->qty_available > (int) $b->getOriginal('qty_available') && $b->expiry_date->toDateString() >= self::today()) {
+                static::flagRequests($b->medicine_id);
+            }
+        });
+    }
+
+    /** Receiving stock must never fail because of this side effect, so a problem is reported and the stock still saves. */
+    private static function flagRequests(int $medicineId): void
+    {
+        try {
+            MedicineRequestService::flagAvailable($medicineId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     protected $fillable = [
