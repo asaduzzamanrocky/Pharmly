@@ -54,10 +54,14 @@ use App\Policies\UnitPolicy;
 use App\Policies\UserPolicy;
 use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
+use App\Services\Ops\OpsStatus;
 use App\Services\Reports\ReportService;
 use App\Support\BranchContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\Looping;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -86,10 +90,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The queue worker leaves a timestamp (at most every 30 seconds) so the preflight and /health can tell it is alive.
+        Event::listen(Looping::class, function () {
+            $last = Cache::get(OpsStatus::WORKER_KEY);
+            if (! $last || now()->timestamp - (int) $last >= 30) {
+                Cache::put(OpsStatus::WORKER_KEY, now()->timestamp, now()->addDay());
+            }
+        });
+
         // Rate limits. Login: per address and per account name, so one person cannot try many passwords. Staff: generous (the POS searches as you type).
         RateLimiter::for('login', fn (Request $r) => [
             Limit::perMinute(10)->by('ip:'.$r->ip()),
             Limit::perMinute(5)->by('login:'.mb_strtolower((string) $r->input('email')).'|'.$r->ip()),
+            // Lockout: whatever address the tries come from, one account gets at most 20 tries in 15 minutes, then it is locked for the rest of the window.
+            Limit::perMinutes(15, 20)->by('login-account:'.mb_strtolower((string) $r->input('email'))),
         ]);
         RateLimiter::for('staff', fn (Request $r) => Limit::perMinute(600)->by('staff:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('store', fn (Request $r) => Limit::perMinute(120)->by('store:'.$r->ip()));

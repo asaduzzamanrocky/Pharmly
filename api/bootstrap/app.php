@@ -1,21 +1,32 @@
 <?php
 
+use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EnsureActor;
 use App\Http\Middleware\IdleTimeout;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetBranch;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            // Public status for an uptime monitor: ok / fail per part, nothing private (see HealthController).
+            Route::get('/health', HealthController::class)->middleware('throttle:60,1');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // nginx / the Next.js apps run on this same server and tell Laravel the original scheme (X-Forwarded-Proto: https), so Laravel knows the visitor used HTTPS.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         $middleware->statefulApi();
+        // Security headers on every answer (also /health and /up).
+        $middleware->append(SecurityHeaders::class);
         // There is no login page in this API: a guest gets a 401, never a redirect.
         $middleware->redirectGuestsTo(fn () => null);
         $middleware->alias(['actor' => EnsureActor::class, 'branch' => SetBranch::class, 'idle' => IdleTimeout::class, 'locale' => SetLocale::class]);

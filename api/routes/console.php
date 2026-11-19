@@ -27,3 +27,11 @@ if (config('backup.enabled')) {
 
 // Daily: personal free text is removed from old audit entries, chat messages and closed agent tasks (rows are never deleted).
 Schedule::command('privacy:scrub')->dailyAt('03:30')->timezone(config('app.shop_timezone'))->withoutOverlapping();
+
+// Every minute: a timestamp that tells the preflight and /health that the scheduler is alive.
+Schedule::command('pharmaflow:tick')->everyMinute();
+
+// Once a day: the heartbeat. It sends nothing unless HEARTBEAT_URL is set (off by default).
+if (config('monitoring.heartbeat_url')) {
+    Schedule::command('pharmaflow:heartbeat')->dailyAt(config('monitoring.heartbeat_time'))->timezone(config('app.shop_timezone'))->withoutOverlapping();
+}

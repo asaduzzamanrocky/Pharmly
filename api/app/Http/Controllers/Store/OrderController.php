@@ -197,7 +197,8 @@ class OrderController extends Controller
         $order = $this->own($request, $orderNo);
 
         $data = $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            // Two checks on the file's real content (not its name): the detected type must be JPEG, PNG or PDF, and so must its detected extension.
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:5120'],
             'doctor_name' => ['nullable', 'string', 'max:120'],
             'issued_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.Batch::today()],
         ]);
