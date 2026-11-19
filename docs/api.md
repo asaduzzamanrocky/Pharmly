@@ -498,9 +498,12 @@ defaults when nothing is saved yet:
 
 ### `PUT /settings/business`
 
-Admin or Manager. Validated: `shop_name` required (max 120), `vat_rate` 0 to 100, `bin` digits and a
+**Admin only** (a Manager gets 403; everyone who sells can still read). Validated: `shop_name` required (max 120), `vat_rate` 0 to 100, `bin` digits and a
 dash only (for example `000123456-0101`, 8 to 20 characters) or empty, text limits on the rest.
 Only these keys are saved; anything else in the request is ignored.
+Every change is audit-logged as `settings.changed` in the same transaction: the row stores who changed it and `meta.changes`, for each
+setting that really changed, `{old, new}`. Saving the same values writes nothing. If the audit row cannot be written the change is undone.
+Branch changes (`branch.updated`, `branch.online`) are Admin-only and carry the same `meta.changes`.
 
 ### What a receipt prints
 

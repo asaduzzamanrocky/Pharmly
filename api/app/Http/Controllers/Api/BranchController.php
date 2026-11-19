@@ -93,8 +93,10 @@ class BranchController extends Controller
             }
         }
 
+        $old = $branch->only(array_keys($data));
         $branch->update($data);
-        $this->audit->record('branch.updated', $request->user(), $branch, "Branch {$branch->name} updated");
+        $changes = AuditLogger::changes($old, $branch->fresh()->only(array_keys($data)));
+        $this->audit->record('branch.updated', $request->user(), $branch, "Branch {$branch->name} updated", ['changes' => $changes]);
 
         return response()->json($this->present($branch->fresh(), $this->context->onlineId()));
     }
@@ -107,8 +109,9 @@ class BranchController extends Controller
         if (! $branch->is_active) {
             throw ValidationException::withMessages(['branch' => 'A branch that is switched off cannot serve the online store.']);
         }
-        $this->settings->update(['online_branch_id' => $branch->is_main ? '0' : (string) $branch->id]);
-        $this->audit->record('branch.online', $request->user(), $branch, "Online store now uses {$branch->name}");
+        $before = $this->settings->all();
+        $after = $this->settings->update(['online_branch_id' => $branch->is_main ? '0' : (string) $branch->id]);
+        $this->audit->record('branch.online', $request->user(), $branch, "Online store now uses {$branch->name}", ['changes' => AuditLogger::changes($before, array_intersect_key($after, ['online_branch_id' => 1]))]);
 
         return $this->index($request);
     }

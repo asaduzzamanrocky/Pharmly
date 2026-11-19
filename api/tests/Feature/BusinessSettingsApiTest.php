@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
+use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Medicine;
 use App\Models\Setting;
@@ -10,6 +12,7 @@ use App\Models\User;
 use App\Services\StockService;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
@@ -56,19 +59,65 @@ class BusinessSettingsApiTest extends TestCase
         $this->getJson('/api/settings/business')->assertForbidden();
     }
 
-    public function test_everyone_who_sells_can_read_but_only_admin_and_manager_can_change(): void
+    public function test_everyone_who_sells_can_read_but_only_admin_can_change(): void
     {
-        foreach (['Cashier', 'Pharmacist'] as $role) {
+        foreach (['Cashier', 'Pharmacist', 'Manager'] as $role) {
             $this->actingAsRole($role);
             $this->getJson('/api/settings/business')->assertOk();
             $this->putJson('/api/settings/business', $this->valid())->assertForbidden();
         }
         $this->assertSame(0, Setting::count());
+        $this->assertSame(0, AuditLog::where('action', 'settings.changed')->count());
 
-        foreach (['Manager', 'Admin'] as $role) {
-            $this->actingAsRole($role);
-            $this->putJson('/api/settings/business', $this->valid())->assertOk();
-        }
+        $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid())->assertOk();
+    }
+
+    public function test_every_change_is_audited_with_who_and_the_old_and_new_value(): void
+    {
+        $admin = $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '5']))->assertOk();
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '7.5', 'receipt_footer' => 'Thank you', 'max_discount_percent' => 12]))->assertOk();
+
+        $row = AuditLog::where('action', 'settings.changed')->latest('id')->firstOrFail();
+        $this->assertSame($admin->id, (int) $row->user_id, 'who');
+        $changes = $row->meta['changes'];
+        $this->assertSame(['old' => '5.00', 'new' => '7.50'], $changes['vat_rate']);
+        $this->assertSame(['old' => 'Get well soon!', 'new' => 'Thank you'], $changes['receipt_footer']);
+        $this->assertSame('12.00', $changes['max_discount_percent']['new']);
+        $this->assertArrayNotHasKey('shop_name', $changes, 'unchanged settings are not listed');
+
+        $count = AuditLog::where('action', 'settings.changed')->count();
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '7.5', 'receipt_footer' => 'Thank you', 'max_discount_percent' => 12]))->assertOk();
+        $this->assertSame($count, AuditLog::where('action', 'settings.changed')->count(), 'saving the same values writes nothing');
+    }
+
+    public function test_a_change_is_undone_when_its_audit_entry_cannot_be_written(): void
+    {
+        $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '5']))->assertOk();
+        // Make the audit log unwritable: the table disappears for this request.
+        Schema::drop('audit_logs');
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '9']))->assertStatus(500);
+        $this->assertSame('5.00', Setting::where('key', 'vat_rate')->value('value'), 'the new VAT rate was not kept');
+    }
+
+    public function test_branch_settings_are_admin_only_and_audited_with_old_and_new_values(): void
+    {
+        $manager = $this->actingAsRole('Manager');
+        $branch = Branch::create(['name' => 'North', 'code' => 'NTH', 'is_active' => true]);
+        $this->putJson("/api/branches/{$branch->id}", ['name' => 'North 2', 'code' => 'NTH', 'is_active' => true])->assertForbidden();
+        $this->assertNotNull($manager);
+
+        $admin = $this->actingAsRole('Admin');
+        $this->putJson("/api/branches/{$branch->id}", ['name' => 'North 2', 'code' => 'NTH', 'is_active' => true])->assertOk();
+        $row = AuditLog::where('action', 'branch.updated')->firstOrFail();
+        $this->assertSame($admin->id, (int) $row->user_id);
+        $this->assertSame(['old' => 'North', 'new' => 'North 2'], $row->meta['changes']['name']);
+
+        $this->postJson("/api/branches/{$branch->id}/online")->assertOk();
+        $online = AuditLog::where('action', 'branch.online')->firstOrFail();
+        $this->assertSame((string) $branch->id, (string) $online->meta['changes']['online_branch_id']['new']);
     }
 
     // ---- values ----
@@ -98,7 +147,7 @@ class BusinessSettingsApiTest extends TestCase
 
     public function test_saved_settings_are_returned_and_can_be_changed_again(): void
     {
-        $this->actingAsRole('Manager');
+        $this->actingAsRole('Admin');
 
         $this->putJson('/api/settings/business', $this->valid())->assertOk()
             ->assertJsonPath('shop_name', 'Rahman Pharmacy')

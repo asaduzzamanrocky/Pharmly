@@ -39,7 +39,7 @@ const SAMPLE_SALE: ReceiptSale = {
 
 export default function BusinessSettingsPage() {
   const { hasRole } = useAuth();
-  const canEdit = hasRole("Admin", "Manager");
+  const canEdit = hasRole("Admin");
 
   const [form, setForm] = useState<BusinessSettings>(FALLBACK_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -120,7 +120,7 @@ export default function BusinessSettingsPage() {
         </div>
       </div>
 
-      {!canEdit && <p className="text-sm text-muted-foreground rounded-lg bg-muted/40 p-3">Only an Admin or Manager can change these. You can still preview the receipt.</p>}
+      {!canEdit && <p className="text-sm text-muted-foreground rounded-lg bg-muted/40 p-3">Only an Admin can change these, and every change is written to the audit log. You can still preview the receipt.</p>}
 
       <section className="bg-card rounded-xl border border-border p-5 space-y-4">
         <h2 className="font-semibold text-foreground text-lg">Shop</h2>

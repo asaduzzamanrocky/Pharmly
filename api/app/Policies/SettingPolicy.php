@@ -12,8 +12,9 @@ class SettingPolicy
         return $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist', 'Cashier']);
     }
 
+    /** Only an Admin changes shop settings (every change is written to the audit log). */
     public function update(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Manager']);
+        return $user->hasRole('Admin');
     }
 }

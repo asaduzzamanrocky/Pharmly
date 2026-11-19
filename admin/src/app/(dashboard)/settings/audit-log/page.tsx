@@ -21,6 +21,12 @@ interface Entry {
   ip: string | null;
 }
 
+/** Settings changes carry the old and the new value of every setting that changed. */
+function changesOf(meta: Entry["meta"]): [string, { old: unknown; new: unknown }][] {
+  const c = meta && (meta as { changes?: Record<string, { old: unknown; new: unknown }> }).changes;
+  return c && typeof c === "object" ? Object.entries(c) : [];
+}
+
 const GROUPS = [
   ["", "Everything"],
   ["agent", "AI agents"],
@@ -30,6 +36,8 @@ const GROUPS = [
   ["order", "Online orders and refunds"],
   ["medicine", "Price changes"],
   ["expense", "Expenses"],
+  ["settings", "Settings changes"],
+  ["branch", "Branch changes"],
   ["shift", "Cash shifts"],
   ["transfer", "Transfers"],
   ["auth", "Failed logins"],
@@ -75,6 +83,9 @@ export default function AuditLogPage() {
                   <td className="px-5 py-3 text-sm">
                     <span className="font-mono text-[11px] text-muted-foreground">{e.action}</span>
                     <p>{e.description}</p>
+                    {changesOf(e.meta).map(([key, c]) => (
+                      <p key={key} className="text-[12px]"><span className="font-medium">{key}</span>: <span className="text-muted-foreground line-through">{String(c.old ?? "(empty)")}</span> &rarr; <span className="font-medium">{String(c.new ?? "(empty)")}</span></p>
+                    ))}
                     {e.cost !== null && <p className="text-[11px] text-muted-foreground">{e.tokens_in} in / {e.tokens_out} out tokens · cost {e.cost}</p>}
                     {open === e.id && e.meta && <pre className="mt-2 text-[11px] bg-muted/40 rounded p-2 whitespace-pre-wrap break-words">{JSON.stringify(e.meta, null, 2)}</pre>}
                   </td>

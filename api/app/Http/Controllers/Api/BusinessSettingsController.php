@@ -8,6 +8,7 @@ use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BusinessSettingsController extends Controller
 {
@@ -60,12 +61,21 @@ class BusinessSettingsController extends Controller
             $data['delivery_fee'] = number_format((float) $data['delivery_fee'], 2, '.', '');
         }
 
-        $before = $this->settings->all();
-        $after = $this->settings->update($data);
-        $changed = array_keys(array_filter($after, fn ($v, $k) => ($before[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH));
-        if ($changed) {
-            app(AuditLogger::class)->record('settings.changed', $request->user(), null, 'Business settings changed', ['keys' => $changed, 'before' => array_intersect_key($before, array_flip($changed)), 'after' => array_intersect_key($after, array_flip($changed))]);
-        }
+        // The change and its audit entry are saved together: if the entry cannot be written, the change is undone.
+        $after = DB::transaction(function () use ($data, $request) {
+            $before = $this->settings->all();
+            $after = $this->settings->update($data);
+            $changes = AuditLogger::changes($before, array_intersect_key($after, $data));
+            if ($changes) {
+                // Who (the acting user is stored on the row) and, for every setting, the old and the new value.
+                $row = app(AuditLogger::class)->record('settings.changed', $request->user(), null, 'Business settings changed: '.implode(', ', array_keys($changes)), ['changes' => $changes]);
+                if ($row === null) {
+                    throw new \RuntimeException('The audit log could not be written, so the settings were not changed.');
+                }
+            }
+
+            return $after;
+        });
 
         return response()->json($after);
     }

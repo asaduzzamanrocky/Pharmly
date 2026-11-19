@@ -13,6 +13,26 @@ class AuditLogger
      * @param  array<string,mixed>  $meta
      * @param  array{tokens_in?:int,tokens_out?:int,cost?:float}  $usage
      */
+    /**
+     * What changed between two sets of values: [key => ['old' => ..., 'new' => ...]], only for keys whose value differs.
+     *
+     * @param  array<string,mixed>  $old
+     * @param  array<string,mixed>  $new
+     * @return array<string,array{old:mixed,new:mixed}>
+     */
+    public static function changes(array $old, array $new): array
+    {
+        $out = [];
+        foreach ($new as $key => $value) {
+            $before = $old[$key] ?? null;
+            if ((string) ($before ?? '') !== (string) ($value ?? '')) {
+                $out[$key] = ['old' => $before, 'new' => $value];
+            }
+        }
+
+        return $out;
+    }
+
     public function record(string $action, ?User $user = null, ?Model $subject = null, ?string $description = null, array $meta = [], string $actor = 'user', ?string $actorName = null, array $usage = []): ?AuditLog
     {
         try {
