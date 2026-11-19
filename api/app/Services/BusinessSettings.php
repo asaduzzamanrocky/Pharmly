@@ -31,6 +31,7 @@ class BusinessSettings
         'credit_limit_enabled' => '0',       // 1 = sales on account are checked against the customer's credit limit
         'default_credit_limit' => '0.00',    // BDT limit for customers who have none of their own (0 = no credit allowed)
         'chat_retention_days' => '90',       // customer chat messages older than this lose their text (rows kept); minimum 30
+        'request_retention_days' => '90',    // closed (fulfilled / cancelled) medicine requests older than this, counted from closing, lose name, phone and note; minimum 30
         'task_note_retention_days' => '90',  // closed agent tasks older than this (counted from closing) lose notes and personal text; minimum 30
         'audit_retention_days' => '365',     // audit rows older than this lose personal free text (never deleted); minimum 90
         'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders

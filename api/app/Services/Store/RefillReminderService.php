@@ -5,6 +5,7 @@ namespace App\Services\Store;
 use App\Models\RefillReminder;
 use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
+use App\Services\ControlledList;
 use App\Services\Messaging\MessageProvider;
 
 /**
@@ -24,7 +25,7 @@ class RefillReminderService
 
         $due = RefillReminder::query()->with(['account', 'medicine'])->where('active', true)->whereDate('next_due_date', '<=', $today)
             ->whereHas('account', fn ($q) => $q->where('reminders_opt_in', true)->whereNotNull('phone_verified_at'))
-            ->whereHas('medicine', fn ($q) => $q->where('is_active', true)->where('is_controlled', false))
+            ->whereHas('medicine', fn ($q) => app(ControlledList::class)->whereNotControlled($q->where('is_active', true)))
             ->get()->groupBy('store_account_id');
 
         $sent = 0;

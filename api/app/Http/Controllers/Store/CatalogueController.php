@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\BusinessSettings;
+use App\Services\ControlledList;
 use App\Services\Payments\PaymentManager;
 use App\Services\Store\StoreCatalogue;
 use Illuminate\Http\JsonResponse;
@@ -76,7 +77,7 @@ class CatalogueController extends Controller
         $medicine = $this->catalogue->find($id);
         abort_unless($medicine, 404, 'Product not found.');
 
-        if ($medicine->is_controlled) {
+        if (app(ControlledList::class)->isControlledMedicine($medicine)) {
             return response()->json($this->catalogue->presentControlled($medicine));
         }
 

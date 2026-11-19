@@ -39,6 +39,8 @@ export interface BusinessSettings {
   chat_retention_days: string;
   /** Closed agent tasks lose notes and personal text this many days after they closed (rows kept); at least 30. */
   task_note_retention_days: string;
+  /** Closed medicine requests lose name, phone and note this many days after closing (rows kept); at least 30. */
+  request_retention_days: string;
   /** Flat home-delivery fee (BDT) for online orders. */
   delivery_fee: string;
 }
@@ -91,5 +93,6 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   audit_retention_days: "365",
   chat_retention_days: "90",
   task_note_retention_days: "90",
+  request_retention_days: "90",
   delivery_fee: "60.00",
 };

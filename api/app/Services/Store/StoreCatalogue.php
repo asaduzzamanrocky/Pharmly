@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\BusinessSettings;
+use App\Services\ControlledList;
 use App\Services\PosSearchService;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -26,7 +27,7 @@ class StoreCatalogue
     /** Stock numbers are capped so the store never reveals exact shelf quantities. */
     public const STOCK_CAP = 100;
 
-    public function __construct(private PosSearchService $pos, private BusinessSettings $settings) {}
+    public function __construct(private PosSearchService $pos, private BusinessSettings $settings, private ControlledList $controlled) {}
 
     public function rxEnabled(): bool
     {
@@ -53,7 +54,8 @@ class StoreCatalogue
             $q->where('medicines.is_online', true);
         }
         if (! $withControlled) {
-            $q->where('medicines.is_controlled', false);
+            // Not controlled: the flag is off AND the generic is not on the Admin-managed controlled list.
+            $this->controlled->whereNotControlled($q);
         }
 
         return $inStockOnly
@@ -121,7 +123,7 @@ class StoreCatalogue
     /** Top-level categories that have at least one listed medicine (with the count). */
     public function categories(): array
     {
-        $counts = Medicine::query()->where('is_active', true)->where('is_controlled', false)->whereNotNull('category_id')
+        $counts = $this->controlled->whereNotControlled(Medicine::query()->where('is_active', true))->whereNotNull('category_id')
             ->selectRaw('category_id, COUNT(*) AS n')->groupBy('category_id')->pluck('n', 'category_id');
         $categories = Category::orderBy('name')->get(['id', 'name', 'parent_id']);
 

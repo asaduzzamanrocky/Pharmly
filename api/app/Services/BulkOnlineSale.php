@@ -24,7 +24,7 @@ class BulkOnlineSale
         'already_offline' => 'Already not sold online',
     ];
 
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private ControlledList $controlled) {}
 
     /** @param  array{search?:?string,category_id?:?int,brand_id?:?int,generic_id?:?int}  $filter */
     public static function hasFilter(array $filter): bool
@@ -60,7 +60,7 @@ class BulkOnlineSale
         $q = clone $matching;
 
         if ($action === 'on') {
-            return $q->where('is_active', true)->where('is_controlled', false)->where('requires_prescription', false)->where('is_online', false);
+            return $this->controlled->whereNotControlled($q->where('is_active', true))->where('requires_prescription', false)->where('is_online', false);
         }
 
         return $q->where('is_online', true);
@@ -76,10 +76,12 @@ class BulkOnlineSale
         $skipped = [];
         if ($action === 'on') {
             // Each skipped medicine is counted once, under the first reason that applies.
-            $skipped['controlled'] = (clone $m)->where('is_controlled', true)->count();
-            $skipped['prescription'] = (clone $m)->where('is_controlled', false)->where('requires_prescription', true)->count();
-            $skipped['inactive'] = (clone $m)->where('is_controlled', false)->where('requires_prescription', false)->where('is_active', false)->count();
-            $skipped['already_online'] = (clone $m)->where('is_controlled', false)->where('requires_prescription', false)->where('is_active', true)->where('is_online', true)->count();
+            // Controlled = the flag on OR the generic on the controlled list (ControlledList).
+            $skipped['controlled'] = $this->controlled->whereControlled(clone $m)->count();
+            $notControlled = fn () => $this->controlled->whereNotControlled(clone $m);
+            $skipped['prescription'] = $notControlled()->where('requires_prescription', true)->count();
+            $skipped['inactive'] = $notControlled()->where('requires_prescription', false)->where('is_active', false)->count();
+            $skipped['already_online'] = $notControlled()->where('requires_prescription', false)->where('is_active', true)->where('is_online', true)->count();
         } else {
             $skipped['already_offline'] = (clone $m)->where('is_online', false)->count();
         }
@@ -119,8 +121,8 @@ class BulkOnlineSale
 
                 if ($action === 'on') {
                     // The refusal is in the write itself: controlled, prescription and inactive rows can never match this UPDATE.
-                    $changed += Medicine::query()->whereIn('id', $ids500)
-                        ->where('is_controlled', false)->where('requires_prescription', false)->where('is_active', true)
+                    $changed += $this->controlled->whereNotControlled(Medicine::query()->whereIn('id', $ids500))
+                        ->where('requires_prescription', false)->where('is_active', true)
                         ->update(['is_online' => true, 'updated_at' => now()]);
                     $this->refuseIfControlledOnline($ids500);
                 } else {
@@ -146,7 +148,7 @@ class BulkOnlineSale
     /** Last line of defence: a controlled medicine that is online after the write rolls everything back. */
     protected function refuseIfControlledOnline(array $ids): void
     {
-        if (Medicine::query()->whereIn('id', $ids)->where('is_controlled', true)->where('is_online', true)->exists()) {
+        if ($this->controlled->whereControlled(Medicine::query()->whereIn('id', $ids))->where('is_online', true)->exists()) {
             throw new \LogicException('A controlled medicine can never be sold online.');
         }
     }

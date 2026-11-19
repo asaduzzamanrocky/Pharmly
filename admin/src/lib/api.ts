@@ -65,7 +65,9 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
     Accept: "application/json",
     "X-Requested-With": "XMLHttpRequest",
   };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  // A FormData body (file upload) gets its multipart Content-Type from the browser.
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const xsrf = readCookie("XSRF-TOKEN");
   if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
   // An Admin may work in another branch or in all of them (chosen in the header; the API ignores it for everyone else).
@@ -82,7 +84,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
       method,
       credentials: "include",
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Cannot reach the API. Is `php artisan serve` running?");

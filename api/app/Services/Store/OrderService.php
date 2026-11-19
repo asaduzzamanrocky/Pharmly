@@ -14,6 +14,7 @@ use App\Models\StoreAccount;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
+use App\Services\ControlledList;
 use App\Services\Couriers\CourierManager;
 use App\Services\StockService;
 use App\Support\BranchContext;
@@ -58,8 +59,9 @@ class OrderService
             $m = $medicines->get($item['medicine_id']);
             $key = "items.$i.medicine_id";
 
-            if (! $m || ! $m->is_active || ! $m->is_online || $m->is_controlled) {
-                $errors[$key] = $m && $m->is_controlled
+            $isControlled = $m && app(ControlledList::class)->isControlledMedicine($m);
+            if (! $m || ! $m->is_active || ! $m->is_online || $isControlled) {
+                $errors[$key] = $m && $isControlled
                     ? 'Controlled medicines cannot be ordered online.'
                     : 'This product is not available online.';
 
@@ -196,7 +198,7 @@ class OrderService
             }
 
             foreach ($order->items()->with('medicine')->get() as $item) {
-                if ($item->medicine->is_controlled) {
+                if (app(ControlledList::class)->isControlledMedicine($item->medicine)) {
                     $this->fail("{$item->medicine_name} is a controlled medicine and cannot be sold online.");
                 }
 

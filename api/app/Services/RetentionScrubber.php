@@ -19,6 +19,50 @@ class RetentionScrubber
     /** How many masked examples a dry run shows per table. */
     public const EXAMPLES = 3;
 
+    public function requestDays(): int
+    {
+        return max(self::MIN_DAYS, (int) $this->settings->all()['request_retention_days']);
+    }
+
+    /**
+     * Closed (fulfilled or cancelled) medicine requests older than the setting, counted from the closing time, lose the customer's
+     * name, phone, note, the staff note and the IP address. Rows, ids, the medicine link, the free-text medicine name, status and all
+     * timestamps stay. Open requests (new, contacted, available) are never touched.
+     *
+     * @return array{cutoff:string,checked:int,scrubbed:int,skipped:int,examples:array<int,array<string,mixed>>}
+     */
+    public function scrubRequests(?int $days = null, bool $dryRun = false, ?Carbon $now = null): array
+    {
+        $days = max(self::MIN_DAYS, $days ?? $this->requestDays());
+        $cutoff = ($now ?? now())->copy()->subDays($days)->utc();
+        $checked = $scrubbed = 0;
+        $examples = [];
+
+        DB::table('medicine_requests')->whereIn('status', ['fulfilled', 'cancelled'])->whereNull('scrubbed_at')
+            ->whereRaw('COALESCE(closed_at, updated_at) < ?', [$cutoff->toDateTimeString()])->orderBy('id')
+            ->chunkById(500, function ($rows) use (&$checked, &$scrubbed, &$examples, $dryRun) {
+                foreach ($rows as $row) {
+                    $checked++;
+                    $scrubbed++;
+                    if ($dryRun) {
+                        if (count($examples) < self::EXAMPLES) {
+                            $examples[] = ['id' => $row->id, 'status' => $row->status, 'customer_name' => '[removed]', 'phone' => '[removed]', 'note' => $row->note === null ? null : '[removed]'];
+                        }
+
+                        continue;
+                    }
+                    DB::table('medicine_requests')->where('id', $row->id)->update([
+                        'customer_name' => '[removed]', 'phone' => '[removed]',
+                        'note' => $row->note === null ? null : '[removed]',
+                        'staff_note' => $row->staff_note === null ? null : '[removed]',
+                        'ip' => null, 'scrubbed_at' => now(),
+                    ]);
+                }
+            });
+
+        return ['cutoff' => $cutoff->toDateString(), 'checked' => $checked, 'scrubbed' => $scrubbed, 'skipped' => 0, 'examples' => $examples];
+    }
+
     /** Closed tasks: their retention is counted from when they were decided or carried out. */
     private const CLOSED = ['done', 'rejected', 'failed'];
 

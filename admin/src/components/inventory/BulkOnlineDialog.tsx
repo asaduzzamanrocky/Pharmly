@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ControlledListWarning from "@/components/inventory/ControlledListWarning";
 import { selectClass } from "@/components/ui/data-table-parts";
 import { api, type Brand, type Category, type Generic } from "@/lib/api";
 import { describeError, useOptions } from "@/lib/useResource";
@@ -95,6 +96,7 @@ export default function BulkOnlineDialog({ open, onClose, onDone, initial }: { o
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
+          <ControlledListWarning />
           <div className="flex gap-4">
             <label className="flex items-center gap-2">
               <input type="radio" name="bulk-action" checked={action === "on"} onChange={() => { setAction("on"); reset(); }} /> Switch ON

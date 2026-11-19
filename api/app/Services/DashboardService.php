@@ -26,7 +26,12 @@ class DashboardService
         $team = $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
         $tz = config('app.shop_timezone');
 
-        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null];
+        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null, 'controlled_list' => null];
+
+        if ($user->hasRole('Admin')) {
+            // The warning stays until an Admin has imported a controlled list marked as official.
+            $out['controlled_list'] = app(ControlledList::class)->status();
+        }
 
         if ($isManager) {
             $out['sales'] = $this->salesFigures();

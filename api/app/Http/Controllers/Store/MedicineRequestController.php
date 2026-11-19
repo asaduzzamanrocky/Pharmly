@@ -68,7 +68,7 @@ class MedicineRequestController extends Controller
     {
         $r = MedicineRequest::query()->where('store_account_id', $request->user()->id)->findOrFail($id);
         abort_unless(in_array($r->status, MedicineRequest::OPEN, true), 422, 'This request is already closed.');
-        $r->update(['status' => MedicineRequest::CANCELLED]);
+        $r->update(['status' => MedicineRequest::CANCELLED, 'closed_at' => now()]);
 
         return response()->json($this->present($r->load('medicine:id,name')));
     }

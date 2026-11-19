@@ -26,7 +26,7 @@ class MedicineRequest extends Model
 
     protected $fillable = [
         'medicine_id', 'free_name', 'strength', 'dosage_form', 'quantity', 'store_account_id', 'phone', 'customer_name',
-        'note', 'status', 'assigned_to', 'staff_note', 'contacted_at', 'available_at', 'notified_at', 'fulfilled_at', 'ip',
+        'note', 'status', 'assigned_to', 'staff_note', 'contacted_at', 'available_at', 'notified_at', 'fulfilled_at', 'closed_at', 'scrubbed_at', 'ip',
     ];
 
     protected $casts = [
@@ -35,6 +35,8 @@ class MedicineRequest extends Model
         'available_at' => 'datetime',
         'notified_at' => 'datetime',
         'fulfilled_at' => 'datetime',
+        'closed_at' => 'datetime',
+        'scrubbed_at' => 'datetime',
     ];
 
     public function medicine(): BelongsTo

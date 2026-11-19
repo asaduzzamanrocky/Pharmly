@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\ControlledList;
 use App\Services\MedicineImporter;
 use Illuminate\Console\Command;
 
@@ -18,6 +19,9 @@ class MedicineImportCommand extends Command
     public function handle(MedicineImporter $importer): int
     {
         $file = (string) $this->argument('file');
+        if (! app(ControlledList::class)->officialLoaded()) {
+            $this->components->warn('Controlled list not loaded from an official source. Medicines flagged controlled in the file stay controlled, but nothing else is recognised.');
+        }
         if (! is_file($file)) {
             $this->components->error("File not found: $file");
 

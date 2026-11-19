@@ -8,6 +8,7 @@ use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\AuditLogger;
 use App\Services\BulkOnlineSale;
+use App\Services\ControlledList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
@@ -90,7 +91,7 @@ class BulkOnlineSaleTest extends TestCase
 
         // and the service refuses a controlled medicine that somehow ended up online
         $controlled->forceFill(['is_online' => true])->save();
-        $svc = new class(app(AuditLogger::class)) extends BulkOnlineSale
+        $svc = new class(app(AuditLogger::class), app(ControlledList::class)) extends BulkOnlineSale
         {
             public function check(array $ids): void
             {

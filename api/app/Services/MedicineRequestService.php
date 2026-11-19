@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Batch;
-use App\Models\Generic;
 use App\Models\Medicine;
 use App\Models\MedicineRequest;
 use App\Models\StoreAccount;
@@ -19,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  */
 class MedicineRequestService
 {
-    public function __construct(private MessageProvider $messages, private AuditLogger $audit) {}
+    public function __construct(private MessageProvider $messages, private AuditLogger $audit, private ControlledList $controlled) {}
 
     private static function norm(?string $s): string
     {
@@ -37,19 +36,10 @@ class MedicineRequestService
         return (int) Batch::query()->where('medicine_id', $medicineId)->sellable()->sum('qty_available');
     }
 
-    /** True when the name (or generic) is a controlled medicine in the catalogue. */
+    /** A typed name that is (or is close to) a controlled generic or brand: case, punctuation and small spelling slips ignored. */
     private function looksControlled(string $name): bool
     {
-        $n = self::norm($name);
-        if ($n === '') {
-            return false;
-        }
-
-        $byName = Medicine::query()->where('is_controlled', true)->whereRaw('LOWER(name) = ?', [$n])->exists();
-        $byGeneric = Generic::query()->whereRaw('LOWER(name) = ?', [$n])
-            ->whereIn('id', Medicine::query()->where('is_controlled', true)->whereNotNull('generic_id')->select('generic_id'))->exists();
-
-        return $byName || $byGeneric;
+        return $this->controlled->matchText($name) !== null;
     }
 
     /**
@@ -73,10 +63,10 @@ class MedicineRequestService
                 $this->refuse('name', 'Type the medicine name.');
             }
             // A typed name that is a catalogue medicine is linked to it (so demand adds up under one name).
-            $medicine = Medicine::query()->where('is_active', true)->where('is_controlled', false)->whereRaw('LOWER(name) = ?', [self::norm($free)])->first();
+            $medicine = $this->controlled->whereNotControlled(Medicine::query()->where('is_active', true))->whereRaw('LOWER(name) = ?', [self::norm($free)])->first();
         }
 
-        if (($medicine && $medicine->is_controlled) || ($free !== null && ! $medicine && $this->looksControlled($free))) {
+        if (($medicine && $this->controlled->isControlledMedicine($medicine)) || ($free !== null && $this->looksControlled($free))) {
             $this->refuse('medicine_id', 'Available in store only, with prescription. It cannot be requested online.');
         }
 
@@ -136,6 +126,8 @@ class MedicineRequestService
                 MedicineRequest::FULFILLED => $r->fulfilled_at = now(),
                 default => null,
             };
+            // The retention clock starts when a request closes; reopening it stops the clock.
+            $r->closed_at = in_array($data['status'], [MedicineRequest::FULFILLED, MedicineRequest::CANCELLED], true) ? now() : null;
         }
         if (array_key_exists('assigned_to', $data)) {
             $r->assigned_to = $data['assigned_to'];

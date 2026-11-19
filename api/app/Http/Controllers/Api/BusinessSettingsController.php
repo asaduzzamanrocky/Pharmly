@@ -52,6 +52,7 @@ class BusinessSettingsController extends Controller
             'audit_retention_days' => ['sometimes', 'integer', 'min:90', 'max:3650'],
             'chat_retention_days' => ['sometimes', 'integer', 'min:30', 'max:3650'],
             'task_note_retention_days' => ['sometimes', 'integer', 'min:30', 'max:3650'],
+            'request_retention_days' => ['sometimes', 'integer', 'min:30', 'max:3650'],
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
         $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');

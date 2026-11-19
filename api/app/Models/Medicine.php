@@ -2,12 +2,23 @@
 
 namespace App\Models;
 
+use App\Services\ControlledList;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Medicine extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        // A medicine marked controlled brings its generic onto the controlled list, so its other brands are caught too.
+        static::saved(function (Medicine $m) {
+            if ($m->is_controlled && ($m->wasRecentlyCreated || $m->wasChanged(['is_controlled', 'generic_id', 'generic_name']))) {
+                app(ControlledList::class)->ensureFromMedicine($m);
+            }
+        });
+    }
 
     protected $fillable = [
         'name',

@@ -29,6 +29,7 @@ class PrivacyScrubCommand extends Command
             $now = Carbon::parse($this->option('as-of'), config('app.shop_timezone'));
         }
 
+        $r = $retention->scrubRequests(null, $dry, $now);
         $a = $audit->run(null, $dry, $now);
         $t = $retention->scrubTasks(null, $dry, $now);
         $failed = false;
@@ -46,10 +47,11 @@ class PrivacyScrubCommand extends Command
             ['audit_logs', $a['checked'], $a['scrubbed'], '-'],
             ['chat_messages', $c['checked'], $c['scrubbed'], $c['skipped']],
             ['agent_tasks', $t['checked'], $t['scrubbed'], $t['skipped']],
+            ['medicine_requests (closed)', $r['checked'], $r['scrubbed'], '- (open ones are never touched)'],
         ]);
 
         if ($dry) {
-            foreach (['audit_logs' => $a['examples'], 'chat_messages' => $c['examples'], 'agent_tasks' => $t['examples']] as $table => $examples) {
+            foreach (['audit_logs' => $a['examples'], 'chat_messages' => $c['examples'], 'agent_tasks' => $t['examples'], 'medicine_requests' => $r['examples']] as $table => $examples) {
                 $this->line("<fg=cyan>$table</> masked examples (".count($examples).' shown):');
                 foreach ($examples as $example) {
                     $this->line('  '.json_encode($example, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -60,10 +62,10 @@ class PrivacyScrubCommand extends Command
             }
         }
 
-        if (! $dry && ($c['scrubbed'] > 0 || $t['scrubbed'] > 0)) {
+        if (! $dry && ($c['scrubbed'] > 0 || $t['scrubbed'] > 0 || $r['scrubbed'] > 0)) {
             app(AuditLogger::class)->record(
-                'privacy.scrubbed', null, null, "Personal text removed: {$c['scrubbed']} chat messages, {$t['scrubbed']} closed agent tasks",
-                ['chat_messages' => $c['scrubbed'], 'agent_tasks' => $t['scrubbed'], 'chat_days' => $retention->chatDays(), 'task_days' => $retention->taskDays()], 'system',
+                'privacy.scrubbed', null, null, "Personal text removed: {$c['scrubbed']} chat messages, {$t['scrubbed']} closed agent tasks, {$r['scrubbed']} closed medicine requests",
+                ['chat_messages' => $c['scrubbed'], 'agent_tasks' => $t['scrubbed'], 'medicine_requests' => $r['scrubbed'], 'request_days' => $retention->requestDays(), 'chat_days' => $retention->chatDays(), 'task_days' => $retention->taskDays()], 'system',
             );
         }
 

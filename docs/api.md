@@ -63,6 +63,20 @@ implemented yet.
 | PUT/PATCH | `/medicines/{id}` | Update |
 | DELETE | `/medicines/{id}` | Delete |
 
+### Controlled list (`/controlled-generics`, Admin only)
+
+The Admin-managed table of controlled generics. **A medicine is controlled when its own flag `is_controlled` is on OR its generic is on this list** (one rule, `App\Services\ControlledList`, used by the storefront listing and product page, medicine requests, bulk Sell online, online checkout / confirmation, refill reminders and the catalogue import). It is **never pre-filled from memory**: it starts with the generics of medicines already marked controlled (source "Generic of a medicine already marked controlled"), and a medicine later marked controlled adds its generic automatically (audit `controlled_list.auto_added`). Everything else is added by an Admin.
+
+| Endpoint | Does |
+|---|---|
+| `GET /controlled-generics?search=` | Paginated entries (name, drug class, source, `is_official`, added by) |
+| `GET /controlled-generics/status` | `{official_loaded, entries, official_entries, warning}`; `warning` is "Controlled list not loaded from an official source" until an Admin has imported a list marked official (the same object is in `GET /dashboard` as `controlled_list`, Admin only) |
+| `POST /controlled-generics` `{name, drug_class_id?, source?}` | Add one by hand (never official). Names are unique ignoring case, punctuation and spacing (422). Audit `controlled_list.added` |
+| `DELETE /controlled-generics/{id}` | Remove. Audit `controlled_list.removed`. Medicines already flagged stay controlled |
+| `POST /controlled-generics/import` (multipart) `file` (CSV, 2 MB), `official` (0/1), `source_label`, `preview` (0/1) | CSV with a `name` / `generic` / `generic_name` column (optional `drug_class`), or one column of names. **Preview changes nothing** and returns rows read, `new`, `already_on_list`, `will_be_marked_official`, `duplicates_in_file`, `unknown_drug_class`, bad rows (with line numbers) and examples. Applying runs in one transaction with one audit entry `controlled_list.imported`. `official=1` needs a `source_label` (422) and also marks names already on the list as official |
+
+Matching of a typed name (`ControlledList::matchText`): case, punctuation and spacing are ignored; a one-letter slip is tolerated for names up to 8 letters and two letters above that (names under 5 letters must match exactly); each word of the typed text is compared too ("diazepam 5mg tablet"); both generic names (the list and the generics of controlled medicines) and brand names (controlled medicines and every brand of a listed generic) are checked. All other roles get 403, a guest 401.
+
 ### `POST /medicines/bulk-online` (Admin only)
 
 Switch "sold online" on or off for many medicines. Body: `action` (`on` / `off`), at least one filter (`search`, `category_id`, `brand_id`, `generic_id`; never the whole catalogue), and either `preview: true` or `expected_count` (the `will_change` the admin saw).
@@ -686,6 +700,8 @@ A customer asks for a medicine the shop does not have. **A request never reserve
 | `GET /medicine-requests/summary` | `counts` per status and `demand`: open requests grouped by medicine (or typed name), most requested first |
 | `PUT /medicine-requests/{id}` `{status?, assigned_to?, staff_note?}` | Statuses: new, contacted, available, cancelled, fulfilled. Audit entry `medicine_request.updated` with old / new status |
 | `POST /medicine-requests/{id}/notify` | Sends "it is available" through `MessageProvider` (fake driver: written to the log). Only for status `available` (422 otherwise). Audit `medicine_request.notified` (no phone number in the text) |
+
+**Retention:** `request_retention_days` (Admin only, audited, default 90, minimum 30; `PUT /settings/business`). The nightly `php artisan privacy:scrub` blanks the customer name, phone, note, staff note and IP of requests that are `fulfilled` or `cancelled` and were closed more than that many days ago (`closed_at`; the clock stops if a request is reopened). Rows, ids, the medicine link, the typed medicine name, status, quantity and all timestamps stay; `scrubbed_at` marks a done row; open requests (new, contacted, available) are never touched. `privacy:scrub --dry-run [--as-of=YYYY-MM-DD]` has a `medicine_requests (closed)` line and masked examples.
 
 When a sellable batch (not expired, quantity above zero) is created, or a batch's quantity goes up, every `new` / `contacted` request for that medicine becomes `available` (closed ones stay closed). `GET /dashboard` has `requests` (`new`, `available`, `top_missing`) for Admin, Manager and Pharmacist; the reorder agent adds an information proposal "Customers are asking for N medicines you do not stock" (it orders nothing).
 
