@@ -31,6 +31,8 @@ export interface OrderRow {
   requires_prescription: boolean;
   items_count: number;
   customer: { id: number; name: string; phone: string };
+  /** True for a Manager looking at a prescription order: only order_no, total and status are sent. */
+  restricted?: boolean;
 }
 
 export interface PrescriptionInfo {

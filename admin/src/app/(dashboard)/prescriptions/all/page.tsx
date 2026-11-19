@@ -126,12 +126,12 @@ function ReviewDialog({
 
 export default function PrescriptionsPage() {
   const { hasRole } = useAuth();
-  const allowed = hasRole("Admin", "Manager", "Pharmacist");
+  const allowed = hasRole("Admin", "Pharmacist");
   const [status, setStatus] = useState("pending");
   const [open, setOpen] = useState<PrescriptionRow | null>(null);
   const list = usePaginated<PrescriptionRow>("/api/prescriptions", 10, { status });
 
-  if (!allowed) return <p className="text-muted-foreground">Only the pharmacy team can see prescriptions.</p>;
+  if (!allowed) return <p className="text-muted-foreground">Only an Admin or a Pharmacist can see prescriptions: they are private health records.</p>;
 
   return (
     <div className="space-y-6">

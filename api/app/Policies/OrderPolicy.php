@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Order;
 use App\Models\User;
 
 /** Online orders: the counter team runs them, the delivery person sees them and marks delivery. */
@@ -15,6 +16,12 @@ class OrderPolicy
     public function view(User $user): bool
     {
         return $this->viewAny($user);
+    }
+
+    /** A Manager sees only order no, total and status of a prescription order; patient, items, notes and address are for Admin / Pharmacist. */
+    public function viewDetails(User $user, Order $order): bool
+    {
+        return ! $order->requires_prescription || ! $user->hasRole('Manager') || $user->hasAnyRole(['Admin', 'Pharmacist']);
     }
 
     /** Confirm, pack, ship, cancel. */

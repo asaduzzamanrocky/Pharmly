@@ -242,6 +242,50 @@ class OnlineOrdersApiTest extends TestCase
         $this->as($this->token)->post($url, ['file' => UploadedFile::fake()->image('b.jpg')], ['Accept' => 'application/json'])->assertCreated();
     }
 
+    public function test_a_manager_sees_only_order_no_total_and_status_of_a_prescription_order_and_gets_403_on_the_details(): void
+    {
+        \Storage::fake('local');
+        [$rx, $order] = $this->rxOrder();
+        $this->as($this->token)->post("/api/store/orders/{$order['order_no']}/prescriptions", ['file' => UploadedFile::fake()->image('a.jpg'), 'doctor_name' => 'Dr. Akter'], ['Accept' => 'application/json'])->assertCreated();
+        $pid = Prescription::first()->id;
+        $manager = $this->staff('Manager');
+
+        // prescription endpoints: patient, doctor and image are Admin / Pharmacist only
+        $this->asStaff($manager)->getJson('/api/prescriptions')->assertForbidden();
+        $this->asStaff($manager)->getJson("/api/prescriptions/$pid")->assertForbidden();
+        $this->asStaff($manager)->getJson("/api/prescriptions/$pid/file")->assertForbidden();
+        $this->asStaff($this->staff('Cashier'))->getJson("/api/prescriptions/$pid")->assertForbidden();
+        foreach (['Pharmacist', 'Admin'] as $role) {
+            $this->asStaff($this->staff($role))->getJson("/api/prescriptions/$pid")->assertOk()->assertJsonPath('doctor_name', 'Dr. Akter');
+        }
+
+        // order list: only order no, total and status; the detail is 403
+        $row = $this->asStaff($manager)->getJson('/api/online-orders')->assertOk()->json('data.0');
+        $this->assertSame(['id', 'order_no', 'requires_prescription', 'restricted', 'status', 'total'], collect($row)->keys()->sort()->values()->all());
+        $this->assertSame($order['order_no'], $row['order_no']);
+        $this->asStaff($manager)->getJson("/api/online-orders/{$order['id']}")->assertForbidden();
+        $this->asStaff($manager)->getJson('/api/online-orders?search='.urlencode($this->customer->name ?? 'zzz-none'))->assertOk()->assertJsonCount(0, 'data');   // cannot find it by patient name
+
+        // an action by a Manager does not leak the details either
+        $this->asStaff($manager)->postJson("/api/online-orders/{$order['id']}/cancel", ['reason' => 'test'])->assertOk()->assertJsonPath('restricted', true)->assertJsonMissingPath('customer');
+
+        // a pharmacist and an Admin still see everything
+        foreach (['Pharmacist', 'Admin'] as $role) {
+            $this->asStaff($this->staff($role))->getJson("/api/online-orders/{$order['id']}")->assertOk()->assertJsonPath('items.0.name', 'Amoxil 500 mg')->assertJsonStructure(['customer', 'prescriptions']);
+        }
+    }
+
+    public function test_a_manager_still_sees_normal_online_orders_in_full(): void
+    {
+        $m = $this->medicine('Napa');
+        $this->batch($m, 100);
+        $order = $this->place($this->checkout($m))['order'];
+        $manager = $this->staff('Manager');
+
+        $this->asStaff($manager)->getJson("/api/online-orders/{$order['id']}")->assertOk()->assertJsonStructure(['customer', 'items', 'address']);
+        $this->asStaff($manager)->getJson('/api/online-orders')->assertOk()->assertJsonStructure(['data' => [['customer', 'payment_method']]]);
+    }
+
     public function test_prescriptions_cannot_be_added_to_orders_that_do_not_need_one(): void
     {
         \Storage::fake('local');

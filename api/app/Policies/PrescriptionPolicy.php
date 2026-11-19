@@ -4,12 +4,13 @@ namespace App\Policies;
 
 use App\Models\User;
 
-/** Prescriptions are private health records: only the pharmacy team sees them, a pharmacist verifies. */
+/** Prescriptions are private health records: only an Admin or a Pharmacist sees them, a pharmacist verifies. */
 class PrescriptionPolicy
 {
+    /** Patient, doctor, notes and image are health records: Admin and Pharmacist only (a Manager gets 403). */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
+        return $user->hasAnyRole(['Admin', 'Pharmacist']);
     }
 
     public function view(User $user): bool

@@ -9,6 +9,19 @@ use App\Models\Prescription;
 /** The JSON shape of an online order, for the customer (storefront) and for staff (admin). */
 class OrderPresenter
 {
+    /** What a Manager may see of a prescription order. */
+    public static function restricted(Order $order): array
+    {
+        return [
+            'id' => $order->id,
+            'order_no' => $order->order_no,
+            'status' => $order->status,
+            'total' => $order->total,
+            'requires_prescription' => true,
+            'restricted' => true,
+        ];
+    }
+
     public static function toArray(Order $order, bool $staff = false): array
     {
         $order->loadMissing(['items', 'delivery', 'prescriptions']);

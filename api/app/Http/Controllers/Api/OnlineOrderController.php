@@ -33,6 +33,8 @@ class OnlineOrderController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
+        $limited = $this->isLimited($request);
+
         $query = Order::query()->with('customer:id,name,phone')->withCount('items')
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s));
 
@@ -40,11 +42,16 @@ class OnlineOrderController extends Controller
             $like = '%'.str_replace(['%', '_', '\\'], '', $search).'%';
             $phone = '%'.str_replace(['%', '_', '\\'], '', Customer::phoneSearchTerm($search)).'%';
             $query->where(fn (Builder $q) => $q->where('order_no', 'like', $like)
-                ->orWhereHas('customer', fn ($c) => $c->where('phone', 'like', $phone)->orWhere('name', 'like', $like)));
+                ->orWhere(function (Builder $q2) use ($phone, $like, $limited) {
+                    $q2->whereHas('customer', fn ($c) => $c->where(fn ($w) => $w->where('phone', 'like', $phone)->orWhere('name', 'like', $like)));
+                    if ($limited) {
+                        $q2->where('requires_prescription', false);   // a Manager cannot find a prescription order by patient
+                    }
+                }));
         }
 
         $page = $query->latest('id')->paginate((int) ($data['per_page'] ?? 15))->withQueryString();
-        $page->getCollection()->transform(fn (Order $o) => [
+        $page->getCollection()->transform(fn (Order $o) => $limited && $o->requires_prescription ? OrderPresenter::restricted($o) : [
             'id' => $o->id,
             'order_no' => $o->order_no,
             'status' => $o->status,
@@ -75,6 +82,7 @@ class OnlineOrderController extends Controller
     public function show(Order $order): JsonResponse
     {
         $this->authorize('view', $order);
+        $this->authorize('viewDetails', $order);
 
         return response()->json(OrderPresenter::toArray($order, staff: true));
     }
@@ -166,8 +174,20 @@ class OnlineOrderController extends Controller
         return $this->respond($this->orders->cancel($order, $data['reason'], $request->user()));
     }
 
+    /** A Manager (not Admin / Pharmacist) is limited to order no, total and status on prescription orders. */
+    private function isLimited(Request $request): bool
+    {
+        $u = $request->user();
+
+        return $u->hasRole('Manager') && ! $u->hasAnyRole(['Admin', 'Pharmacist']);
+    }
+
     private function respond(Order $order): JsonResponse
     {
-        return response()->json(OrderPresenter::toArray($order->fresh(), staff: true));
+        $order = $order->fresh();
+
+        return response()->json($this->isLimited(request()) && $order->requires_prescription
+            ? OrderPresenter::restricted($order)
+            : OrderPresenter::toArray($order, staff: true));
     }
 }

@@ -455,3 +455,11 @@ kept after delivery) needs a decision under the DGDA rules. Failed-login emails 
   command was shown on a scratch database filled with synthetic old rows (dropped afterwards). The demo database was checked before and after: identical.
 - **Names in audit text.** A chat request's audit entry used to contain the customer's name (from the task title). Going forward it only says "Chat request (chat_order)".
   Names inside audit rows written before this change are not removed by the scrub (it removes phone numbers, e-mail addresses and the free-text fields).
+
+### Prescription access: Admin and Pharmacist only (owner decisions 1 and 2)
+- **Decision 1 (done):** patient name, doctor, items, notes and the image of a prescription are for **Admin and Pharmacist only**. A **Manager** gets 403 on `/prescriptions` (list, detail, file) and, for an online order that needs a prescription,
+  sees only the order number, total and status in the list (`restricted: true`); the order detail is 403 and the order search cannot find it by customer name or phone. Orders without a prescription are unchanged for a Manager.
+  The Prescription Queue page is hidden from a Manager (a note is shown); the Online Orders list shows "Prescription order: details are for a pharmacist or an Admin" and does not open the dialog.
+  Side effects to know: a Manager can still cancel or refund a prescription order (the answer is the restricted shape) but cannot open it to pack or hand it over, so a Pharmacist or Admin does that. A **Delivery** user still sees the order (they need the address).
+  The Prescription Queue menu entry is still shown to a Manager (the page explains); say if it should be removed from the menu.
+- **Decision 2 (done, nothing to build):** a customer opening their own prescription file is **not** logged. Staff openings stay logged in `prescription_access_logs`.

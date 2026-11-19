@@ -349,21 +349,31 @@ export default function OnlineOrdersPage() {
               />
               {!list.error &&
                 list.items.map((o) => (
-                  <tr key={o.id} className="hover:bg-muted/30 cursor-pointer" onClick={() => setOpenId(o.id)}>
+                  <tr key={o.id} className={cn("hover:bg-muted/30", !o.restricted && "cursor-pointer")} onClick={() => !o.restricted && setOpenId(o.id)}>
                     <td className="px-5 py-3.5 text-sm">
                       <span className="font-mono">{o.order_no}</span>
-                      <p className="text-[11px] text-muted-foreground">
-                        {formatDhakaTime(o.placed_at)} &middot; {o.delivery_option}
-                      </p>
+                      {!o.restricted && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {formatDhakaTime(o.placed_at)} &middot; {o.delivery_option}
+                        </p>
+                      )}
                     </td>
-                    <td className="px-5 py-3.5 text-sm">
-                      {o.customer.name}
-                      <p className="text-[11px] text-muted-foreground">{o.customer.phone}</p>
-                    </td>
-                    <td className="px-5 py-3.5 text-sm hidden md:table-cell">
-                      {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}
-                      <p className="text-[11px] text-muted-foreground">{o.payment_status.replace("_", " ")}</p>
-                    </td>
+                    {o.restricted ? (
+                      <td colSpan={2} className="px-5 py-3.5 text-sm text-muted-foreground">
+                        Prescription order: details are for a pharmacist or an Admin.
+                      </td>
+                    ) : (
+                      <>
+                        <td className="px-5 py-3.5 text-sm">
+                          {o.customer.name}
+                          <p className="text-[11px] text-muted-foreground">{o.customer.phone}</p>
+                        </td>
+                        <td className="px-5 py-3.5 text-sm hidden md:table-cell">
+                          {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}
+                          <p className="text-[11px] text-muted-foreground">{o.payment_status.replace("_", " ")}</p>
+                        </td>
+                      </>
+                    )}
                     <td className="px-5 py-3.5 text-sm text-right">&#2547;{o.total}</td>
                     <td className="px-5 py-3.5 text-sm">
                       <StatusBadge status={o.status} />
