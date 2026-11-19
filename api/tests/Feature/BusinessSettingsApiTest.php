@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Agents\AgentRegistry;
+use App\Models\AgentTask;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Medicine;
+use App\Models\Prescription;
 use App\Models\Setting;
 use App\Models\Unit;
 use App\Models\User;
@@ -13,6 +16,7 @@ use App\Services\StockService;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\OpensShifts;
 use Tests\TestCase;
@@ -92,6 +96,92 @@ class BusinessSettingsApiTest extends TestCase
         $this->assertSame($count, AuditLog::where('action', 'settings.changed')->count(), 'saving the same values writes nothing');
     }
 
+    // ---- the reorder level is split out: Admin and Manager; the discount cap stays Admin only ----
+
+    public function test_a_manager_can_change_the_reorder_level_and_it_is_audited(): void
+    {
+        $manager = $this->actingAsRole('Manager');
+        $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => 25])->assertOk()->assertJsonPath('default_reorder_level', '25');
+        $this->getJson('/api/settings/business')->assertJsonPath('default_reorder_level', '25');
+
+        $row = AuditLog::where('action', 'settings.changed')->latest('id')->firstOrFail();
+        $this->assertSame($manager->id, (int) $row->user_id, 'who');
+        $this->assertSame(['old' => '10', 'new' => '25'], $row->meta['changes']['default_reorder_level']);
+        $this->assertCount(1, $row->meta['changes'], 'only the reorder level changed');
+
+        $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => 25])->assertOk();
+        $this->assertSame(1, AuditLog::where('action', 'settings.changed')->count(), 'the same value writes nothing');
+        $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => -1])->assertUnprocessable();
+        $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => 'many'])->assertUnprocessable();
+    }
+
+    public function test_an_admin_can_change_the_reorder_level_too_and_the_endpoint_changes_nothing_else(): void
+    {
+        $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid(['max_discount_percent' => 15]))->assertOk();
+        $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => 40, 'max_discount_percent' => 99, 'shop_name' => 'Hacked'])->assertOk();
+        $all = $this->getJson('/api/settings/business')->json();
+        $this->assertSame('40', $all['default_reorder_level']);
+        $this->assertSame('15.00', $all['max_discount_percent'], 'extra keys are ignored');
+        $this->assertSame('Rahman Pharmacy', $all['shop_name']);
+    }
+
+    public function test_a_manager_gets_403_on_the_discount_cap(): void
+    {
+        $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid(['max_discount_percent' => 10]))->assertOk();
+        $before = AuditLog::where('action', 'settings.changed')->count();
+
+        $this->actingAsRole('Manager');
+        $this->putJson('/api/settings/business', $this->valid(['max_discount_percent' => 50]))->assertForbidden();
+        $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => 20, 'max_discount_percent' => 50])->assertOk();
+        $this->assertSame('10.00', Setting::where('key', 'max_discount_percent')->value('value'), 'the cap is unchanged');
+        $this->assertSame($before + 1, AuditLog::where('action', 'settings.changed')->count(), 'only the reorder-level change was logged');
+    }
+
+    public function test_a_cashier_gets_403_on_both_the_reorder_level_and_the_discount_cap(): void
+    {
+        foreach (['Cashier', 'Pharmacist', 'Delivery'] as $role) {
+            $this->actingAsRole($role);
+            $this->putJson('/api/settings/stock-defaults', ['default_reorder_level' => 99])->assertForbidden();
+            $this->putJson('/api/settings/business', $this->valid(['max_discount_percent' => 99]))->assertForbidden();
+        }
+        $this->assertSame(0, Setting::count());
+        $this->assertSame(0, AuditLog::where('action', 'settings.changed')->count());
+    }
+
+    public function test_the_online_prescription_switch_and_the_ai_image_switch_are_admin_only_and_audited(): void
+    {
+        foreach (['Manager', 'Cashier'] as $role) {
+            $this->actingAsRole($role);
+            $this->putJson('/api/settings/business', $this->valid(['online_rx_enabled' => true]))->assertForbidden();
+            $this->putJson('/api/settings/business', $this->valid(['rx_image_to_ai_enabled' => true]))->assertForbidden();
+        }
+        $admin = $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/business', $this->valid(['online_rx_enabled' => true, 'rx_image_to_ai_enabled' => true]))->assertOk()
+            ->assertJsonPath('online_rx_enabled', '1')->assertJsonPath('rx_image_to_ai_enabled', '1');
+        $row = AuditLog::where('action', 'settings.changed')->latest('id')->firstOrFail();
+        $this->assertSame($admin->id, (int) $row->user_id);
+        $this->assertSame(['old' => '0', 'new' => '1'], $row->meta['changes']['online_rx_enabled']);
+        $this->assertSame(['old' => '0', 'new' => '1'], $row->meta['changes']['rx_image_to_ai_enabled']);
+    }
+
+    public function test_the_prescription_reader_only_runs_when_the_ai_image_switch_is_on(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('prescriptions/rx.png', 'not-a-real-image');
+        $customer = Customer::create(['name' => 'Rahim', 'phone' => '01711111111']);
+        $rx = Prescription::create(['customer_id' => $customer->id, 'image_path' => 'prescriptions/rx.png', 'mime' => 'image/png', 'status' => 'pending']);
+        $reader = app(AgentRegistry::class)->get('prescription_reader');
+
+        $reader->read($rx->id);                                         // the switch is off by default
+        $this->assertSame(0, AgentTask::where('agent', 'prescription_reader')->count(), 'nothing is read while it is off');
+
+        Setting::updateOrCreate(['key' => 'rx_image_to_ai_enabled'], ['value' => '1']);
+        $reader->read($rx->id);
+        $this->assertSame(1, AgentTask::where('agent', 'prescription_reader')->count(), 'a reading is proposed once an Admin switched it on');
+    }
+
     public function test_a_change_is_undone_when_its_audit_entry_cannot_be_written(): void
     {
         $this->actingAsRole('Admin');
@@ -137,6 +227,7 @@ class BusinessSettingsApiTest extends TestCase
             'prices_include_vat' => '1',
             'max_discount_percent' => '10',
             'default_reorder_level' => '10',
+            'rx_image_to_ai_enabled' => '0',
             'online_branch_id' => '0',
             'session_timeout_minutes' => '120',
             'tax_invoice_enabled' => '0',

@@ -505,6 +505,13 @@ Every change is audit-logged as `settings.changed` in the same transaction: the 
 setting that really changed, `{old, new}`. Saving the same values writes nothing. If the audit row cannot be written the change is undone.
 Branch changes (`branch.updated`, `branch.online`) are Admin-only and carry the same `meta.changes`.
 
+### `PUT /settings/stock-defaults`
+
+Admin **and Manager**: `{ "default_reorder_level": 25 }` (integer 0 to 1,000,000) and nothing else; other keys are ignored. Same audit entry as above
+(who, old, new). The discount cap (`max_discount_percent`) and every other setting stay Admin-only on `PUT /settings/business`; a Cashier or
+Pharmacist gets 403 on both. `rx_image_to_ai_enabled` (`"0"`/`"1"`, default off, Admin only) is the switch that lets the prescription reader
+send an uploaded image to the AI provider.
+
 ### What a receipt prints
 
 The admin builds the receipt from `GET /sales/{id}` (or the `POST /pos/sales` response) and the
@@ -778,7 +785,7 @@ Agents are classes in `api/app/Agents/` (system prompt, tools, schedule). They *
 |---|---|---|---|---|
 | `reorder` | daily 08:00 | one purchase order per supplier (stock at or below reorder level, sales of the last 30 days, 21 days of cover, minus what is already on order; supplier and price from the last delivery) | creates a **draft** purchase order (not sent) | Manager, Admin |
 | `expiry` | daily 07:30 | write off an expired batch; return a batch expiring in 15 to 90 days to its supplier; one list of batches expiring within 30 days (information) | expiry write-off movement / supplier return / nothing | Manager, Admin |
-| `prescription_reader` | when a prescription is uploaded | a reading: medicines as written, matches in the catalogue, unclear items | saves the reading on the prescription for the pharmacist. **Never verifies it.** Off by default (`AGENT_RX_READER`) | Pharmacist, Admin |
+| `prescription_reader` | when a prescription is uploaded | a reading: medicines as written, matches in the catalogue, unclear items | saves the reading on the prescription for the pharmacist. **Never verifies it.** Off by default (setting `rx_image_to_ai_enabled`, Admin only) | Pharmacist, Admin |
 | `order_assistant` | when an online order is pending (placed, paid, or its prescription verified) | confirm the order with the batch picking (earliest expiry first), or a shortage note | the normal "confirm order" step (takes the stock) | Admin, Manager, Pharmacist |
 | `customer_chat` | when a customer writes on WhatsApp / Messenger | a pharmacist hand-off, or an order request | records the hand-off, or creates a pending **pickup** order (pay on collection) for the verified account with that phone number | Admin, Manager, Pharmacist |
 | `weekly_report` | Sunday 09:00 | nothing to approve: a finished plain-language summary of the week in the Inbox | - | - |

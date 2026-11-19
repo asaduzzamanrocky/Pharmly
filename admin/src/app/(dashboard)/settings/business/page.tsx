@@ -11,7 +11,7 @@ import { FieldError } from "@/components/ui/data-table-parts";
 import ReceiptOptionsControl, { useReceiptOptions } from "@/components/pos/ReceiptOptions";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { buildReceiptHtml, type ReceiptSale } from "@/lib/receipt";
-import { FALLBACK_SETTINGS, getBusinessSettings, saveBusinessSettings, type BusinessSettings } from "@/lib/settings";
+import { FALLBACK_SETTINGS, getBusinessSettings, saveBusinessSettings, type BusinessSettings, saveReorderLevel } from "@/lib/settings";
 import { describeError } from "@/lib/useResource";
 
 /** A made-up sale, only to show what a receipt will look like. */
@@ -40,6 +40,8 @@ const SAMPLE_SALE: ReceiptSale = {
 export default function BusinessSettingsPage() {
   const { hasRole } = useAuth();
   const canEdit = hasRole("Admin");
+  const canEditStock = hasRole("Admin", "Manager");   // only the default reorder level
+  const [savingStock, setSavingStock] = useState(false);
 
   const [form, setForm] = useState<BusinessSettings>(FALLBACK_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -84,6 +86,22 @@ export default function BusinessSettingsPage() {
     }
   };
 
+  const saveStock = async () => {
+    setSavingStock(true);
+    setErrors({});
+    try {
+      const saved = await saveReorderLevel(form.default_reorder_level);
+      setForm((f) => ({ ...f, default_reorder_level: saved.default_reorder_level }));
+      toast.success("Default reorder level saved");
+    } catch (err) {
+      const { message, fields } = describeError(err);
+      setErrors(fields);
+      toast.error(message);
+    } finally {
+      setSavingStock(false);
+    }
+  };
+
   const previewHtml = useMemo(
     () => (previewing ? buildReceiptHtml(SAMPLE_SALE, form, receiptOptions) : ""),
     [previewing, form, receiptOptions],
@@ -120,7 +138,7 @@ export default function BusinessSettingsPage() {
         </div>
       </div>
 
-      {!canEdit && <p className="text-sm text-muted-foreground rounded-lg bg-muted/40 p-3">Only an Admin can change these, and every change is written to the audit log. You can still preview the receipt.</p>}
+      {!canEdit && <p className="text-sm text-muted-foreground rounded-lg bg-muted/40 p-3">Only an Admin can change these (a Manager can change the default reorder level), and every change is written to the audit log. You can still preview the receipt.</p>}
 
       <section className="bg-card rounded-xl border border-border p-5 space-y-4">
         <h2 className="font-semibold text-foreground text-lg">Shop</h2>
@@ -144,7 +162,19 @@ export default function BusinessSettingsPage() {
         <h2 className="font-semibold text-foreground text-lg">Selling and stock defaults</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           {field("max_discount_percent", "Largest discount without a manager (%)", { type: "number", step: "0.01", min: "0", max: "100", required: true }, "A cashier or pharmacist cannot give a bill discount above this. A Manager or Admin can.")}
-          {field("default_reorder_level", "Default reorder level", { type: "number", min: "0", step: "1", required: true }, "Filled in for every new medicine (units in the smallest pack).")}
+          <div>
+            <Label htmlFor="default_reorder_level">Default reorder level</Label>
+            <div className="flex gap-2">
+              <Input id="default_reorder_level" type="number" min="0" step="1" value={form.default_reorder_level} onChange={(e) => set("default_reorder_level", e.target.value)} disabled={!canEditStock} />
+              {canEditStock && (
+                <Button type="button" variant="outline" disabled={savingStock} onClick={saveStock}>
+                  {savingStock ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
+                </Button>
+              )}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">Filled in for every new medicine (units in the smallest pack). An Admin or a Manager can change this one; it has its own Save button.</p>
+            <FieldError message={errors.default_reorder_level} />
+          </div>
         </div>
       </section>
 
@@ -204,6 +234,21 @@ export default function BusinessSettingsPage() {
             <b>Allow prescription medicines to be ordered online</b>
             <span className="block text-[11px] text-muted-foreground">
               Keep this off until the DGDA rules for online prescription sales are confirmed. Controlled medicines are never sold online. A prescription order waits on hold until a pharmacist verifies the uploaded prescription.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={!canEdit}
+            checked={form.rx_image_to_ai_enabled === "1"}
+            onChange={(e) => setForm((f) => ({ ...f, rx_image_to_ai_enabled: e.target.checked ? "1" : "0" }))}
+          />
+          <span>
+            <b>Let the AI read uploaded prescription images</b>
+            <span className="block text-[11px] text-muted-foreground">
+              Off by default. When on, an uploaded prescription image is sent to the AI provider to be read; a pharmacist still checks every prescription. Decide this under your privacy duties and the DGDA rules.
             </span>
           </span>
         </label>

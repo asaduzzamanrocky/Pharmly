@@ -40,16 +40,16 @@ class BusinessSettingsController extends Controller
             'vat_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'online_rx_enabled' => ['sometimes', 'boolean'],
+            'rx_image_to_ai_enabled' => ['sometimes', 'boolean'],
             'prices_include_vat' => ['sometimes', 'boolean'],
             'session_timeout_minutes' => ['sometimes', 'integer', 'min:5', 'max:1440'],
             'max_discount_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
-            'default_reorder_level' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'tax_invoice_enabled' => ['sometimes', 'boolean'],
             'delivery_fee' => ['sometimes', 'numeric', 'min:0', 'max:100000'],
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
         $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');
-        foreach (['online_rx_enabled', 'prices_include_vat', 'tax_invoice_enabled'] as $flag) {
+        foreach (['online_rx_enabled', 'rx_image_to_ai_enabled', 'prices_include_vat', 'tax_invoice_enabled'] as $flag) {
             if (array_key_exists($flag, $data)) {
                 $data[$flag] = $data[$flag] ? '1' : '0';
             }
@@ -61,14 +61,36 @@ class BusinessSettingsController extends Controller
             $data['delivery_fee'] = number_format((float) $data['delivery_fee'], 2, '.', '');
         }
 
-        // The change and its audit entry are saved together: if the entry cannot be written, the change is undone.
-        $after = DB::transaction(function () use ($data, $request) {
+        $after = $this->saveAudited($request, $data);
+
+        return response()->json($after);
+    }
+
+    /** PUT /api/settings/stock-defaults - Admin and Manager: the default reorder level only. */
+    public function updateStockDefaults(Request $request): JsonResponse
+    {
+        $this->authorize('updateStockDefaults', Setting::class);
+
+        $data = $request->validate(['default_reorder_level' => ['required', 'integer', 'min:0', 'max:1000000']]);
+
+        return response()->json($this->saveAudited($request, $data));
+    }
+
+    /**
+     * Saves settings and their audit entry together: if the entry cannot be written the change is undone.
+     * The entry stores who changed it and, for every setting that really changed, the old and the new value.
+     *
+     * @param  array<string,mixed>  $data
+     * @return array<string,string>
+     */
+    private function saveAudited(Request $request, array $data): array
+    {
+        return DB::transaction(function () use ($data, $request) {
             $before = $this->settings->all();
             $after = $this->settings->update($data);
             $changes = AuditLogger::changes($before, array_intersect_key($after, $data));
             if ($changes) {
-                // Who (the acting user is stored on the row) and, for every setting, the old and the new value.
-                $row = app(AuditLogger::class)->record('settings.changed', $request->user(), null, 'Business settings changed: '.implode(', ', array_keys($changes)), ['changes' => $changes]);
+                $row = app(AuditLogger::class)->record('settings.changed', $request->user(), null, 'Settings changed: '.implode(', ', array_keys($changes)), ['changes' => $changes]);
                 if ($row === null) {
                     throw new \RuntimeException('The audit log could not be written, so the settings were not changed.');
                 }
@@ -76,7 +98,5 @@ class BusinessSettingsController extends Controller
 
             return $after;
         });
-
-        return response()->json($after);
     }
 }

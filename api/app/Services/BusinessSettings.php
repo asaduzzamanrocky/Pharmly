@@ -25,6 +25,7 @@ class BusinessSettings
         'session_timeout_minutes' => '120',  // a browser session is signed out after this many idle minutes
         'tax_invoice_enabled' => '0',        // 1 = the receipt is titled TAX INVOICE (only when the shop may issue one)
         'receipt_footer' => 'Thank you for your purchase!',
+        'rx_image_to_ai_enabled' => '0',     // 1 = an uploaded prescription image may be sent to the AI provider to be read (a pharmacist still verifies)
         'online_rx_enabled' => '0',          // 1 = prescription medicines may be ordered online (DGDA rules confirmed)
         'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders
     ];

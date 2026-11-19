@@ -24,9 +24,6 @@ return [
         'output' => (float) env('AI_PRICE_OUTPUT', 0),
     ],
 
-    // Reading a prescription means sending the image to the AI provider. Off until the owner decides it is acceptable.
-    'prescription_reader' => (bool) env('AGENT_RX_READER', false),
-
     // Most tool calls one conversation may make, so a confused model cannot loop.
     'max_tool_rounds' => 5,
 

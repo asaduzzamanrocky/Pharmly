@@ -25,6 +25,8 @@ export interface BusinessSettings {
   receipt_footer: string;
   /** "1" when prescription medicines may be ordered online (only after the owner confirms the DGDA rules). */
   online_rx_enabled: string;
+  /** "1" when an uploaded prescription image may be sent to the AI provider to be read (Admin only). */
+  rx_image_to_ai_enabled: string;
   /** Flat home-delivery fee (BDT) for online orders. */
   delivery_fee: string;
 }
@@ -48,6 +50,13 @@ export async function saveBusinessSettings(values: BusinessSettings): Promise<Bu
   return saved;
 }
 
+/** The default reorder level has its own endpoint: an Admin or a Manager may change it (everything else here is Admin only). */
+export async function saveReorderLevel(level: string): Promise<BusinessSettings> {
+  const saved = await api.put<BusinessSettings>("/api/settings/stock-defaults", { default_reorder_level: level });
+  cached = Promise.resolve(saved);
+  return saved;
+}
+
 /** Shown if the settings cannot be loaded, so a receipt can still be printed. */
 export const FALLBACK_SETTINGS: BusinessSettings = {
   shop_name: "PharmaFlow Pharmacy",
@@ -63,5 +72,6 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   session_timeout_minutes: "120",
   receipt_footer: "Thank you for your purchase!",
   online_rx_enabled: "0",
+  rx_image_to_ai_enabled: "0",
   delivery_fee: "60.00",
 };

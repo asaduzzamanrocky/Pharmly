@@ -6,6 +6,7 @@ use App\Models\AgentTask;
 use App\Models\Medicine;
 use App\Models\Prescription;
 use App\Models\User;
+use App\Services\BusinessSettings;
 use App\Services\PosSearchService;
 use Illuminate\Support\Facades\Storage;
 
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * It never verifies a prescription and never substitutes a medicine: approving only attaches the reading to the
  * prescription as a note for the pharmacist, who always checks the original.
  *
- * It is OFF by default (AGENT_RX_READER=false), because reading means sending a patient's prescription image to the AI provider.
+ * It is OFF by default (setting rx_image_to_ai_enabled, Admin only), because reading means sending a patient's prescription image to the AI provider.
  */
 class PrescriptionReaderAgent extends Agent
 {
@@ -49,7 +50,8 @@ class PrescriptionReaderAgent extends Agent
     /** Triggered with the prescription id. */
     public function read(int $prescriptionId): void
     {
-        if (! config('agents.prescription_reader')) {
+        // Off until an Admin switches it on in Settings > Business: reading sends a patient's prescription image to the AI provider.
+        if (app(BusinessSettings::class)->all()['rx_image_to_ai_enabled'] !== '1') {
             return;
         }
 

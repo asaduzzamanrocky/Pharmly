@@ -12,6 +12,12 @@ class SettingPolicy
         return $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist', 'Cashier']);
     }
 
+    /** Defaults for stock work (the reorder level) may also be set by a Manager. */
+    public function updateStockDefaults(User $user): bool
+    {
+        return $user->hasAnyRole(['Admin', 'Manager']);
+    }
+
     /** Only an Admin changes shop settings (every change is written to the audit log). */
     public function update(User $user): bool
     {

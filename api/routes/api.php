@@ -72,6 +72,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 
     Route::get('settings/business', [BusinessSettingsController::class, 'show']);
     Route::put('settings/business', [BusinessSettingsController::class, 'update']);
+    Route::put('settings/stock-defaults', [BusinessSettingsController::class, 'updateStockDefaults']);
 
     Route::get('shifts/current', [ShiftController::class, 'current']);
     Route::post('shifts/open', [ShiftController::class, 'open']);
