@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AuditLogger;
 use App\Services\ControlledList;
 use App\Services\Import\CatalogueImporter;
 use App\Services\Import\RowReader;
@@ -77,7 +78,7 @@ class MedicineImportCommand extends Command
         }
 
         if ($apply) {
-            app(\App\Services\AuditLogger::class)->record('medicine_import.applied', null, null, 'Catalogue imported from the command line: '.basename($file).", {$r['created']} created, {$r['updated']} updated", [
+            app(AuditLogger::class)->record('medicine_import.applied', null, null, 'Catalogue imported from the command line: '.basename($file).", {$r['created']} created, {$r['updated']} updated", [
                 'file' => basename($file), 'file_hash' => hash_file('sha256', $file), 'rows_read' => $r['rows_read'], 'created' => $r['created'], 'updated' => $r['updated'],
                 'skipped' => $r['skipped'], 'flagged_not_in_latest_list' => $r['flagged_not_in_latest_list'], 'via' => 'artisan medicine:import --apply',
             ], 'system', 'artisan');
@@ -112,7 +113,7 @@ class MedicineImportCommand extends Command
         foreach ($r['errors'] as $reason => $info) {
             $this->line(sprintf('  not imported, %d: %s (e.g. lines %s)', $info['count'], $reason, implode(', ', $info['lines'])));
         }
-        $this->line(sprintf('  imported but to check: %d rows split into several medicines, %d prices of 50,000 BDT or more, %d pack sizes not worked out, %d pack prices that do not match, %d rows without a strength, %d needing controlled review',
-            $r['review']['split_row'], $r['review']['high_price'], $r['review']['pack_gap'], $r['review']['price_warning'], $r['review']['no_strength'], $r['review']['controlled_review']));
+        $this->line(sprintf('  imported but to check: %d rows split into several medicines, %d prices of 50,000 BDT or more, %d single packs of 50 or more that may be a box of strips, %d pack sizes not worked out, %d pack prices that do not match, %d rows without a strength, %d needing controlled review',
+            $r['review']['split_row'], $r['review']['high_price'], $r['review']['maybe_box'], $r['review']['pack_gap'], $r['review']['price_warning'], $r['review']['no_strength'], $r['review']['controlled_review']));
     }
 }

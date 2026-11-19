@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\MedicineImportController;
 use App\Http\Controllers\Api\MedicineRequestController;
 use App\Http\Controllers\Api\OnlineOrderController;
+use App\Http\Controllers\Api\PackReviewController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\PurchaseOrderController;
@@ -63,6 +64,9 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::apiResource('generics', GenericController::class);
     Route::apiResource('drug-classes', DrugClassController::class);
     Route::get('catalogue/review-status', [MedicineController::class, 'reviewStatus']);
+    Route::get('pack-review', [PackReviewController::class, 'status']);
+    Route::get('pack-review/export', [PackReviewController::class, 'export']);
+    Route::post('pack-review/import', [PackReviewController::class, 'import']);
     Route::get('medicine-imports', [MedicineImportController::class, 'index']);
     Route::post('medicine-imports', [MedicineImportController::class, 'store']);
     Route::get('medicine-imports/{medicineImport}', [MedicineImportController::class, 'show']);

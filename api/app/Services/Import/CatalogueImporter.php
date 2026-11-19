@@ -58,6 +58,9 @@ class CatalogueImporter
     /** Every price at or above this (BDT) is imported but listed in the review file. */
     public const REVIEW_PRICE = 50000;
 
+    /** A single pack of this many units or more is listed for review as "may be a box of strips". */
+    public const MAYBE_BOX_FROM = 50;
+
     /** Header names we recognise, so the screen can suggest a mapping (it is always shown for confirmation). */
     private const SUGGEST = [
         'name' => ['brand name', 'name', 'medicine name', 'medicine', 'product', 'product name', 'brand'],
@@ -182,8 +185,8 @@ class CatalogueImporter
         $fileColumns = [];
 
         $errors = [];          // reason => ['count' => n, 'lines' => [first lines]]
-        $review = ['pack_gap' => 0, 'price_warning' => 0, 'controlled_review' => 0, 'no_strength' => 0, 'split_row' => 0, 'high_price' => 0];
-        $reviewExamples = ['pack_gap' => [], 'price_warning' => [], 'controlled_review' => [], 'split_row' => [], 'high_price' => []];
+        $review = ['pack_gap' => 0, 'price_warning' => 0, 'controlled_review' => 0, 'no_strength' => 0, 'split_row' => 0, 'high_price' => 0, 'maybe_box' => 0];
+        $reviewExamples = ['pack_gap' => [], 'price_warning' => [], 'controlled_review' => [], 'split_row' => [], 'high_price' => [], 'maybe_box' => []];
         $records = [];
         $seen = [];            // key => line
         $dgdaSeen = [];
@@ -256,7 +259,7 @@ class CatalogueImporter
                 }
                 $mrp = $mrpCol !== '' ? (int) round((float) str_replace(',', '', $mrpCol) * 100) : null;
                 $sell = $sellCol !== '' ? (int) round((float) str_replace(',', '', $sellCol) * 100) : null;
-                $variants[] = ['label' => null, 'identity' => '', 'container' => null, 'price' => $sell ?? $mrp, 'mrp' => $mrp ?? $sell, 'units' => 1, 'strips' => 1, 'gap' => null, 'warnings' => []];
+                $variants[] = ['label' => null, 'identity' => '', 'container' => null, 'price' => $sell ?? $mrp, 'mrp' => $mrp ?? $sell, 'units' => 1, 'strips' => 1, 'gap' => null, 'warnings' => [], 'single_pack' => null];
             } else {
                 // The pack text usually repeats the packs that the price text already has: it is only added when the price text has none.
                 $text = $get($row, 'price_text');
@@ -272,7 +275,8 @@ class CatalogueImporter
                 $split = $parsed['split'];
                 foreach ($parsed['variants'] as $v) {
                     $variants[] = ['label' => $v['label'], 'identity' => $v['identity'], 'container' => $v['container'], 'price' => $v['unit_price'], 'mrp' => $v['unit_price'],
-                        'units' => $v['units_per_strip'], 'strips' => $v['strips_per_box'], 'gap' => $v['pack_gap'], 'warnings' => $v['warnings']];
+                        'units' => $v['units_per_strip'], 'strips' => $v['strips_per_box'], 'gap' => $v['pack_gap'], 'warnings' => $v['warnings'],
+                        'single_pack' => count($v['packs']) === 1 ? (int) array_key_first($v['packs']) : null];
                 }
             }
             foreach ($variants as $v) {
@@ -297,6 +301,10 @@ class CatalogueImporter
             foreach ($variants as &$v) {
                 $perStrip !== '' && $v['units'] = (int) $perStrip;
                 $perBox !== '' && $v['strips'] = (int) $perBox;
+                if ($perStrip !== '' || $perBox !== '') {
+                    $v['gap'] = null;
+                    $v['single_pack'] = null;   // the file says the strip and box sizes itself
+                }
             }
             unset($v);
 
@@ -333,7 +341,8 @@ class CatalogueImporter
             $forms[$form] = ($forms[$form] ?? 0) + 1;
 
             $labels = ['pack_gap' => 'pack size not worked out', 'price_warning' => 'pack price check', 'controlled_review' => 'controlled: needs your review',
-                'split_row' => 'row split into several medicines', 'high_price' => 'high price (50,000 BDT or more)'];
+                'split_row' => 'row split into several medicines', 'high_price' => 'high price (50,000 BDT or more)',
+                'maybe_box' => 'may be a box of strips'];
             $note = function (string $kind, string $detail) use (&$review, &$reviewExamples, $line, $name, $row, $revFh, &$rh, $writeCsv, $labels) {
                 $review[$kind]++;
                 if (count($reviewExamples[$kind]) < 10) {
@@ -354,6 +363,9 @@ class CatalogueImporter
                 if ($v['warnings']) {
                     $note('price_warning', $v['warnings'][0]);
                 }
+                if ($v['single_pack'] !== null && $v['single_pack'] >= self::MAYBE_BOX_FROM && ! $v['gap']) {
+                    $note('maybe_box', "One pack of {$v['single_pack']} units is read as ONE strip. It may be a box of strips: check units per strip and strips per box");
+                }
                 if ($v['price'] >= self::REVIEW_PRICE * 100) {
                     $note('high_price', number_format($v['price'] / 100, 2).' BDT per '.($v['container'] ?? 'unit'));
                 }
@@ -371,6 +383,7 @@ class CatalogueImporter
                     'dgda' => $dgda, 'barcode' => $get($row, 'barcode'), 'controlled' => $controlledFlag, 'rx' => self::bool($get($row, 'requires_prescription')),
                     'tax' => $get($row, 'tax_rate'), 'unit' => $get($row, 'unit') !== '' ? $get($row, 'unit') : self::unitName($v['container'], $form), 'ref' => $get($row, 'import_ref'),
                     'type' => $get($row, 'import_type'),
+                    'pack_review' => $v['gap'] ? 'pack_gap' : ($v['single_pack'] !== null && $v['single_pack'] >= self::MAYBE_BOX_FROM ? 'maybe_box' : null),
                     'review' => $needsReview ? "Generic \"$generic\" is on the controlled list" : null,
                 ];
             }
@@ -418,7 +431,7 @@ class CatalogueImporter
     {
         $existing = DB::table('medicines')->leftJoin('brands', 'brands.id', '=', 'medicines.brand_id')
             ->select('medicines.id', 'medicines.name', 'medicines.strength', 'medicines.dosage_form', 'medicines.dgda_reg_no', 'medicines.selling_price', 'medicines.mrp',
-                'medicines.units_per_strip', 'medicines.strips_per_box', 'medicines.generic_name', 'medicines.import_ref', 'medicines.import_key', 'medicines.not_in_latest_list', 'brands.name as brand')
+                'medicines.units_per_strip', 'medicines.strips_per_box', 'medicines.generic_name', 'medicines.import_ref', 'medicines.import_key', 'medicines.not_in_latest_list', 'medicines.pack_review', 'medicines.pack_reviewed_at', 'brands.name as brand')
             ->get();
         $byImportKey = [];   // medicines an earlier import made: matched on the identity key (brand, strength, form, manufacturer AND pack)
         $byKey = [];         // medicines made by hand: matched on brand, strength, form and manufacturer
@@ -469,7 +482,8 @@ class CatalogueImporter
             }
             $matches[$i] = $m->id;
             $changed = (int) round((float) $m->selling_price * 100) !== $r['price'] || (int) $m->units_per_strip !== $r['units'] || (int) $m->strips_per_box !== $r['strips']
-                || (string) $m->generic_name !== $r['generic'] && $r['generic'] !== '' || (string) $m->import_ref !== $r['ref'] && $r['ref'] !== '' || $m->not_in_latest_list;
+                || (string) $m->generic_name !== $r['generic'] && $r['generic'] !== '' || (string) $m->import_ref !== $r['ref'] && $r['ref'] !== '' || $m->not_in_latest_list
+                || ($m->pack_reviewed_at === null && (string) $m->pack_review !== (string) $r['pack_review']);
             if ($changed) {
                 $update++;
                 if ((int) round((float) $m->selling_price * 100) !== $r['price'] && isset($withStock[$m->id])) {
@@ -542,12 +556,13 @@ class CatalogueImporter
                         'mrp' => $mrp, 'selling_price' => $price, 'units_per_strip' => $r['units'], 'strips_per_box' => $r['strips'],
                         'import_ref' => $r['ref'] !== '' ? $r['ref'] : DB::raw('import_ref'), 'dgda_reg_no' => $r['dgda'] !== '' ? $r['dgda'] : DB::raw('dgda_reg_no'),
                         'import_key' => $r['key'], 'not_in_latest_list' => false, 'imported_unreviewed' => true,
+                        'pack_review' => DB::raw($r['pack_review'] ? "CASE WHEN pack_reviewed_at IS NULL THEN '{$r['pack_review']}' ELSE pack_review END" : 'CASE WHEN pack_reviewed_at IS NULL THEN NULL ELSE pack_review END'),
                         'import_type' => $r['type'] !== '' ? $r['type'] : DB::raw('import_type'), 'updated_at' => $now,
                     ];
-                    $before = (array) DB::table('medicines')->where('id', $id)->first(['selling_price', 'units_per_strip', 'strips_per_box', 'generic_name', 'import_ref', 'import_key']);
+                    $before = (array) DB::table('medicines')->where('id', $id)->first(['selling_price', 'units_per_strip', 'strips_per_box', 'generic_name', 'import_ref', 'import_key', 'pack_review', 'pack_reviewed_at']);
                     DB::table('medicines')->where('id', $id)->update($set);
                     if ((string) $before['import_key'] !== $r['key'] || (int) round((float) $before['selling_price'] * 100) !== $r['price'] || (int) $before['units_per_strip'] !== $r['units']
-                        || (int) $before['strips_per_box'] !== $r['strips'] || ($r['generic'] !== '' && (string) $before['generic_name'] !== $r['generic'])) {
+                        || (int) $before['strips_per_box'] !== $r['strips'] || ($before['pack_reviewed_at'] === null && (string) $before['pack_review'] !== (string) $r['pack_review']) || ($r['generic'] !== '' && (string) $before['generic_name'] !== $r['generic'])) {
                         $updated++;
                     }
                     if ($r['controlled'] === true) {
@@ -573,6 +588,7 @@ class CatalogueImporter
                     'is_online' => false,      // the owner decides what is sold online
                     'is_active' => true, 'import_key' => $r['key'], 'import_ref' => $r['ref'] !== '' ? $r['ref'] : null, 'import_type' => $r['type'] !== '' ? $r['type'] : null,
                     'imported_unreviewed' => true,   // hidden from the online store until an official controlled list is loaded
+                    'pack_review' => $r['pack_review'],
                     'controlled_review' => $r['review'] !== null, 'controlled_review_reason' => $r['review'],
                     'created_at' => $now, 'updated_at' => $now,
                 ];

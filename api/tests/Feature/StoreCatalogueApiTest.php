@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Brand;
 use App\Models\Generic;
+use App\Models\Medicine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
@@ -226,7 +227,7 @@ class StoreCatalogueApiTest extends TestCase
         $this->getJson('/api/store/products?page=0')->assertUnprocessable();
 
         // search still finds a medicine that is far beyond page 100 of the plain list
-        $deep = \App\Models\Medicine::orderByDesc('name')->first();
+        $deep = Medicine::orderByDesc('name')->first();
         $found = collect($this->getJson('/api/store/products?search='.urlencode($deep->name))->json('data'))->pluck('name');
         $this->assertTrue($found->contains($deep->name));
     }

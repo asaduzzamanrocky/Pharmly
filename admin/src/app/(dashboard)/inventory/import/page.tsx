@@ -25,7 +25,7 @@ interface Report {
   new_categories: number;
   new_units: number;
   dosage_forms: number;
-  review: { pack_gap: number; price_warning: number; controlled_review: number; no_strength: number; split_row: number; high_price: number };
+  review: { maybe_box: number; pack_gap: number; price_warning: number; controlled_review: number; no_strength: number; split_row: number; high_price: number };
   price_changes_with_stock: number;
   would_flag_not_in_latest_list: number;
   applied: boolean;
@@ -269,6 +269,7 @@ export default function ImportCataloguePage() {
             <ul className="list-disc pl-5 text-muted-foreground">
               <li><b>{report.review.split_row}</b> rows split into one medicine per container or pack</li>
               <li><b>{report.review.high_price}</b> prices of 50,000 BDT or more</li>
+              <li><b>{report.review.maybe_box}</b> single packs of 50 or more that may be a box of strips (read as one strip; see Pack Sizes to Review)</li>
               <li><b>{report.review.pack_gap}</b> rows where the strip and box size could not be worked out (set to 1 and 1)</li>
               <li><b>{report.review.price_warning}</b> pack prices that do not match the unit price</li>
               <li><b>{report.review.no_strength}</b> rows without a strength</li>

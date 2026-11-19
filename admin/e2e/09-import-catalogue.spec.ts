@@ -7,6 +7,7 @@ const CSV = [
   "9002,E2E Napa,allopathic,e2e-napa,Tablet,Paracetamol,500 mg,E2E Labs,\"Unit Price: ৳ 1.20,(10's pack: ৳ 12.00),\",\"(10's pack: ৳ 12.00)\"",
   "9003,E2E Split,allopathic,e2e-split,Syrup,Cetirizine,,E2E Labs,\"100 ml bottle: ৳ 60.00,450 ml bottle: ৳ 200.00\",",
   "9004,E2E NoPrice,allopathic,e2e-np,Capsule,Probiotic,2 billion,E2E Labs,Price Unavailable,",
+  "9005,E2E Big100,allopathic,e2e-big,Capsule,Amoxicillin,500 mg,E2E Labs,\"Unit Price: ৳ 5.00,(100's pack: ৳ 500.00),\",",
 ].join("\n");
 
 test("import a small catalogue file: upload, confirm the mapping, dry run changes nothing, apply creates the catalogue only", async ({ page }) => {
@@ -15,7 +16,7 @@ test("import a small catalogue file: upload, confirm the mapping, dry run change
 
   await page.goto("/inventory/import");
   await page.getByLabel("Catalogue file").setInputFiles({ name: "e2e-catalogue.csv", mimeType: "text/csv", buffer: Buffer.from(CSV, "utf-8") });
-  await expect(page.getByTestId("file-info")).toContainText("4 data rows");
+  await expect(page.getByTestId("file-info")).toContainText("5 data rows");
   await expect(page.getByLabel("Brand name (required)", { exact: true })).toHaveValue("brand name");   // recognised by name, shown for confirmation
   await expect(page.getByLabel("Category", { exact: true })).toHaveValue("");                           // the file has no category: type is not used for it
 
@@ -32,7 +33,7 @@ test("import a small catalogue file: upload, confirm the mapping, dry run change
 
   const found = (await api(page, "GET", "/api/medicines?search=E2E&per_page=50")).body;
   const names = found.data.map((m: { name: string }) => m.name).sort();
-  expect(names).toEqual(["E2E Cold", "E2E Napa", "E2E Split (100 ml bottle)", "E2E Split (450 ml bottle)"]);
+  expect(names).toEqual(["E2E Big100", "E2E Cold", "E2E Napa", "E2E Split (100 ml bottle)", "E2E Split (450 ml bottle)"]);
   const napa = found.data.find((m: { name: string }) => m.name === "E2E Napa");
   expect([napa.units_per_strip, napa.strips_per_box, napa.selling_price]).toEqual([10, 1, "1.20"]);
   expect(found.data.every((m: { is_online: boolean }) => m.is_online === false)).toBe(true);
