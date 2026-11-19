@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 
@@ -35,10 +36,12 @@ export default function ErrorPage({
             <RefreshCw className="h-4 w-4 mr-2" />
             Try Again
           </Button>
-          <Button variant="outline" onClick={() => (window.location.href = "/dashboard")}>
-            <Home className="h-4 w-4 mr-2" />
-            Dashboard
-          </Button>
+          <Link href="/dashboard">
+            <Button variant="outline">
+              <Home className="h-4 w-4 mr-2" />
+              Dashboard
+            </Button>
+          </Link>
         </div>
       </div>
     </div>

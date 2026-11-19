@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLang } from "@/lib/i18n";
 import Link from "next/link";
 import Image from "next/image";
@@ -100,28 +100,16 @@ function MobileNavItem({
 export default function MobileSidebar({ open, onClose }: MobileSidebarProps) {
   const { user } = useAuth();
   const pathname = usePathname();
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  // The menu group of the current page is open. A click opens or closes another one, but only for the page it was made on,
+  // so moving to another page shows that page's group again. (Derived from the route: no state set inside an effect.)
+  const activeParent =
+    navigation.find((item) =>
+      item.children?.some((child) => pathname === child.href || pathname.startsWith(child.href + "/"))
+    )?.href ?? null;
+  const [choice, setChoice] = useState<{ path: string; href: string | null } | null>(null);
+  const openMenu = choice && choice.path === pathname ? choice.href : activeParent;
+  const setOpenMenu = (href: string | null) => setChoice({ path: pathname, href });
 
-  // Auto-expand the parent menu of the current route
-  useEffect(() => {
-    const parent = navigation.find(
-      (item) =>
-        item.children?.some(
-          (child) =>
-            pathname === child.href || pathname.startsWith(child.href + "/")
-        )
-    );
-    if (parent) {
-      setOpenMenu(parent.href);
-    }
-  }, [pathname]);
-
-  // Reset open menu when sidebar closes
-  useEffect(() => {
-    if (!open) {
-      // Keep the current route's parent open for next open
-    }
-  }, [open]);
 
   return (
     <>
