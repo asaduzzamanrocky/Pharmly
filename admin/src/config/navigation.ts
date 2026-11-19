@@ -1,4 +1,5 @@
 import {
+  Upload,
   MapPin,
   MessageSquare,
   LayoutDashboard,
@@ -71,6 +72,7 @@ export const navigation: NavItem[] = [
     children: [
       { title: "Medicines", href: "/inventory/medicines", icon: Pill },
       { title: "Controlled List", href: "/inventory/controlled-list", icon: Lock, roles: ["Admin"] },
+      { title: "Import Catalogue", href: "/inventory/import", icon: Upload, roles: ["Admin"] },
       { title: "Categories", href: "/inventory/categories", icon: Tags },
       { title: "Generics", href: "/inventory/generics", icon: FlaskConical },
       { title: "Drug Classes", href: "/inventory/drug-classes", icon: Layers },

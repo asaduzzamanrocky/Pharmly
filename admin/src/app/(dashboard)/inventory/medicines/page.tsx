@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import ActionMenu from "@/components/ui/action-menu";
 import BulkOnlineDialog from "@/components/inventory/BulkOnlineDialog";
+import CatalogueReviewBanner from "@/components/inventory/CatalogueReviewBanner";
 import { FieldError, Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Brand, type Category, type Medicine, type Unit } from "@/lib/api";
@@ -236,6 +237,8 @@ export default function MedicinesPage() {
           )}
         </div>
       </div>
+
+      <CatalogueReviewBanner />
 
       {/* Toolbar */}
       <div className="bg-card rounded-xl border border-border p-4">

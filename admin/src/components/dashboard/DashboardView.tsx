@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Ban, CalendarClock, ClipboardList, Globe, HandCoins, Package, ShoppingCart, Truck, Wallet } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import CatalogueReviewBanner, { type ReviewStatus } from "@/components/inventory/CatalogueReviewBanner";
 import ControlledListWarning, { type ControlledStatus } from "@/components/inventory/ControlledListWarning";
 import ExpiryAlertCard from "@/components/dashboard/ExpiryAlertCard";
 import QuickActions from "@/components/dashboard/QuickActions";
@@ -24,6 +25,7 @@ interface Dashboard {
   purchases: { open_orders: number } | null;
   requests: { new: number; available: number; top_missing: { medicine_id: number | null; name: string; requests: number; quantity: number }[] } | null;
   controlled_list: ControlledStatus | null;
+  catalogue_review: ReviewStatus | null;
   recent_sales: { invoice_no: string; customer: string | null; total: string; at: string; status: string }[] | null;
 }
 
@@ -62,6 +64,7 @@ export default function DashboardView() {
       {error && <p role="alert" className="text-destructive">{error}</p>}
 
       {data?.controlled_list && <ControlledListWarning status={data.controlled_list} />}
+      {data?.catalogue_review && <CatalogueReviewBanner status={data.catalogue_review} />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {s && (

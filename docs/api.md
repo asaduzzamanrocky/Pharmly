@@ -63,6 +63,10 @@ implemented yet.
 | PUT/PATCH | `/medicines/{id}` | Update |
 | DELETE | `/medicines/{id}` | Delete |
 
+### Catalogue import (`/medicine-imports`, Admin only)
+
+`GET /medicine-imports` (log, field list, controlled-list status, gate status), `POST /medicine-imports` (multipart `file` .csv or .xlsx up to 30 MB, optional `sheet`: keeps the file, returns type, sheets, `rows`, `columns`, 5 `sample` rows and a `suggested_mapping`), `GET /medicine-imports/{id}`, `POST /medicine-imports/{id}/dry-run {mapping}` (reads and checks everything, changes no catalogue data, writes the report, an errors file and a review file), `POST /medicine-imports/{id}/apply {mapping}` (one transaction; 409 unless a dry run of this file with exactly this mapping came first, and refused a second time for the same upload; audit `medicine_import.applied`), `GET /medicine-imports/{id}/file/errors|review` (CSV). `GET /medicines/controlled-review` and `POST /medicines/controlled-review {ids, decision: controlled|dismiss}` handle imported medicines whose generic is on the controlled list. `GET /catalogue/review-status` (any staff who see medicines) says whether the catalogue-review gate holds imported medicines back from the online store. The CLI is `php artisan medicine:import {file} [--map=] [--sheet=] [--apply]` (dry run unless `--apply`). Rules: see docs/decisions.md, Step 4.
+
 ### Controlled list (`/controlled-generics`, Admin only)
 
 The Admin-managed table of controlled generics. **A medicine is controlled when its own flag `is_controlled` is on OR its generic is on this list** (one rule, `App\Services\ControlledList`, used by the storefront listing and product page, medicine requests, bulk Sell online, online checkout / confirmation, refill reminders and the catalogue import). It is **never pre-filled from memory**: it starts with the generics of medicines already marked controlled (source "Generic of a medicine already marked controlled"), and a medicine later marked controlled adds its generic automatically (audit `controlled_list.auto_added`). Everything else is added by an Admin.
