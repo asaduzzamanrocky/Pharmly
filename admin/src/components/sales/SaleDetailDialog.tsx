@@ -15,6 +15,7 @@ import { breakdown, medicineLabel } from "@/lib/stock";
 import { describeError } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 interface ReturnInput {
   unit: SaleUnitKey;
   qty: string;
@@ -32,6 +33,7 @@ export default function SaleDetailDialog({
   onClose: () => void;
   onChanged?: () => void;
 }) {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canReturn = hasRole("Admin", "Manager");
 
@@ -137,10 +139,10 @@ export default function SaleDetailDialog({
               <table className="w-full text-sm">
                 <thead className="bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
                   <tr>
-                    <th className="text-left px-3 py-2">Item</th>
-                    <th className="text-left px-3 py-2">Sold</th>
-                    <th className="text-right px-3 py-2 hidden sm:table-cell">Price</th>
-                    <th className="text-right px-3 py-2">Total</th>
+                    <th className="text-left px-3 py-2">{t("Item")}</th>
+                    <th className="text-left px-3 py-2">{t("Sold")}</th>
+                    <th className="text-right px-3 py-2 hidden sm:table-cell">{t("Price")}</th>
+                    <th className="text-right px-3 py-2">{t("Total")}</th>
                     <th className="text-left px-3 py-2">{returning ? "Return" : "Returned"}</th>
                   </tr>
                 </thead>
@@ -187,7 +189,7 @@ export default function SaleDetailDialog({
                                 </p>
                               </div>
                             ) : (
-                              <span className="text-xs text-muted-foreground">All returned</span>
+                              <span className="text-xs text-muted-foreground">{t("All returned")}</span>
                             )
                           ) : line.returned_base_qty > 0 ? (
                             <span className="text-warning text-xs font-medium">{breakdown(line.returned_base_qty, line.medicine)}</span>
@@ -205,7 +207,7 @@ export default function SaleDetailDialog({
             <div className="grid sm:grid-cols-2 gap-5">
               {/* Payments */}
               <div>
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Payments</h3>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t("Payments")}</h3>
                 <ul className="space-y-1.5 text-sm">
                   {sale.payments.map((p) => (
                     <li key={p.id} className="flex justify-between gap-2">
@@ -228,18 +230,18 @@ export default function SaleDetailDialog({
 
               {/* Totals */}
               <div className="space-y-1 text-sm">
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Totals</h3>
-                <div className="flex justify-between text-muted-foreground"><span>Subtotal (excl. VAT)</span><span>{formatCurrency(sale.subtotal)}</span></div>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t("Totals")}</h3>
+                <div className="flex justify-between text-muted-foreground"><span>{t("Subtotal (excl. VAT)")}</span><span>{formatCurrency(sale.subtotal)}</span></div>
                 <div className="flex justify-between text-muted-foreground"><span>{sale.prices_include_vat ? "VAT (included in prices)" : "VAT (added)"}</span><span>{formatCurrency(sale.tax_total)}</span></div>
-                {Number(sale.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-{formatCurrency(sale.discount)}</span></div>}
-                <div className="flex justify-between font-bold text-base pt-1 border-t border-border"><span>Total</span><span>{formatCurrency(sale.total)}</span></div>
+                {Number(sale.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>{t("Discount")}</span><span>-{formatCurrency(sale.discount)}</span></div>}
+                <div className="flex justify-between font-bold text-base pt-1 border-t border-border"><span>{t("Total")}</span><span>{formatCurrency(sale.total)}</span></div>
               </div>
             </div>
 
             {/* Returns so far */}
             {sale.returns.length > 0 && (
               <div>
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Returns</h3>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t("Returns")}</h3>
                 <ul className="space-y-2">
                   {sale.returns.map((r) => (
                     <li key={r.id} className="rounded-lg border border-border p-3 text-sm">
@@ -263,7 +265,7 @@ export default function SaleDetailDialog({
             {returning && (
               <div className="space-y-2">
                 <input
-                  type="text" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={255} placeholder="Reason for the return (optional)"
+                  type="text" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={255} placeholder={t("Reason for the return (optional)")}
                   className="w-full py-2 px-3 rounded-lg border border-border bg-background text-sm"
                 />
                 <p className="text-[11px] text-muted-foreground">
@@ -277,7 +279,7 @@ export default function SaleDetailDialog({
             <div className="flex flex-wrap justify-end gap-2 pt-1">
               {returning ? (
                 <>
-                  <Button variant="outline" onClick={() => { setReturning(false); setFormError(null); }} disabled={saving}>Cancel</Button>
+                  <Button variant="outline" onClick={() => { setReturning(false); setFormError(null); }} disabled={saving}>{t("Cancel")}</Button>
                   <Button onClick={submit} disabled={saving || chosen.length === 0}>
                     {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                     Return selected items
@@ -287,11 +289,11 @@ export default function SaleDetailDialog({
                 <>
                   <ReceiptOptionsControl options={receiptOptions} onChange={setReceiptOptions} />
                   <Button variant="outline" onClick={() => printReceipt(sale, receiptOptions)}>
-                    <Printer className="h-4 w-4 mr-2" /> Print receipt
+                    <Printer className="h-4 w-4 mr-2" /> {t("Print receipt")}
                   </Button>
                   {canReturn && returnable && (
                     <Button onClick={() => setReturning(true)}>
-                      <RotateCcw className="h-4 w-4 mr-2" /> Return items
+                      <RotateCcw className="h-4 w-4 mr-2" /> {t("Return items")}
                     </Button>
                   )}
                 </>

@@ -100,7 +100,7 @@ function Badges({ m }: { m: PosMedicine }) {
   return (
     <>
       {m.requires_prescription && (
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning border border-warning/20">Rx</span>
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning border border-warning/20">{t("Rx")}</span>
       )}
       {m.is_controlled && (
         <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-destructive/10 text-destructive border border-destructive/20">{t("Controlled")}</span>
@@ -169,7 +169,7 @@ function MedicineCard({
             onClick={() => onSimilar(m)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
           >
-            <Layers className="h-3.5 w-3.5" /> Similar products
+            <Layers className="h-3.5 w-3.5" /> {t("Similar products")}
           </button>
         </div>
       )}
@@ -520,7 +520,7 @@ export default function POSPage() {
             </div>
           </div>
           <p className="flex items-center gap-1.5 mt-2 px-1 text-[11px] text-muted-foreground">
-            <ScanBarcode className="h-3 w-3" /> USB barcode scanners work here too: scan, and the product appears.
+            <ScanBarcode className="h-3 w-3" /> {t("USB barcode scanners work here too: scan, and the product appears.")}
           </p>
         </div>
 
@@ -561,7 +561,7 @@ export default function POSPage() {
           </div>
           {cart.length > 0 && (
             <button onClick={() => setCart([])} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10">
-              <Trash2 className="h-3.5 w-3.5" /> Clear
+              <Trash2 className="h-3.5 w-3.5" /> {t("Clear")}
             </button>
           )}
         </div>
@@ -635,7 +635,7 @@ export default function POSPage() {
                     <button onClick={() => setQty(line, line.qty + 1)} disabled={line.qty >= max} className="w-7 h-7 rounded-lg border border-border flex items-center justify-center hover:bg-muted disabled:opacity-40">
                       <Plus className="h-3 w-3" />
                     </button>
-                    <span className="ml-1.5 text-[10px] text-muted-foreground">max {max}</span>
+                    <span className="ml-1.5 text-[10px] text-muted-foreground">{t("max {max}", { max })}</span>
                   </div>
                   <span className="text-sm font-bold">{formatCurrency(fromPaisa(lineTotal))}</span>
                 </div>
@@ -661,7 +661,7 @@ export default function POSPage() {
           {hasControlled && (
             <div ref={controlledRef} className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 space-y-2.5">
               <p className="flex items-center gap-1.5 text-xs font-bold text-destructive">
-                <ShieldAlert className="h-3.5 w-3.5" /> Controlled medicine: patient and doctor are recorded in the register
+                <ShieldAlert className="h-3.5 w-3.5" /> {t("Controlled medicine: patient and doctor are recorded in the register")}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -680,7 +680,7 @@ export default function POSPage() {
                   type="button" onClick={() => setPatient({ name: customer.name, phone: customer.phone })}
                   className="text-[11px] font-semibold text-accent hover:underline"
                 >
-                  Patient is {customer.name}
+                  {t("Patient is {name}", { name: customer.name })}
                 </button>
               )}
               <DoctorPicker value={doctor} onChange={setDoctor} />
@@ -692,7 +692,7 @@ export default function POSPage() {
         {/* Totals and payment */}
         <div className="p-4 border-t border-border space-y-3">
           <div className="space-y-1 text-sm">
-            <div className="flex justify-between text-muted-foreground"><span>Subtotal (excl. VAT)</span><span>{formatCurrency(fromPaisa(totals.subtotal))}</span></div>
+            <div className="flex justify-between text-muted-foreground"><span>{t("Subtotal (excl. VAT)")}</span><span>{formatCurrency(fromPaisa(totals.subtotal))}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>{includeVat ? "VAT (included)" : "VAT"}</span><span>{formatCurrency(fromPaisa(totals.tax))}</span></div>
             <div className="flex justify-between items-center text-muted-foreground">
               <span>{t("Discount")}</span>
@@ -711,7 +711,7 @@ export default function POSPage() {
               </span>
             </div>
             {totals.discount > 0 && <div className="flex justify-between text-muted-foreground"><span>{t("Discount given")}</span><span>-{formatCurrency(fromPaisa(totals.discount))}</span></div>}
-            {totals.overCap && <p className="text-xs text-destructive">More than {maxDiscountPct}% needs a Manager or Admin.</p>}
+            {totals.overCap && <p className="text-xs text-destructive">{t("More than {maxDiscountPct}% needs a Manager or Admin.", { maxDiscountPct })}</p>}
             <div className="flex justify-between text-lg font-bold pt-1 border-t border-border">
               <span>{t("Total")}</span><span className="text-accent">{formatCurrency(fromPaisa(totals.total))}</span>
             </div>
@@ -753,7 +753,7 @@ export default function POSPage() {
                     className="flex-1 min-w-0 py-2 px-3 rounded-lg border border-border bg-background text-sm"
                   />
                   <button onClick={() => fillRemaining(row.id)} className="px-2.5 py-2 rounded-lg border border-border text-[11px] font-semibold text-muted-foreground hover:bg-muted">
-                    Exact
+                    {t("Exact")}
                   </button>
                 </div>
                 {((row.method !== "cash" && row.method !== "due") || row.reference !== "") && (
@@ -773,7 +773,7 @@ export default function POSPage() {
             <div className="flex items-center justify-between text-sm">
               {payments.length < 5 ? (
                 <button onClick={addSplit} className="flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
-                  <Plus className="h-3.5 w-3.5" /> Split payment
+                  <Plus className="h-3.5 w-3.5" /> {t("Split payment")}
                 </button>
               ) : <span />}
               {remaining > 0 && tendered > 0 ? (
@@ -815,15 +815,15 @@ export default function POSPage() {
       <Dialog open={creditAsk !== null} onOpenChange={(open) => !open && !paying && setCreditAsk(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Over the credit limit</DialogTitle>
+            <DialogTitle>{t("Over the credit limit")}</DialogTitle>
             <DialogDescription>{creditAsk}</DialogDescription>
           </DialogHeader>
-          <label className="block text-sm">Reason for allowing it (kept in the audit log)
-            <textarea className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 text-sm" rows={3} maxLength={255} value={creditReason} onChange={(e) => setCreditReason(e.target.value)} aria-label="Credit override reason" />
+          <label className="block text-sm">{t("Reason for allowing it (kept in the audit log)")}
+            <textarea className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 text-sm" rows={3} maxLength={255} value={creditReason} onChange={(e) => setCreditReason(e.target.value)} aria-label={t("Credit override reason")} />
           </label>
           <div className="flex justify-end gap-2">
-            <button type="button" className="px-4 py-2 rounded-lg border border-border text-sm" onClick={() => setCreditAsk(null)} disabled={paying}>Cancel</button>
-            <button type="button" className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-50" disabled={paying || creditReason.trim().length < 3} onClick={() => charge(creditReason.trim())}>Allow and charge</button>
+            <button type="button" className="px-4 py-2 rounded-lg border border-border text-sm" onClick={() => setCreditAsk(null)} disabled={paying}>{t("Cancel")}</button>
+            <button type="button" className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-50" disabled={paying || creditReason.trim().length < 3} onClick={() => charge(creditReason.trim())}>{t("Allow and charge")}</button>
           </div>
         </DialogContent>
       </Dialog>
@@ -831,9 +831,9 @@ export default function POSPage() {
       <Dialog open={similarFor !== null} onOpenChange={(open) => !open && setSimilarFor(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Similar to {similarFor?.name} {similarFor?.strength}</DialogTitle>
+            <DialogTitle>{t("Similar to {name} {strength}", { name: similarFor?.name, strength: similarFor?.strength })}</DialogTitle>
             <DialogDescription>
-              Only products with unexpired stock are listed. You choose what to sell.
+              {t("Only products with unexpired stock are listed. You choose what to sell.")}
             </DialogDescription>
           </DialogHeader>
 
@@ -896,8 +896,8 @@ export default function POSPage() {
       <Dialog open={done !== null} onOpenChange={(open) => !open && newSale()}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><CheckCircle className="h-5 w-5 text-success" /> Sale complete</DialogTitle>
-            <DialogDescription>Invoice {done?.invoice_no}</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><CheckCircle className="h-5 w-5 text-success" /> {t("Sale complete")}</DialogTitle>
+            <DialogDescription>{t("Invoice {invoice_no}", { invoice_no: done?.invoice_no })}</DialogDescription>
           </DialogHeader>
           {done && (
             <div className="space-y-1 text-sm">
@@ -909,10 +909,10 @@ export default function POSPage() {
           <ReceiptOptionsControl options={receiptOptions} onChange={setReceiptOptions} />
           <div className="flex gap-2 pt-2">
             <button onClick={() => done && printReceipt(done, receiptOptions)} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border text-sm font-semibold hover:bg-muted">
-              <Printer className="h-4 w-4" /> Print receipt
+              <Printer className="h-4 w-4" /> {t("Print receipt")}
             </button>
             <button onClick={newSale} className="flex-1 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90">
-              New sale
+              {t("New sale")}
             </button>
           </div>
         </DialogContent>

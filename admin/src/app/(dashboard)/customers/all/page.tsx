@@ -4,13 +4,15 @@ import SimpleCrudPage from "@/components/catalog/SimpleCrudPage";
 import { useAuth } from "@/components/providers/AuthProvider";
 import type { Customer } from "@/lib/api";
 
+import { useLang } from "@/lib/i18n";
 export default function CustomersPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const isAdmin = hasRole("Admin");
 
   return (
     <SimpleCrudPage<Customer & Record<string, unknown>>
-      title="Customers"
+      title={t("Customers")}
       description="People you sell to. The phone number identifies a customer"
       singular="Customer"
       plural="Customers"
@@ -27,14 +29,14 @@ export default function CustomersPage() {
           render: (c) =>
             c.credit?.enabled ? (
               <span className="text-xs">
-                limit ৳{c.credit.effective_limit}
+                {t("limit ৳{effective_limit}", { effective_limit: c.credit.effective_limit })}
                 <br />
                 <span className="text-muted-foreground">
-                  owes ৳{c.credit.owed} &middot; left ৳{c.credit.remaining}
+                  {t("owes ৳{owed} · left ৳{remaining}", { owed: c.credit.owed, remaining: c.credit.remaining })}
                 </span>
               </span>
             ) : (
-              <span className="text-xs text-muted-foreground">not limited</span>
+              <span className="text-xs text-muted-foreground">{t("not limited")}</span>
             ),
         },
       ]}

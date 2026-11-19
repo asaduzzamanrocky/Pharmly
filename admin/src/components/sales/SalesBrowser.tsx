@@ -17,11 +17,13 @@ import { SALE_STATUS, type SaleDetail, type SaleRow } from "@/lib/sales";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 /**
  * Real sales, searchable by invoice number or customer phone / name.
  * "sales" is the All Sales page; "invoices" is the same data presented as invoices.
  */
 export default function SalesBrowser({ variant }: { variant: "sales" | "invoices" }) {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canReturn = hasRole("Admin", "Manager");
   const invoices = variant === "invoices";
@@ -58,35 +60,35 @@ export default function SalesBrowser({ variant }: { variant: "sales" | "invoices
           </p>
         </div>
         <Link href="/sales/pos">
-          <Button><Plus className="h-4 w-4 mr-2" /> New Sale</Button>
+          <Button><Plus className="h-4 w-4 mr-2" /> {t("New Sale")}</Button>
         </Link>
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4">
         <div className="flex flex-col lg:flex-row gap-3 lg:items-end">
-          <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search by invoice number, customer phone or name..." />
+          <SearchBox value={list.search} onChange={list.setSearch} placeholder={t("Search by invoice number, customer phone or name...")} />
           <div className="flex flex-wrap gap-3">
             <label className="text-xs text-muted-foreground">
-              From
+              {t("From")}
               <input type="date" value={from} max={to || undefined} onChange={(e) => setDate("from", e.target.value)}
                 className="block mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground" />
             </label>
             <label className="text-xs text-muted-foreground">
-              To
+              {t("To")}
               <input type="date" value={to} min={from || undefined} onChange={(e) => setDate("to", e.target.value)}
                 className="block mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground" />
             </label>
             {!invoices && (
               <label className="text-xs text-muted-foreground">
-                Status
+                {t("Status")}
                 <select
                   value={status} onChange={(e) => { setStatus(e.target.value); list.setPage(1); }}
                   className={cn(selectClass, "block mt-1 w-40 text-foreground")}
                 >
-                  <option value="">All</option>
-                  <option value="completed">Completed</option>
-                  <option value="partially_returned">Partly returned</option>
-                  <option value="returned">Returned</option>
+                  <option value="">{t("All")}</option>
+                  <option value="completed">{t("Completed")}</option>
+                  <option value="partially_returned">{t("Partly returned")}</option>
+                  <option value="returned">{t("Returned")}</option>
                 </select>
               </label>
             )}
@@ -99,13 +101,13 @@ export default function SalesBrowser({ variant }: { variant: "sales" | "invoices
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className={cn(thClass, "text-left")}>Invoice</th>
-                <th className={cn(thClass, "text-left hidden md:table-cell")}>Date</th>
-                <th className={cn(thClass, "text-left")}>Customer</th>
-                <th className={cn(thClass, "text-right")}>Total</th>
-                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Paid by</th>
-                <th className={cn(thClass, "text-center")}>Status</th>
-                <th className={cn(thClass, "text-right")}>Actions</th>
+                <th className={cn(thClass, "text-left")}>{t("Invoice")}</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>{t("Date")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Customer")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Total")}</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>{t("Paid by")}</th>
+                <th className={cn(thClass, "text-center")}>{t("Status")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
@@ -134,7 +136,7 @@ export default function SalesBrowser({ variant }: { variant: "sales" | "invoices
                             <p className="text-[11px] text-muted-foreground">{s.customer.phone}</p>
                           </>
                         ) : (
-                          <span className="text-muted-foreground">Walk-in</span>
+                          <span className="text-muted-foreground">{t("Walk-in")}</span>
                         )}
                       </td>
                       <td className="px-5 py-3.5 text-sm text-right">

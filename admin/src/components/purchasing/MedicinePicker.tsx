@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, type Paginated } from "@/lib/api";
 import { medicineLabel, type StockMedicine } from "@/lib/stock";
 
+import { useLang } from "@/lib/i18n";
 /** Type to search the medicine catalogue and pick one. */
 export default function MedicinePicker({
   onPick,
@@ -13,6 +14,7 @@ export default function MedicinePicker({
   onPick: (m: StockMedicine) => void;
   placeholder?: string;
 }) {
+  const { t } = useLang();
   const [term, setTerm] = useState("");
   const [matches, setMatches] = useState<StockMedicine[]>([]);
   const [searching, setSearching] = useState(false);
@@ -48,7 +50,7 @@ export default function MedicinePicker({
         value={term}
         onChange={(e) => setTerm(e.target.value)}
         placeholder={placeholder}
-        aria-label="Search medicine"
+        aria-label={t("Search medicine")}
         className="w-full pl-9 pr-9 py-2.5 rounded-lg border border-border bg-background text-sm"
       />
       {searching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />}

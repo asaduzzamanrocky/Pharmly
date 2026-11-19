@@ -9,7 +9,9 @@ import { differenceTone, type Shift } from "@/lib/shifts";
 import { usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 export default function ShiftHistoryPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const sees = hasRole("Admin", "Manager");
 
@@ -28,7 +30,7 @@ export default function ShiftHistoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Shift History</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Shift History")}</h1>
         <p className="text-muted-foreground mt-1">
           {sees ? "Every cashier's shifts" : "Your shifts"}: what the system expected in the drawer, what was counted, and the difference
         </p>
@@ -36,15 +38,15 @@ export default function ShiftHistoryPage() {
 
       <div className="bg-card rounded-xl border border-border p-4 flex flex-wrap gap-3 items-end">
         <label className="text-xs text-muted-foreground">
-          Status
+          {t("Status")}
           <select value={status} onChange={(e) => { setStatus(e.target.value); list.setPage(1); }} className={cn(selectClass, "block mt-1 w-36 text-foreground")}>
-            <option value="">All</option>
-            <option value="open">Open</option>
-            <option value="closed">Closed</option>
+            <option value="">{t("All")}</option>
+            <option value="open">{t("Open")}</option>
+            <option value="closed">{t("Closed")}</option>
           </select>
         </label>
         <label className="text-xs text-muted-foreground">
-          Opened from
+          {t("Opened from")}
           <input type="date" value={from} max={to || undefined} onChange={(e) => setDate("from", e.target.value)} className="block mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground" />
         </label>
         <label className="text-xs text-muted-foreground">
@@ -58,13 +60,13 @@ export default function ShiftHistoryPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className={cn(thClass, "text-left")}>Cashier</th>
-                <th className={cn(thClass, "text-left")}>Opened</th>
-                <th className={cn(thClass, "text-left hidden md:table-cell")}>Closed</th>
-                <th className={cn(thClass, "text-right hidden lg:table-cell")}>Opening</th>
-                <th className={cn(thClass, "text-right")}>Expected</th>
-                <th className={cn(thClass, "text-right hidden md:table-cell")}>Counted</th>
-                <th className={cn(thClass, "text-right")}>Difference</th>
+                <th className={cn(thClass, "text-left")}>{t("Cashier")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Opened")}</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>{t("Closed")}</th>
+                <th className={cn(thClass, "text-right hidden lg:table-cell")}>{t("Opening")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Expected")}</th>
+                <th className={cn(thClass, "text-right hidden md:table-cell")}>{t("Counted")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Difference")}</th>
               </tr>
             </thead>
             <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
@@ -84,7 +86,7 @@ export default function ShiftHistoryPage() {
                       <td className="px-5 py-3.5 text-sm font-medium">{s.user?.name ?? "-"}</td>
                       <td className="px-5 py-3.5 text-sm">{formatDhakaTime(s.opened_at)}</td>
                       <td className="px-5 py-3.5 text-sm hidden md:table-cell">
-                        {s.closed_at ? formatDhakaTime(s.closed_at) : <span className="text-success font-medium">Open</span>}
+                        {s.closed_at ? formatDhakaTime(s.closed_at) : <span className="text-success font-medium">{t("Open")}</span>}
                       </td>
                       <td className="px-5 py-3.5 text-sm text-right hidden lg:table-cell">{formatCurrency(s.opening_cash)}</td>
                       <td className="px-5 py-3.5 text-sm text-right">{formatCurrency(s.expected_cash)}</td>
@@ -98,13 +100,13 @@ export default function ShiftHistoryPage() {
             </tbody>
           </table>
         </div>
-        <Pagination meta={list.meta} label="shifts" onPage={list.setPage} />
+        <Pagination meta={list.meta} label={t("shifts")} onPage={list.setPage} />
       </div>
 
       <Dialog open={!!view} onOpenChange={(open) => !open && setView(null)}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Shift of {view?.user?.name}</DialogTitle>
+            <DialogTitle>{t("Shift of {name}", { name: view?.user?.name })}</DialogTitle>
             <DialogDescription>
               {view && `${formatDhakaTime(view.opened_at)}${view.closed_at ? ` to ${formatDhakaTime(view.closed_at)}` : " (still open)"} · ${view.sales_count} sale${view.sales_count === 1 ? "" : "s"}, ${formatCurrency(view.sales_total)}`}
             </DialogDescription>
@@ -125,7 +127,7 @@ export default function ShiftHistoryPage() {
                 ))}
               </div>
               <ShiftFigures shift={view} />
-              {view.notes && <p className="text-sm text-muted-foreground">Note: {view.notes}</p>}
+              {view.notes && <p className="text-sm text-muted-foreground">{t("Note: {notes}", { notes: view.notes })}</p>}
             </div>
           )}
         </DialogContent>

@@ -17,6 +17,7 @@ import { medicineLabel, type StockMedicine } from "@/lib/stock";
 import { describeError, useOptions } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 interface Line {
   medicine: StockMedicine;
   purchase_order_item_id: number | null;
@@ -35,6 +36,7 @@ interface Receipt {
 }
 
 function ReceiveForm() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canManage = hasRole("Admin", "Manager");
   const router = useRouter();
@@ -173,17 +175,17 @@ function ReceiveForm() {
     router.push("/purchases/goods-received");
   };
 
-  if (!canManage) return <p className="text-muted-foreground">Only a Manager or Admin can receive goods.</p>;
+  if (!canManage) return <p className="text-muted-foreground">{t("Only a Manager or Admin can receive goods.")}</p>;
 
   if (done) {
     return (
       <div className="card bg-card rounded-xl border border-border p-8 text-center space-y-3 max-w-lg mx-auto">
         <CheckCircle2 className="h-10 w-10 text-success mx-auto" />
-        <h1 className="text-xl font-bold">{done.grn_no} received</h1>
+        <h1 className="text-xl font-bold">{t("{grn_no} received", { grn_no: done.grn_no })}</h1>
         <p className="text-muted-foreground">Stock was added and {formatCurrency(done.total)} is owed to the supplier.</p>
         <div className="flex justify-center gap-2">
-          <Link href="/purchases/all" className="inline-flex items-center rounded-md bg-accent text-accent-foreground px-4 py-2 text-sm font-medium">All purchases</Link>
-          <button type="button" onClick={reset} className="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm">Receive another</button>
+          <Link href="/purchases/all" className="inline-flex items-center rounded-md bg-accent text-accent-foreground px-4 py-2 text-sm font-medium">{t("All purchases")}</Link>
+          <button type="button" onClick={reset} className="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm">{t("Receive another")}</button>
         </div>
       </div>
     );
@@ -192,23 +194,23 @@ function ReceiveForm() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Goods Received</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Goods Received")}</h1>
         <p className="text-muted-foreground mt-1">
-          {po ? <>Receiving against <b>{po.po_no}</b> ({po.supplier.name}). Only what is still outstanding is listed.</> : "Receive a delivery from a supplier. Each line becomes a batch in stock."}
+          {po ? <>{t("Receiving against")} <b>{po.po_no}</b> {t("({name}). Only what is still outstanding is listed.", { name: po.supplier.name })}</> : "Receive a delivery from a supplier. Each line becomes a batch in stock."}
         </p>
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4 grid sm:grid-cols-3 gap-3 text-sm">
-        <label className="block">Supplier
+        <label className="block">{t("Supplier")}
           <select className={cn(selectClass, "mt-1 w-full")} value={supplierId} disabled={!!po} onChange={(e) => setSupplierId(e.target.value)}>
-            <option value="">Choose...</option>
+            <option value="">{t("Choose...")}</option>
             {suppliers.options.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
-        <label className="block">Received on
+        <label className="block">{t("Received on")}
           <input type="date" className={cn(selectClass, "mt-1 w-full")} value={receivedDate} max={today()} onChange={(e) => setReceivedDate(e.target.value)} />
         </label>
-        <label className="block">Supplier invoice no (optional)
+        <label className="block">{t("Supplier invoice no (optional)")}
           <input className={cn(selectClass, "mt-1 w-full")} value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} maxLength={60} />
         </label>
       </div>
@@ -227,34 +229,34 @@ function ReceiveForm() {
           return (
             <div key={`${l.medicine.id}-${i}`} className="bg-card rounded-xl border border-border p-3 grid grid-cols-12 gap-2 items-end text-sm">
               <p className="col-span-12 font-medium">{medicineLabel(l.medicine)}</p>
-              <label className="col-span-6 sm:col-span-2">Batch no
+              <label className="col-span-6 sm:col-span-2">{t("Batch no")}
                 <input className={cn(selectClass, "mt-1 w-full")} value={l.batch_no} onChange={(e) => setLine(i, { batch_no: e.target.value })} maxLength={100} />
               </label>
-              <label className="col-span-6 sm:col-span-2">Mfg date
+              <label className="col-span-6 sm:col-span-2">{t("Mfg date")}
                 <input type="date" className={cn(selectClass, "mt-1 w-full")} value={l.mfg_date} max={today()} onChange={(e) => setLine(i, { mfg_date: e.target.value })} />
               </label>
-              <label className="col-span-6 sm:col-span-2">Expiry date
+              <label className="col-span-6 sm:col-span-2">{t("Expiry date")}
                 <input type="date" className={cn(selectClass, "mt-1 w-full")} value={l.expiry_date} min={today()} onChange={(e) => setLine(i, { expiry_date: e.target.value })} />
               </label>
-              <label className="col-span-3 sm:col-span-2">Unit
+              <label className="col-span-3 sm:col-span-2">{t("Unit")}
                 <select className={cn(selectClass, "mt-1 w-full")} value={l.purchase_unit} disabled={l.purchase_order_item_id !== null} onChange={(e) => setLine(i, { purchase_unit: e.target.value as PurchaseUnit })}>
                   {(Object.keys(sizes) as PurchaseUnit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
                 </select>
               </label>
-              <label className="col-span-3 sm:col-span-1">Qty
+              <label className="col-span-3 sm:col-span-1">{t("Qty")}
                 <input type="number" min={1} className={cn(selectClass, "mt-1 w-full")} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
               </label>
-              <label className="col-span-5 sm:col-span-2">Cost per pack
+              <label className="col-span-5 sm:col-span-2">{t("Cost per pack")}
                 <input type="number" min={0} step="0.01" className={cn(selectClass, "mt-1 w-full")} value={l.pack_cost} onChange={(e) => setLine(i, { pack_cost: e.target.value })} />
               </label>
-              {!po && <button type="button" className="col-span-1 text-destructive justify-self-end pb-2" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="Remove line"><Trash2 className="h-4 w-4" /></button>}
+              {!po && <button type="button" className="col-span-1 text-destructive justify-self-end pb-2" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label={t("Remove line")}><Trash2 className="h-4 w-4" /></button>}
               <p className="col-span-12 text-[11px] text-muted-foreground">{(parseInt(l.quantity, 10) || 0) * size} in the smallest unit · {formatCurrency(lineTotal(l))}</p>
             </div>
           );
         })}
       </div>
 
-      <textarea className={cn(selectClass, "w-full")} rows={2} placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+      <textarea className={cn(selectClass, "w-full")} rows={2} placeholder={t("Notes (optional)")} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       {questions && <PackConfirmDialog questions={questions} lines={packLines(questions)} verb="receiving" onConfirm={answered} onCancel={() => setQuestions(null)} />}
       <div className="flex items-center justify-between">
@@ -266,8 +268,9 @@ function ReceiveForm() {
 }
 
 export default function GoodsReceivedPage() {
+  const { t } = useLang();
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Loading...</p>}>
+    <Suspense fallback={<p className="text-muted-foreground">{t("Loading...")}</p>}>
       <ReceiveForm />
     </Suspense>
   );

@@ -12,7 +12,9 @@ import { BATCH_STATUS, breakdown, expiryStatus, medicineLabel, type BatchRow } f
 import { usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 export default function BatchesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canWriteOff = hasRole("Admin", "Manager");
   const canReceive = hasRole("Admin", "Manager", "Pharmacist");
@@ -26,7 +28,7 @@ export default function BatchesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Batches</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Batches")}</h1>
           <p className="text-muted-foreground mt-1">
             Track medicine batches and expiry dates ({list.meta?.total ?? 0} batches)
           </p>
@@ -34,7 +36,7 @@ export default function BatchesPage() {
         {canReceive && (
           <Link href="/inventory/receive-stock">
             <Button>
-              <PackagePlus className="h-4 w-4 mr-2" /> Receive Stock
+              <PackagePlus className="h-4 w-4 mr-2" /> {t("Receive Stock")}
             </Button>
           </Link>
         )}
@@ -42,9 +44,9 @@ export default function BatchesPage() {
 
       <div className="bg-card rounded-xl border border-border p-4">
         <div className="flex flex-col sm:flex-row gap-3">
-          <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search by medicine name or batch number..." />
+          <SearchBox value={list.search} onChange={list.setSearch} placeholder={t("Search by medicine name or batch number...")} />
           <select
-            aria-label="Batch status"
+            aria-label={t("Batch status")}
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
@@ -52,10 +54,10 @@ export default function BatchesPage() {
             }}
             className={cn(selectClass, "sm:w-44")}
           >
-            <option value="">All status</option>
-            <option value="active">Active</option>
-            <option value="expired">Expired (stock left)</option>
-            <option value="depleted">Depleted</option>
+            <option value="">{t("All status")}</option>
+            <option value="active">{t("Active")}</option>
+            <option value="expired">{t("Expired (stock left)")}</option>
+            <option value="depleted">{t("Depleted")}</option>
           </select>
         </div>
       </div>
@@ -65,14 +67,14 @@ export default function BatchesPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className={cn(thClass, "text-left")}>Medicine</th>
-                <th className={cn(thClass, "text-left")}>Batch</th>
-                <th className={cn(thClass, "text-left")}>Expiry</th>
-                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Received</th>
-                <th className={cn(thClass, "text-left")}>Remaining</th>
-                <th className={cn(thClass, "text-right hidden md:table-cell")}>Cost / unit</th>
-                <th className={cn(thClass, "text-center")}>Status</th>
-                {canWriteOff && <th className={cn(thClass, "text-right")}>Actions</th>}
+                <th className={cn(thClass, "text-left")}>{t("Medicine")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Batch")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Expiry")}</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>{t("Received")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Remaining")}</th>
+                <th className={cn(thClass, "text-right hidden md:table-cell")}>{t("Cost / unit")}</th>
+                <th className={cn(thClass, "text-center")}>{t("Status")}</th>
+                {canWriteOff && <th className={cn(thClass, "text-right")}>{t("Actions")}</th>}
               </tr>
             </thead>
             <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
@@ -104,7 +106,7 @@ export default function BatchesPage() {
                       <td className="px-5 py-3.5 text-sm text-muted-foreground hidden lg:table-cell">{breakdown(b.qty_received, b.medicine)}</td>
                       <td className="px-5 py-3.5">
                         <p className="text-sm font-medium">{breakdown(b.qty_available, b.medicine)}</p>
-                        <p className="text-[11px] text-muted-foreground">{b.qty_available} in total</p>
+                        <p className="text-[11px] text-muted-foreground">{t("{qty_available} in total", { qty_available: b.qty_available })}</p>
                       </td>
                       <td className="px-5 py-3.5 text-sm text-right hidden md:table-cell">{formatCurrency(b.purchase_price)}</td>
                       <td className="px-5 py-3.5 text-center">
@@ -128,7 +130,7 @@ export default function BatchesPage() {
             </tbody>
           </table>
         </div>
-        <Pagination meta={list.meta} label="batches" onPage={list.setPage} />
+        <Pagination meta={list.meta} label={t("batches")} onPage={list.setPage} />
       </div>
 
       <WriteOffDialog batch={writeOff} onClose={() => setWriteOff(null)} onDone={list.reload} />

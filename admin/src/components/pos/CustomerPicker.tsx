@@ -11,6 +11,7 @@ import { FieldError } from "@/components/ui/data-table-parts";
 import { api, type Customer, type Paginated } from "@/lib/api";
 import { describeError } from "@/lib/useResource";
 
+import { useLang } from "@/lib/i18n";
 /** Optional customer for a sale: find by phone or name, or add a new one on the spot. */
 export default function CustomerPicker({
   value,
@@ -19,6 +20,7 @@ export default function CustomerPicker({
   value: Customer | null;
   onChange: (customer: Customer | null) => void;
 }) {
+  const { t } = useLang();
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(false);
@@ -100,11 +102,11 @@ export default function CustomerPicker({
           </p>
           {value.credit?.enabled && (
             <p className="text-[11px] text-muted-foreground" data-testid="credit-line">
-              Credit limit ৳{value.credit.effective_limit} &middot; owes ৳{value.credit.owed} &middot; <b>left ৳{value.credit.remaining}</b>
+              {t("Credit limit ৳{effective_limit} · owes ৳{owed} ·", { effective_limit: value.credit.effective_limit, owed: value.credit.owed })} <b>{t("left ৳{remaining}", { remaining: value.credit.remaining })}</b>
             </p>
           )}
         </div>
-        <button onClick={() => onChange(null)} aria-label="Remove customer" className="text-muted-foreground hover:text-destructive p-1">
+        <button onClick={() => onChange(null)} aria-label={t("Remove customer")} className="text-muted-foreground hover:text-destructive p-1">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -122,8 +124,8 @@ export default function CustomerPicker({
             setTerm(e.target.value);
             setSearched(false);
           }}
-          placeholder="Customer (optional): phone or name"
-          aria-label="Find customer"
+          placeholder={t("Customer (optional): phone or name")}
+          aria-label={t("Find customer")}
           className="w-full pl-9 pr-9 py-2 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30"
         />
         {loading ? (
@@ -132,8 +134,8 @@ export default function CustomerPicker({
           <button
             type="button"
             onClick={openAdd}
-            aria-label="Add new customer"
-            title="Add new customer"
+            aria-label={t("Add new customer")}
+            title={t("Add new customer")}
             className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-accent hover:bg-accent/10 rounded"
           >
             <UserPlus className="h-4 w-4" />
@@ -151,10 +153,10 @@ export default function CustomerPicker({
               </button>
             </li>
           ))}
-          {searched && results.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">No customer found.</li>}
+          {searched && results.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">{t("No customer found.")}</li>}
           <li className="border-t border-border">
             <button type="button" onClick={openAdd} className="w-full flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-accent hover:bg-muted">
-              <UserPlus className="h-3.5 w-3.5" /> Add new customer
+              <UserPlus className="h-3.5 w-3.5" /> {t("Add new customer")}
             </button>
           </li>
         </ul>
@@ -163,27 +165,27 @@ export default function CustomerPicker({
       <Dialog open={adding} onOpenChange={(open) => !open && !saving && setAdding(false)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>New customer</DialogTitle>
-            <DialogDescription>The phone number identifies the customer, so it must be new.</DialogDescription>
+            <DialogTitle>{t("New customer")}</DialogTitle>
+            <DialogDescription>{t("The phone number identifies the customer, so it must be new.")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={save} className="space-y-3">
             <div>
-              <Label htmlFor="qc-name">Name <span className="text-destructive">*</span></Label>
+              <Label htmlFor="qc-name">{t("Name")} <span className="text-destructive">*</span></Label>
               <Input id="qc-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required autoFocus />
               <FieldError message={errors.name} />
             </div>
             <div>
-              <Label htmlFor="qc-phone">Phone <span className="text-destructive">*</span></Label>
+              <Label htmlFor="qc-phone">{t("Phone")} <span className="text-destructive">*</span></Label>
               <Input id="qc-phone" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01712345678" required />
               <FieldError message={errors.phone} />
             </div>
             <div>
-              <Label htmlFor="qc-address">Address</Label>
+              <Label htmlFor="qc-address">{t("Address")}</Label>
               <Input id="qc-address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               <FieldError message={errors.address} />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAdding(false)} disabled={saving}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setAdding(false)} disabled={saving}>{t("Cancel")}</Button>
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Add customer

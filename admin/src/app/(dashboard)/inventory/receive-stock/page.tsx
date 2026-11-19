@@ -16,6 +16,7 @@ import { describeStock, packOptions, plural, receiveBatch, searchMedicines, type
 import { describeError } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 interface Received {
   medicineName: string;
   batchNo: string;
@@ -30,6 +31,7 @@ interface Received {
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function ReceiveStockPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canReceive = hasRole("Admin", "Manager", "Pharmacist");
 
@@ -197,8 +199,8 @@ export default function ReceiveStockPage() {
   if (!canReceive) {
     return (
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-foreground">Receive Stock</h1>
-        <p className="text-muted-foreground">Only an Admin, Manager or Pharmacist can receive stock.</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("Receive Stock")}</h1>
+        <p className="text-muted-foreground">{t("Only an Admin, Manager or Pharmacist can receive stock.")}</p>
       </div>
     );
   }
@@ -206,8 +208,8 @@ export default function ReceiveStockPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Receive Stock</h1>
-        <p className="text-muted-foreground mt-1">Add a new batch to a medicine. It can be sold in the POS straight away.</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("Receive Stock")}</h1>
+        <p className="text-muted-foreground mt-1">{t("Add a new batch to a medicine. It can be sold in the POS straight away.")}</p>
       </div>
 
       {received && (
@@ -219,16 +221,16 @@ export default function ReceiveStockPage() {
             </p>
             <p className="text-muted-foreground">
               Batch {received.batchNo} &middot; expires {received.expiry}
-              {received.stockNow && <> &middot; stock now: <b className="text-foreground">{received.stockNow}</b></>}
+              {received.stockNow && <> {t("· stock now:")} <b className="text-foreground">{received.stockNow}</b></>}
             </p>
             <Link
               href={`/sales/pos?q=${encodeURIComponent(received.searchText)}`}
               className="inline-block mt-1.5 text-xs font-semibold text-accent hover:underline"
             >
-              Check it in the POS
+              {t("Check it in the POS")}
             </Link>
           </div>
-          <button onClick={() => setReceived(null)} aria-label="Dismiss" className="text-muted-foreground hover:text-foreground">
+          <button onClick={() => setReceived(null)} aria-label={t("Dismiss")} className="text-muted-foreground hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -238,7 +240,7 @@ export default function ReceiveStockPage() {
         {/* Medicine */}
         <div>
           <Label htmlFor="medicine-search">
-            Medicine <span className="text-destructive">*</span>
+            {t("Medicine")} <span className="text-destructive">*</span>
           </Label>
           {medicine ? (
             <div className="mt-1.5 flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
@@ -252,7 +254,7 @@ export default function ReceiveStockPage() {
                 </p>
               </div>
               <button type="button" onClick={clearMedicine} className="text-xs font-semibold text-accent hover:underline shrink-0">
-                Change
+                {t("Change")}
               </button>
             </div>
           ) : (
@@ -263,7 +265,7 @@ export default function ReceiveStockPage() {
                 type="text"
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
-                placeholder="Search by brand name, generic name or barcode..."
+                placeholder={t("Search by brand name, generic name or barcode...")}
                 autoComplete="off"
                 className="w-full pl-9 pr-9 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
               />
@@ -293,17 +295,17 @@ export default function ReceiveStockPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="batch_no">Batch number <span className="text-destructive">*</span></Label>
-            <Input id="batch_no" value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="e.g. NAPA-24C" maxLength={100} />
+            <Label htmlFor="batch_no">{t("Batch number")} <span className="text-destructive">*</span></Label>
+            <Input id="batch_no" value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder={t("e.g. NAPA-24C")} maxLength={100} />
             <FieldError message={errors.batch_no} />
           </div>
           <div>
-            <Label htmlFor="expiry_date">Expiry date <span className="text-destructive">*</span></Label>
+            <Label htmlFor="expiry_date">{t("Expiry date")} <span className="text-destructive">*</span></Label>
             <Input id="expiry_date" type="date" min={today()} value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
             <FieldError message={errors.expiry_date} />
           </div>
           <div>
-            <Label htmlFor="mfg_date">Manufacture date</Label>
+            <Label htmlFor="mfg_date">{t("Manufacture date")}</Label>
             <Input id="mfg_date" type="date" max={today()} value={mfgDate} onChange={(e) => setMfgDate(e.target.value)} />
             <FieldError message={errors.mfg_date} />
           </div>
@@ -326,11 +328,11 @@ export default function ReceiveStockPage() {
 
         {/* Quantity in boxes, strips or tablets */}
         <div>
-          <Label htmlFor="qty">Quantity received <span className="text-destructive">*</span></Label>
+          <Label htmlFor="qty">{t("Quantity received")} <span className="text-destructive">*</span></Label>
           <div className="flex gap-2 mt-1.5">
             <Input id="qty" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 5" className="flex-1 min-w-0" />
             <select
-              aria-label="Quantity unit"
+              aria-label={t("Quantity unit")}
               className={cn(selectClass, "w-44 shrink-0")}
               value={pack?.key ?? "unit"}
               onChange={(e) => setPackKey(e.target.value as SaleUnitKey)}
@@ -345,7 +347,7 @@ export default function ReceiveStockPage() {
           </div>
           {medicine && pack && baseQty > 0 && (
             <p className="text-[12px] text-muted-foreground mt-1.5">
-              Adds <b className="text-foreground">{baseQty} {plural(smallest.label, baseQty)}</b> to stock
+              {t("Adds")} <b className="text-foreground">{baseQty} {plural(smallest.label, baseQty)}</b> to stock
               {pack.size > 1 && <> ({quantity} {plural(pack.label, quantity)} &times; {pack.size})</>}
             </p>
           )}

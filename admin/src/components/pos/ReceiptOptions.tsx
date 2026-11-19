@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DEFAULT_RECEIPT_OPTIONS, type ReceiptLang, type ReceiptOptions, type ReceiptWidth } from "@/lib/receipt";
 
+import { useLang } from "@/lib/i18n";
 const STORAGE_KEY = "pharmaflow-receipt-options";
 
 /** The chosen paper width and language, remembered in this browser (this printer / this counter). */
@@ -69,16 +70,17 @@ function Segment<T extends string>({
 
 /** Paper width (58 / 80 mm) and receipt language (English / Bangla). */
 export default function ReceiptOptionsControl({ options, onChange }: { options: ReceiptOptions; onChange: (o: ReceiptOptions) => void }) {
+  const { t } = useLang();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Segment<ReceiptWidth>
-        label="Paper width"
+        label={t("Paper width")}
         value={options.width}
         onChange={(width) => onChange({ ...options, width })}
         choices={[{ key: "58", label: "58 mm" }, { key: "80", label: "80 mm" }]}
       />
       <Segment<ReceiptLang>
-        label="Receipt language"
+        label={t("Receipt language")}
         value={options.lang}
         onChange={(lang) => onChange({ ...options, lang })}
         choices={[{ key: "en", label: "English" }, { key: "bn", label: "বাংলা" }]}

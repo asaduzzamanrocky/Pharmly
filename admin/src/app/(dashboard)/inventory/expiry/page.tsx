@@ -13,6 +13,7 @@ import { breakdown, expiryStatus, medicineLabel, type BatchRow, type ExpirySumma
 import { usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 const TABS: { key: ExpiryWindowKey; window: string; label: string; icon: typeof Clock; color: string }[] = [
   { key: "expired", window: "expired", label: "Expired", icon: Ban, color: "text-destructive" },
   { key: "within_7", window: "7", label: "Within 7 days", icon: AlertTriangle, color: "text-destructive" },
@@ -22,6 +23,7 @@ const TABS: { key: ExpiryWindowKey; window: string; label: string; icon: typeof 
 ];
 
 export default function ExpiryPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canWriteOff = hasRole("Admin", "Manager");
 
@@ -54,9 +56,9 @@ export default function ExpiryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Expiry Management</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Expiry Management")}</h1>
         <p className="text-muted-foreground mt-1">
-          Batches with stock left that are expired or expiring soon. Expired stock is never sold at the POS.
+          {t("Batches with stock left that are expired or expiring soon. Expired stock is never sold at the POS.")}
         </p>
       </div>
 
@@ -87,7 +89,7 @@ export default function ExpiryPage() {
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4">
-        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search by medicine name or batch number..." />
+        <SearchBox value={list.search} onChange={list.setSearch} placeholder={t("Search by medicine name or batch number...")} />
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -95,12 +97,12 @@ export default function ExpiryPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className={cn(thClass, "text-left")}>Medicine</th>
-                <th className={cn(thClass, "text-left hidden md:table-cell")}>Batch</th>
-                <th className={cn(thClass, "text-left")}>Expiry date</th>
-                <th className={cn(thClass, "text-left")}>Quantity</th>
-                <th className={cn(thClass, "text-center")}>Status</th>
-                <th className={cn(thClass, "text-right")}>Action</th>
+                <th className={cn(thClass, "text-left")}>{t("Medicine")}</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>{t("Batch")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Expiry date")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Quantity")}</th>
+                <th className={cn(thClass, "text-center")}>{t("Status")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Action")}</th>
               </tr>
             </thead>
             <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
@@ -125,7 +127,7 @@ export default function ExpiryPage() {
                       <td className={cn("px-5 py-3.5 text-sm", st.tone === "danger" && "text-destructive font-semibold")}>{formatDate(b.expiry_date)}</td>
                       <td className="px-5 py-3.5">
                         <p className="text-sm font-medium">{breakdown(b.qty_available, b.medicine)}</p>
-                        <p className="text-[11px] text-muted-foreground">{b.qty_available} in total</p>
+                        <p className="text-[11px] text-muted-foreground">{t("{qty_available} in total", { qty_available: b.qty_available })}</p>
                       </td>
                       <td className="px-5 py-3.5 text-center">
                         <span className={cn("inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium", st.color)}>{st.label}</span>
@@ -149,14 +151,14 @@ export default function ExpiryPage() {
             </tbody>
           </table>
         </div>
-        <Pagination meta={list.meta} label="batches" onPage={list.setPage} />
+        <Pagination meta={list.meta} label={t("batches")} onPage={list.setPage} />
       </div>
 
       {/* Details */}
       <Dialog open={!!view} onOpenChange={(open) => !open && setView(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Expiry Details</DialogTitle>
+            <DialogTitle>{t("Expiry Details")}</DialogTitle>
           </DialogHeader>
           {view && (() => {
             const st = expiryStatus(view.days_to_expiry);
@@ -178,18 +180,18 @@ export default function ExpiryPage() {
                 <div className="bg-muted/30 rounded-xl p-4 space-y-2">
                   <h3 className="font-semibold text-lg">{medicineLabel(view.medicine)}</h3>
                   <dl className="grid grid-cols-2 gap-3 text-sm">
-                    <div><dt className="text-xs text-muted-foreground">Batch number</dt><dd className="font-mono">{view.batch_no}</dd></div>
-                    <div><dt className="text-xs text-muted-foreground">Manufactured</dt><dd>{view.mfg_date ? formatDate(view.mfg_date) : "-"}</dd></div>
-                    <div className="col-span-2"><dt className="text-xs text-muted-foreground">Quantity left</dt><dd>{breakdown(view.qty_available, view.medicine)} ({view.qty_available} in total)</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">{t("Batch number")}</dt><dd className="font-mono">{view.batch_no}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">{t("Manufactured")}</dt><dd>{view.mfg_date ? formatDate(view.mfg_date) : "-"}</dd></div>
+                    <div className="col-span-2"><dt className="text-xs text-muted-foreground">{t("Quantity left")}</dt><dd>{breakdown(view.qty_available, view.medicine)} ({view.qty_available} in total)</dd></div>
                   </dl>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-center">
                   <div className="bg-card rounded-lg border border-border p-3">
-                    <p className="text-xs text-muted-foreground">Cost per unit</p>
+                    <p className="text-xs text-muted-foreground">{t("Cost per unit")}</p>
                     <p className="text-sm font-semibold mt-0.5">{formatCurrency(view.purchase_price)}</p>
                   </div>
                   <div className="bg-card rounded-lg border border-border p-3">
-                    <p className="text-xs text-muted-foreground">Stock value at cost</p>
+                    <p className="text-xs text-muted-foreground">{t("Stock value at cost")}</p>
                     <p className="text-sm font-semibold mt-0.5">{formatCurrency(value)}</p>
                   </div>
                 </div>
@@ -197,9 +199,9 @@ export default function ExpiryPage() {
             );
           })()}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setView(null)}>Close</Button>
+            <Button variant="outline" onClick={() => setView(null)}>{t("Close")}</Button>
             {view && canWriteOff && view.status === "expired" && (
-              <Button variant="destructive" onClick={() => { setWriteOff(view); setView(null); }}>Write off</Button>
+              <Button variant="destructive" onClick={() => { setWriteOff(view); setView(null); }}>{t("Write off")}</Button>
             )}
           </DialogFooter>
         </DialogContent>

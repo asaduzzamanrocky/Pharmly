@@ -14,8 +14,10 @@ import { SALE_STATUS, type SaleReturnRow, type SaleRow } from "@/lib/sales";
 import { usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 /** Step one of a return: find the sale by invoice number or customer phone. */
 function FindSaleDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: number) => void }) {
+  const { t } = useLang();
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<SaleRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -45,13 +47,13 @@ function FindSaleDialog({ open, onClose, onPick }: { open: boolean; onClose: () 
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>New return</DialogTitle>
-          <DialogDescription>Find the sale by invoice number or the customer&apos;s phone.</DialogDescription>
+          <DialogTitle>{t("New return")}</DialogTitle>
+          <DialogDescription>{t("Find the sale by invoice number or the customer's phone.")}</DialogDescription>
         </DialogHeader>
-        <SearchBox value={term} onChange={setTerm} placeholder="Invoice number, phone or name..." />
+        <SearchBox value={term} onChange={setTerm} placeholder={t("Invoice number, phone or name...")} />
         <ul className="divide-y divide-border rounded-lg border border-border max-h-72 overflow-y-auto">
-          {term.trim() === "" && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Type to search sales.</li>}
-          {term.trim() !== "" && !loading && rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">No sale found.</li>}
+          {term.trim() === "" && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("Type to search sales.")}</li>}
+          {term.trim() !== "" && !loading && rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("No sale found.")}</li>}
           {term.trim() !== "" &&
             rows.map((s) => (
               <li key={s.id}>
@@ -78,6 +80,7 @@ function FindSaleDialog({ open, onClose, onPick }: { open: boolean; onClose: () 
 }
 
 export default function SalesReturnsPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager");
 
@@ -89,8 +92,8 @@ export default function SalesReturnsPage() {
   if (!allowed) {
     return (
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-foreground">Sales Returns</h1>
-        <p className="text-muted-foreground">Only a Manager or Admin can take or view returns.</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("Sales Returns")}</h1>
+        <p className="text-muted-foreground">{t("Only a Manager or Admin can take or view returns.")}</p>
       </div>
     );
   }
@@ -99,18 +102,18 @@ export default function SalesReturnsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Sales Returns</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Sales Returns")}</h1>
           <p className="text-muted-foreground mt-1">
             Returned stock goes back into the batch it was sold from; the refund goes back by the original payment method ({list.meta?.total ?? 0} returns)
           </p>
         </div>
         <Button onClick={() => setFinding(true)}>
-          <Plus className="h-4 w-4 mr-2" /> New Return
+          <Plus className="h-4 w-4 mr-2" /> {t("New Return")}
         </Button>
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4">
-        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search by invoice number or reason..." />
+        <SearchBox value={list.search} onChange={list.setSearch} placeholder={t("Search by invoice number or reason...")} />
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -118,13 +121,13 @@ export default function SalesReturnsPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className={cn(thClass, "text-left")}>Invoice</th>
-                <th className={cn(thClass, "text-left")}>Date</th>
-                <th className={cn(thClass, "text-right")}>Refund</th>
-                <th className={cn(thClass, "text-left hidden md:table-cell")}>Refunded by</th>
-                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Taken by</th>
-                <th className={cn(thClass, "text-left hidden lg:table-cell")}>Reason</th>
-                <th className={cn(thClass, "text-right")}>Actions</th>
+                <th className={cn(thClass, "text-left")}>{t("Invoice")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Date")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Refund")}</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>{t("Refunded by")}</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>{t("Taken by")}</th>
+                <th className={cn(thClass, "text-left hidden lg:table-cell")}>{t("Reason")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className={cn("divide-y divide-border", list.loading && list.items.length > 0 && "opacity-60")}>
@@ -160,7 +163,7 @@ export default function SalesReturnsPage() {
             </tbody>
           </table>
         </div>
-        <Pagination meta={list.meta} label="returns" onPage={list.setPage} />
+        <Pagination meta={list.meta} label={t("returns")} onPage={list.setPage} />
       </div>
 
       <FindSaleDialog

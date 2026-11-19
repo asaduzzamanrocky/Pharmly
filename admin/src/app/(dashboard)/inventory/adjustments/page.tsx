@@ -15,6 +15,7 @@ import { breakdown, medicineLabel, type BatchRow, type StockMedicine } from "@/l
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 interface AdjustmentRow {
   id: number;
   at: string;
@@ -28,6 +29,7 @@ interface AdjustmentRow {
 const REASONS = ["Damaged", "Lost or stolen", "Counted wrong earlier", "Stock found", "Other"];
 
 function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+  const { t } = useLang();
   const [term, setTerm] = useState("");
   const [found, setFound] = useState<BatchRow[]>([]);
   const [batch, setBatch] = useState<BatchRow | null>(null);
@@ -85,7 +87,7 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
         reason: detail.trim() ? `${reason}: ${detail.trim()}` : reason,
         ...(answer ? { pack_confirm: answer } : {}),
       });
-      toast.success("Stock adjusted");
+      toast.success(t("Stock adjusted"));
       onSaved();
     } catch (e) {
       setError(describeError(e).message);
@@ -131,14 +133,14 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
     <Dialog open={open} onOpenChange={(o) => !o && !saving && !question && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Adjust stock</DialogTitle>
-          <DialogDescription>Correct the quantity of one batch. It is recorded as a stock movement with your name and the reason, and it is written to the audit log.</DialogDescription>
+          <DialogTitle>{t("Adjust stock")}</DialogTitle>
+          <DialogDescription>{t("Correct the quantity of one batch. It is recorded as a stock movement with your name and the reason, and it is written to the audit log.")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm">
           {!batch ? (
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-background" placeholder="Search medicine or batch number..." value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search batch" />
+              <input className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-background" placeholder={t("Search medicine or batch number...")} value={term} onChange={(e) => setTerm(e.target.value)} aria-label={t("Search batch")} />
               {found.length > 0 && (
                 <ul className="mt-1 rounded-lg border border-border bg-card max-h-56 overflow-auto">
                   {found.map((b) => (
@@ -149,31 +151,31 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
             </div>
           ) : (
             <div className="rounded-lg bg-muted/40 p-3 flex justify-between gap-3">
-              <p><b>{medicineLabel(batch.medicine)}</b> · batch <span className="font-mono">{batch.batch_no}</span><span className="block text-[11px] text-muted-foreground">Now {breakdown(batch.qty_available, batch.medicine)} ({batch.qty_available} in the smallest unit)</span></p>
-              <button type="button" className="text-xs underline" onClick={() => setBatch(null)}>Change</button>
+              <p><b>{medicineLabel(batch.medicine)}</b> {t("· batch")} <span className="font-mono">{batch.batch_no}</span><span className="block text-[11px] text-muted-foreground">Now {breakdown(batch.qty_available, batch.medicine)} ({batch.qty_available} in the smallest unit)</span></p>
+              <button type="button" className="text-xs underline" onClick={() => setBatch(null)}>{t("Change")}</button>
             </div>
           )}
           {batch && (
             <>
               <div className="grid grid-cols-3 gap-3">
-                <label className="block">Change
+                <label className="block">{t("Change")}
                   <select className={cn(selectClass, "mt-1 w-full")} value={direction} onChange={(e) => setDirection(e.target.value as "decrease" | "increase")}>
-                    <option value="decrease">Take out</option>
-                    <option value="increase">Add</option>
+                    <option value="decrease">{t("Take out")}</option>
+                    <option value="increase">{t("Add")}</option>
                   </select>
                 </label>
-                <label className="block">Unit
+                <label className="block">{t("Unit")}
                   <select className={cn(selectClass, "mt-1 w-full")} value={unit} onChange={(e) => setUnit(e.target.value as PurchaseUnit)}>
                     {(Object.keys(sizes) as PurchaseUnit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
                   </select>
                 </label>
-                <label className="block">Quantity<input type="number" min={1} className={cn(selectClass, "mt-1 w-full")} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+                <label className="block">{t("Quantity")}<input type="number" min={1} className={cn(selectClass, "mt-1 w-full")} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
               </div>
               <p className={cn("text-xs", after < 0 ? "text-destructive" : "text-muted-foreground")}>After this: {after < 0 ? "not enough in the batch" : `${breakdown(after, batch.medicine)} (${after} in the smallest unit)`}</p>
-              <label className="block">Reason
+              <label className="block">{t("Reason")}
                 <select className={cn(selectClass, "mt-1 w-full")} value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select>
               </label>
-              <input className={cn(selectClass, "w-full")} placeholder="More detail (optional)" value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={150} />
+              <input className={cn(selectClass, "w-full")} placeholder={t("More detail (optional)")} value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={150} />
             </>
           )}
           {error && <p role="alert" className="text-destructive">{error}</p>}
@@ -189,30 +191,31 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
 }
 
 export default function StockAdjustmentsPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const [open, setOpen] = useState(false);
   const list = usePaginated<AdjustmentRow>("/api/stock-adjustments", 15);
 
-  if (!hasRole("Admin", "Manager")) return <p className="text-muted-foreground">Only a Manager or Admin can adjust stock.</p>;
+  if (!hasRole("Admin", "Manager")) return <p className="text-muted-foreground">{t("Only a Manager or Admin can adjust stock.")}</p>;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Stock Adjustments</h1>
-          <p className="text-muted-foreground mt-1">Corrections for damage, loss, a miscount or stock found. Expired stock is written off from Expiry Management.</p>
+          <h1 className="text-2xl font-bold text-foreground">{t("Stock Adjustments")}</h1>
+          <p className="text-muted-foreground mt-1">{t("Corrections for damage, loss, a miscount or stock found. Expired stock is written off from Expiry Management.")}</p>
         </div>
-        <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />New adjustment</Button>
+        <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />{t("New adjustment")}</Button>
       </div>
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className={cn(thClass, "text-left")}>When</th>
-                <th className={cn(thClass, "text-left")}>Medicine</th>
-                <th className={cn(thClass, "text-right")}>Change</th>
-                <th className={cn(thClass, "text-left hidden md:table-cell")}>Reason</th>
+                <th className={cn(thClass, "text-left")}>{t("When")}</th>
+                <th className={cn(thClass, "text-left")}>{t("Medicine")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Change")}</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>{t("Reason")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -220,7 +223,7 @@ export default function StockAdjustmentsPage() {
               {!list.error && list.items.map((a) => (
                 <tr key={a.id}>
                   <td className="px-5 py-3.5 text-sm">{formatDhakaTime(a.at)}<p className="text-[11px] text-muted-foreground">{a.by}</p></td>
-                  <td className="px-5 py-3.5 text-sm">{medicineLabel(a.medicine)}<p className="text-[11px] text-muted-foreground">batch {a.batch_no}</p></td>
+                  <td className="px-5 py-3.5 text-sm">{medicineLabel(a.medicine)}<p className="text-[11px] text-muted-foreground">{t("batch {batch_no}", { batch_no: a.batch_no })}</p></td>
                   <td className={cn("px-5 py-3.5 text-sm text-right font-medium", a.quantity < 0 ? "text-destructive" : "text-success")}>{a.quantity > 0 ? "+" : "-"}{breakdown(Math.abs(a.quantity), a.medicine)}</td>
                   <td className="px-5 py-3.5 text-sm hidden md:table-cell">{a.reason}</td>
                 </tr>
@@ -228,7 +231,7 @@ export default function StockAdjustmentsPage() {
             </tbody>
           </table>
         </div>
-        <Pagination meta={list.meta} label="adjustments" onPage={list.setPage} />
+        <Pagination meta={list.meta} label={t("adjustments")} onPage={list.setPage} />
       </div>
       <AdjustDialog open={open} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); list.reload(); }} />
     </div>

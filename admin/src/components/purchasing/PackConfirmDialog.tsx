@@ -9,6 +9,7 @@ import { summarize, type PackUnit } from "@/lib/packSummary";
 import { stockDisplay } from "@/lib/purchasing";
 import { cn } from "@/lib/utils";
 
+import { useLang } from "@/lib/i18n";
 export interface PackQuestion {
   medicine_id: number;
   name: string;
@@ -53,6 +54,7 @@ export default function PackConfirmDialog({
   onConfirm: (answers: Record<number, PackAnswer>) => void;
   onCancel: () => void;
 }) {
+  const { t } = useLang();
   const [values, setValues] = useState<Record<number, { u: string; s: string; ok: boolean }>>(() =>
     Object.fromEntries(questions.map((q) => [q.medicine_id, { u: String(q.units_per_strip), s: String(q.strips_per_box), ok: false }])),
   );
@@ -104,7 +106,7 @@ export default function PackConfirmDialog({
         {stage === "answer" ? (
           <>
             <DialogHeader>
-              <DialogTitle>Confirm the pack size before saving</DialogTitle>
+              <DialogTitle>{t("Confirm the pack size before saving")}</DialogTitle>
               <DialogDescription>
                 This medicine&apos;s pack size came from an import and was never checked. Look at the box and answer once; you will not be asked again.
               </DialogDescription>
@@ -116,26 +118,26 @@ export default function PackConfirmDialog({
                 return (
                   <div key={q.medicine_id} className="rounded-lg border border-border p-3 space-y-2" data-testid={`pack-q-${q.medicine_id}`}>
                     <p className="font-medium">{q.name} <span className="text-xs text-muted-foreground">({q.dosage_form}) &middot; {q.review_label}</span></p>
-                    <p>How many tablets (units) in a strip? How many strips in a box?</p>
+                    <p>{t("How many tablets (units) in a strip? How many strips in a box?")}</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="block">Units in a strip
+                      <label className="block">{t("Units in a strip")}
                         <input type="number" min={1} className={cn(selectClass, "mt-1 w-full")} aria-label={`Units in a strip, ${q.name}`} value={v.u} onChange={(e) => set(q.medicine_id, { u: e.target.value, ok: false })} />
                       </label>
-                      <label className="block">Strips in a box
+                      <label className="block">{t("Strips in a box")}
                         <input type="number" min={1} className={cn(selectClass, "mt-1 w-full")} aria-label={`Strips in a box, ${q.name}`} value={v.s} onChange={(e) => set(q.medicine_id, { s: e.target.value, ok: false })} />
                       </label>
                     </div>
-                    {!p.valid && <p className="text-xs text-destructive">Enter whole numbers from 1 to 100000.</p>}
+                    {!p.valid && <p className="text-xs text-destructive">{t("Enter whole numbers from 1 to 100000.")}</p>}
                     {q.has_stock_movements && (
                       <div className="rounded-lg border border-warning/40 bg-warning/10 p-2 space-y-1" role="alert" data-testid={`pack-warning-${q.medicine_id}`}>
-                        <p className="flex items-start gap-2 font-medium"><TriangleAlert className="h-4 w-4 mt-0.5 shrink-0 text-warning" />This medicine already has stock.</p>
+                        <p className="flex items-start gap-2 font-medium"><TriangleAlert className="h-4 w-4 mt-0.5 shrink-0 text-warning" />{t("This medicine already has stock.")}</p>
                         <p className="text-xs">
-                          Stock: <b>{q.stock_in_smallest_unit}</b> in the smallest unit. It reads &quot;{q.stock_display_now}&quot; now
+                          {t("Stock:")} <b>{q.stock_in_smallest_unit}</b> in the smallest unit. It reads &quot;{q.stock_display_now}&quot; now
                           {p.valid ? <> and would read &quot;<b data-testid={`pack-after-${q.medicine_id}`}>{stockDisplay(q.stock_in_smallest_unit, p.u, p.s)}</b>&quot; with your answer</> : null}. The quantity itself never changes.
                         </p>
                         {p.changed && (
                           <label className="flex items-center gap-2 text-xs">
-                            <input type="checkbox" checked={v.ok} onChange={(e) => set(q.medicine_id, { ok: e.target.checked })} />I understand the stock display will change
+                            <input type="checkbox" checked={v.ok} onChange={(e) => set(q.medicine_id, { ok: e.target.checked })} />{t("I understand the stock display will change")}
                           </label>
                         )}
                       </div>
@@ -145,15 +147,15 @@ export default function PackConfirmDialog({
               })}
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={onCancel}>Cancel (nothing is saved)</Button>
+              <Button variant="outline" onClick={onCancel}>{t("Cancel (nothing is saved)")}</Button>
               <Button disabled={!ready} onClick={next}>{checks.length > 0 ? "Continue" : "Confirm and save"}</Button>
             </div>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Check the count before saving</DialogTitle>
-              <DialogDescription>With the corrected pack size the line means this. Press Confirm if it is right, or go back to change the pack size.</DialogDescription>
+              <DialogTitle>{t("Check the count before saving")}</DialogTitle>
+              <DialogDescription>{t("With the corrected pack size the line means this. Press Confirm if it is right, or go back to change the pack size.")}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3 text-sm" data-testid="pack-check">
               {checks.map(({ q, items }) => (
@@ -171,7 +173,7 @@ export default function PackConfirmDialog({
                       {s.note && <p className="text-xs">{s.note}</p>}
                       {s.veryDifferent && (
                         <p className="flex items-start gap-2 font-semibold text-warning-foreground">
-                          <TriangleAlert className="h-4 w-4 mt-0.5 shrink-0 text-warning" />This is very different from before. Check the count.
+                          <TriangleAlert className="h-4 w-4 mt-0.5 shrink-0 text-warning" />{t("This is very different from before. Check the count.")}
                         </p>
                       )}
                     </div>
@@ -180,8 +182,8 @@ export default function PackConfirmDialog({
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setStage("answer")}>Back</Button>
-              <Button onClick={() => onConfirm(answers())} data-testid="pack-final-confirm">Confirm</Button>
+              <Button variant="outline" onClick={() => setStage("answer")}>{t("Back")}</Button>
+              <Button onClick={() => onConfirm(answers())} data-testid="pack-final-confirm">{t("Confirm")}</Button>
             </div>
           </>
         )}
