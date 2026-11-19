@@ -38,3 +38,6 @@ Thumbs.db
 # Logs
 *.log
 **/.next-e2e/
+
+# Owner-supplied data files (medicine list etc.): never committed
+/data/import/
