@@ -78,7 +78,7 @@ class StockAdjustmentController extends Controller
             }
             $size = $medicine->saleUnitSizes()[$data['purchase_unit']] ?? null;
             if ($size === null) {
-                throw ValidationException::withMessages(['purchase_unit' => 'That medicine is not packed that way.']);
+                throw ValidationException::withMessages(['purchase_unit' => __('That medicine is not packed that way.')]);
             }
 
             $signed = ($data['direction'] === 'decrease' ? -1 : 1) * $size * (int) $data['quantity'];

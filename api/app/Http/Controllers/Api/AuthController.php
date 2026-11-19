@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
+use App\Support\Lang;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +28,7 @@ class AuthController extends Controller
             app(AuditLogger::class)->record('auth.login_failed', null, null, 'Failed staff login', ['email' => mb_strtolower($credentials['email'])], 'system');
 
             return response()->json([
-                'message' => 'Invalid credentials.',
+                'message' => __('Invalid credentials.'),
             ], 422);
         }
 
@@ -36,7 +37,7 @@ class AuthController extends Controller
         if ($user->is_active === false) {
             $guard->logout();
 
-            return response()->json(['message' => 'This account is switched off. Ask an Admin.'], 422);
+            return response()->json(['message' => __('This account is switched off. Ask an Admin.')], 422);
         }
         $user->forceFill(['last_login_at' => now()])->save();
 
@@ -77,7 +78,7 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'message' => 'Logged out successfully.',
+            'message' => __('Logged out successfully.'),
         ]);
     }
 
@@ -91,7 +92,7 @@ class AuthController extends Controller
 
         $user = $request->user();
         if (! Hash::check($data['current_password'], $user->password)) {
-            throw ValidationException::withMessages(['current_password' => 'The current password is not correct.']);
+            throw ValidationException::withMessages(['current_password' => __('The current password is not correct.')]);
         }
 
         $user->forceFill(['password' => Hash::make($data['password']), 'must_change_password' => false])->save();
@@ -99,7 +100,7 @@ class AuthController extends Controller
         $user->tokens()->when($user->currentAccessToken()?->id ?? null, fn ($q, $id) => $q->where('id', '!=', $id))->delete();
         app(AuditLogger::class)->record('staff.password_changed', $user, $user, 'Changed their own password');
 
-        return response()->json(['message' => 'Your password was changed.']);
+        return response()->json(['message' => __('Your password was changed.')]);
     }
 
     public function me(Request $request): JsonResponse
@@ -111,8 +112,18 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'roles' => $user->getRoleNames()->toArray(),
+            'language' => $user->language ?? 'en',
             'must_change_password' => (bool) $user->must_change_password,
             'branch' => $user->branch ? ['id' => $user->branch->id, 'name' => $user->branch->name] : null,
         ]);
+    }
+
+    /** PUT /api/user/language {language: en|bn} - the language of the texts the API sends this user (also remembered by the admin app). */
+    public function setLanguage(Request $request): JsonResponse
+    {
+        $data = $request->validate(['language' => ['required', 'in:'.implode(',', Lang::SUPPORTED)]]);
+        $request->user()->forceFill(['language' => $data['language']])->save();
+
+        return response()->json(['language' => $data['language']]);
     }
 }

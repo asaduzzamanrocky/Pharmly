@@ -63,12 +63,12 @@ class DrugClassController extends Controller
         // Deleting would silently clear the class on its generics and break level 3 alternatives.
         if ($count = $drugClass->generics()->count()) {
             return response()->json([
-                'message' => "This drug class is used by {$count} generic(s). Move them to another class first.",
+                'message' => __('This drug class is used by :count generic(s). Move them to another class first.', ['count' => $count]),
             ], 422);
         }
 
         $drugClass->delete();
 
-        return response()->json(['message' => 'Drug class deleted successfully.']);
+        return response()->json(['message' => __('Drug class deleted successfully.')]);
     }
 }

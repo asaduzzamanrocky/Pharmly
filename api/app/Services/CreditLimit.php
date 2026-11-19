@@ -69,7 +69,7 @@ class CreditLimit
         $reason = trim((string) $overrideReason);
 
         if ($reason !== '' && ! $canOverride) {
-            abort(403, 'Only a Manager or Admin can allow a sale over the credit limit.');
+            abort(403, __('Only a Manager or Admin can allow a sale over the credit limit.'));
         }
 
         if ($reason === '') {
@@ -83,7 +83,7 @@ class CreditLimit
         }
 
         if (mb_strlen($reason) < 3) {
-            throw ValidationException::withMessages(['credit_override_reason' => 'Write a reason of at least 3 characters.']);
+            throw ValidationException::withMessages(['credit_override_reason' => __('Write a reason of at least 3 characters.')]);
         }
 
         return ['customer_id' => $customer->id, 'amount' => $dueAmount, 'limit' => $limit, 'owed' => $owed, 'reason' => $reason];

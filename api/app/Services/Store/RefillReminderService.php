@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
 use App\Services\Messaging\MessageProvider;
+use App\Support\Lang;
 
 /**
  * Sends the refill reminders that are due: a customer who opted in gets ONE message a day listing the medicines they asked to be
@@ -33,8 +34,9 @@ class RefillReminderService
             $account = $reminders->first()->account;
             $names = $reminders->map(fn ($r) => trim($r->medicine->name.' '.$r->medicine->strength))->implode(', ');
 
-            $text = "{$shop['shop_name']}: it may be time to refill {$names}. Visit us or order online"
-                .($shop['shop_phone'] ? " or call {$shop['shop_phone']}" : '').'. Switch these reminders off any time in your online account.';
+            $text = Lang::in($account, fn () => $shop['shop_phone']
+                ? __(':shop: it may be time to refill :medicines. Visit us or order online or call :phone. Switch these reminders off any time in your online account.', ['shop' => $shop['shop_name'], 'medicines' => $names, 'phone' => $shop['shop_phone']])
+                : __(':shop: it may be time to refill :medicines. Visit us or order online. Switch these reminders off any time in your online account.', ['shop' => $shop['shop_name'], 'medicines' => $names]));
 
             try {
                 $this->messages->send($account->phone, $text);

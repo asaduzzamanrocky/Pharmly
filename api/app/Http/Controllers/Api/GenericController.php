@@ -75,12 +75,12 @@ class GenericController extends Controller
         // Deleting would silently unlink the medicines and remove them from substitute lookups.
         if ($count = $generic->medicines()->count()) {
             return response()->json([
-                'message' => "This generic is used by {$count} medicine(s). Change their generic name first.",
+                'message' => __('This generic is used by :count medicine(s). Change their generic name first.', ['count' => $count]),
             ], 422);
         }
 
         $generic->delete();
 
-        return response()->json(['message' => 'Generic deleted successfully.']);
+        return response()->json(['message' => __('Generic deleted successfully.')]);
     }
 }

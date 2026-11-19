@@ -64,7 +64,7 @@ class MedicineImportController extends Controller
         $file = $request->file('file');
         $type = RowReader::typeOf($file->getClientOriginalName());
         if (! $type) {
-            throw ValidationException::withMessages(['file' => 'Only .csv and .xlsx files can be imported.']);
+            throw ValidationException::withMessages(['file' => __('Only .csv and .xlsx files can be imported.')]);
         }
 
         $path = $file->storeAs('imports', now()->format('Ymd-His').'-'.bin2hex(random_bytes(4)).'.'.($type === 'xlsx' ? 'xlsx' : 'csv'), 'local');
@@ -101,7 +101,7 @@ class MedicineImportController extends Controller
                 continue;
             }
             if (! isset(CatalogueImporter::FIELDS[$field]) || ! in_array($column, $import->columns ?? [], true)) {
-                throw ValidationException::withMessages(['mapping' => "\"$field\" is mapped to a column that is not in the file."]);
+                throw ValidationException::withMessages(['mapping' => __('":field" is mapped to a column that is not in the file.', ['field' => $field])]);
             }
             $map[$field] = $column;
         }
@@ -154,7 +154,7 @@ class MedicineImportController extends Controller
 
         if ($medicineImport->status !== 'dry_run' || $medicineImport->mapping_hash !== hash('sha256', json_encode($map))
             || hash_file('sha256', $this->absolute($medicineImport)) !== $medicineImport->file_hash) {
-            return response()->json(['message' => 'Run the dry run for this file with this exact mapping first, and read its result. Nothing was imported.'], 409);
+            return response()->json(['message' => __('Run the dry run for this file with this exact mapping first, and read its result. Nothing was imported.')], 409);
         }
 
         try {

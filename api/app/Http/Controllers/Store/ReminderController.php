@@ -42,7 +42,7 @@ class ReminderController extends Controller
         $account = $request->user();
 
         if ($data['opt_in'] && ! $account->isVerified()) {
-            throw ValidationException::withMessages(['opt_in' => 'Verify your phone number first.']);
+            throw ValidationException::withMessages(['opt_in' => __('Verify your phone number first.')]);
         }
 
         $account->forceFill([
@@ -63,12 +63,12 @@ class ReminderController extends Controller
         ]);
 
         if (! $account->reminders_opt_in || ! $account->isVerified()) {
-            throw ValidationException::withMessages(['opt_in' => 'Switch refill reminders on first.']);
+            throw ValidationException::withMessages(['opt_in' => __('Switch refill reminders on first.')]);
         }
 
         $medicine = Medicine::findOrFail($data['medicine_id']);
         if (! $medicine->is_active || app(ControlledList::class)->isBlockedOnline($medicine)) {
-            throw ValidationException::withMessages(['medicine_id' => 'Reminders are not available for this medicine.']);
+            throw ValidationException::withMessages(['medicine_id' => __('Reminders are not available for this medicine.')]);
         }
 
         $reminder = RefillReminder::updateOrCreate(

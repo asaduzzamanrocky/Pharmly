@@ -136,10 +136,10 @@ class StockService
             $before = $batch->qty_available;
 
             if ($signed === 0) {
-                throw ValidationException::withMessages(['quantity' => 'The quantity cannot be zero.']);
+                throw ValidationException::withMessages(['quantity' => __('The quantity cannot be zero.')]);
             }
             if ($before + $signed < 0) {
-                throw ValidationException::withMessages(['quantity' => "Only {$before} are in this batch (in the smallest unit)."]);
+                throw ValidationException::withMessages(['quantity' => __('Only :before are in this batch (in the smallest unit).', ['before' => $before])]);
             }
 
             $batch->increment('qty_available', $signed);

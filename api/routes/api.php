@@ -46,10 +46,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'branch'])->group(function () {
+Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'branch', 'locale'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::put('/user/language', [AuthController::class, 'setLanguage']);
 
     Route::apiResource('brands', BrandController::class);
     Route::apiResource('categories', CategoryController::class);
@@ -234,13 +235,14 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::match(['get', 'post'], 'payments/{provider}/callback', Store\PaymentCallbackController::class)
         ->name('store.payments.callback');
 
-    Route::middleware(['auth:customer', 'actor:customer'])->group(function () {
+    Route::middleware(['auth:customer', 'actor:customer', 'locale'])->group(function () {
         Route::post('auth/logout', [Store\AuthController::class, 'logout']);
         Route::post('auth/otp/send', [Store\AuthController::class, 'sendCode'])->middleware('throttle:5,1');
         Route::post('auth/otp/verify', [Store\AuthController::class, 'verifyCode'])->middleware('throttle:10,1');
         Route::get('me/history', [Store\AuthController::class, 'history']);
         Route::get('me', [Store\AuthController::class, 'me']);
         Route::put('me', [Store\AuthController::class, 'update']);
+        Route::put('me/language', [Store\AuthController::class, 'setLanguage']);
 
         Route::get('reminders', [Store\ReminderController::class, 'index']);
         Route::put('reminders/consent', [Store\ReminderController::class, 'consent']);

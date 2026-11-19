@@ -147,7 +147,7 @@ class OrderService
             $ship = $data['delivery_option'] === 'delivery' ? $data['address'] : [];
             $zone = $quote['delivery'];
             if ($zone && ! $zone['cod_allowed'] && $data['payment_method'] === 'cod') {
-                throw ValidationException::withMessages(['payment_method' => 'Cash on delivery is not available for this area. Please pay online or choose store pickup.']);
+                throw ValidationException::withMessages(['payment_method' => __('Cash on delivery is not available for this area. Please pay online or choose store pickup.')]);
             }
             // The place the customer picked (zones on): the names come from the locations, not from typed text.
             [$shipDistrict, $shipArea] = $zone ? app(DeliveryCharges::class)->locations($ship['district_id'] ?? null, $ship['area_id'] ?? null) : [null, null];
@@ -351,7 +351,7 @@ class OrderService
 
             $reference = trim((string) $reference);
             if ($method !== 'cash' && $reference === '') {
-                throw ValidationException::withMessages(['reference' => 'Enter the transaction ID of the refund.']);
+                throw ValidationException::withMessages(['reference' => __('Enter the transaction ID of the refund.')]);
             }
 
             OrderRefund::create([

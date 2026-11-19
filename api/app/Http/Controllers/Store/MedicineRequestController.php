@@ -46,7 +46,7 @@ class MedicineRequestController extends Controller
         $account = $request->user();
 
         if (! $account->isVerified()) {
-            return response()->json(['message' => 'Please verify your phone number before requesting a medicine.', 'code' => 'phone_not_verified'], 403);
+            return response()->json(['message' => __('Please verify your phone number before requesting a medicine.'), 'code' => 'phone_not_verified'], 403);
         }
 
         $data = $request->validate([

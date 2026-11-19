@@ -302,10 +302,10 @@ class ControlledList
         $name = trim($name);
         $key = self::key($name);
         if ($key === '') {
-            throw ValidationException::withMessages(['name' => 'Type a generic name.']);
+            throw ValidationException::withMessages(['name' => __('Type a generic name.')]);
         }
         if (ControlledGeneric::query()->where('name_key', $key)->exists()) {
-            throw ValidationException::withMessages(['name' => 'This generic is already on the list.']);
+            throw ValidationException::withMessages(['name' => __('This generic is already on the list.')]);
         }
 
         self::flush();
@@ -428,7 +428,7 @@ class ControlledList
     {
         $sourceLabel = trim($sourceLabel);
         if ($official && mb_strlen($sourceLabel) < 3) {
-            throw ValidationException::withMessages(['source_label' => 'Say where the official list comes from (for example the name and year of the DGDA list).']);
+            throw ValidationException::withMessages(['source_label' => __('Say where the official list comes from (for example the name and year of the DGDA list).')]);
         }
         if (! $official && $sourceLabel === '') {
             $sourceLabel = 'CSV import (not marked official)';

@@ -81,7 +81,7 @@ class AgentTaskService
             $task->update(['status' => AgentTask::FAILED, 'error' => $message, 'executed_at' => now()]);
             $this->audit->record('agent.failed', $user, $task, $this->auditTitle($task), ['agent' => $task->agent, 'error' => $message]);
 
-            throw ValidationException::withMessages(['task' => "Could not carry this out: $message"]);
+            throw ValidationException::withMessages(['task' => __('Could not carry this out: :message', ['message' => $message])]);
         }
 
         return $task->fresh();
@@ -108,7 +108,7 @@ class AgentTaskService
     private function requireProposed(AgentTask $task): void
     {
         if ($task->status !== AgentTask::PROPOSED) {
-            throw ValidationException::withMessages(['task' => "This proposal is already {$task->status}."]);
+            throw ValidationException::withMessages(['task' => __('This proposal is already :status.', ['status' => $task->status])]);
         }
     }
 }

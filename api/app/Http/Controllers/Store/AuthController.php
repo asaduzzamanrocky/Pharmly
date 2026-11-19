@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\StoreAccount;
 use App\Services\CustomerDueService;
 use App\Services\Store\OtpService;
+use App\Support\Lang;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class AuthController extends Controller
             'phone' => $a->phone,
             'phone_verified' => $a->isVerified(),
             'linked_to_shop_customer' => $a->customer_id !== null,
+            'language' => $a->language ?? 'en',
         ];
     }
 
@@ -64,7 +66,7 @@ class AuthController extends Controller
         $account = StoreAccount::where('phone', $data['phone'])->first();
 
         if ($account?->isVerified()) {
-            throw ValidationException::withMessages(['phone' => 'An account with this phone number already exists. Please log in.']);
+            throw ValidationException::withMessages(['phone' => __('An account with this phone number already exists. Please log in.')]);
         }
 
         if ($account) {
@@ -73,9 +75,10 @@ class AuthController extends Controller
             $account->tokens()->delete();
             $account->forceFill(['name' => $data['name']]);
             $account->password = $data['password'];
+            $account->language = app()->getLocale();
             $account->save();
         } else {
-            $account = new StoreAccount(['name' => $data['name'], 'phone' => $data['phone']]);
+            $account = new StoreAccount(['name' => $data['name'], 'phone' => $data['phone'], 'language' => app()->getLocale()]);
             $account->password = $data['password'];
             $account->save();
         }
@@ -97,7 +100,7 @@ class AuthController extends Controller
         $account = StoreAccount::where('phone', $data['phone'])->first();
 
         if (! $account || ! Hash::check($data['password'], $account->password)) {
-            throw ValidationException::withMessages(['phone' => 'The phone number or password is not correct.']);
+            throw ValidationException::withMessages(['phone' => __('The phone number or password is not correct.')]);
         }
 
         return response()->json([
@@ -110,7 +113,7 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()?->delete();
 
-        return response()->json(['message' => 'Logged out.']);
+        return response()->json(['message' => __('Logged out.')]);
     }
 
     public function me(Request $request): JsonResponse
@@ -127,13 +130,22 @@ class AuthController extends Controller
         return response()->json($this->present($request->user()->fresh()));
     }
 
+    /** PUT /api/store/me/language {language: en|bn} - the language of the SMS and messages sent to this customer. */
+    public function setLanguage(Request $request): JsonResponse
+    {
+        $data = $request->validate(['language' => ['required', 'in:'.implode(',', Lang::SUPPORTED)]]);
+        $request->user()->forceFill(['language' => $data['language']])->save();
+
+        return response()->json($this->present($request->user()->fresh()));
+    }
+
     /** POST /api/store/auth/otp/send - send a verification code to the account's own phone. */
     public function sendCode(Request $request): JsonResponse
     {
         $account = $request->user();
 
         if ($account->isVerified()) {
-            return response()->json(['message' => 'This phone number is already verified.', 'account' => $this->present($account)]);
+            return response()->json(['message' => __('This phone number is already verified.'), 'account' => $this->present($account)]);
         }
 
         $this->otp->issue($account->phone, 'verify');
@@ -149,7 +161,7 @@ class AuthController extends Controller
 
         if (! $account->isVerified()) {
             if (! $this->otp->verify($account->phone, 'verify', $data['code'])) {
-                throw ValidationException::withMessages(['code' => 'That code is wrong or has expired. Ask for a new one.']);
+                throw ValidationException::withMessages(['code' => __('That code is wrong or has expired. Ask for a new one.')]);
             }
             $account->markVerified();
         }
@@ -167,7 +179,7 @@ class AuthController extends Controller
             $this->sendQuietly($data['phone'], 'reset');
         }
 
-        return response()->json(['message' => 'If an account exists for this number, a code was sent to it.']);
+        return response()->json(['message' => __('If an account exists for this number, a code was sent to it.')]);
     }
 
     /** POST /api/store/auth/password/reset {phone, code, password} - the code proves the owner; all old logins end. */
@@ -184,7 +196,7 @@ class AuthController extends Controller
 
         // Same answer for "no such account" and "wrong code", so the endpoint does not reveal which numbers exist.
         if (! $account || ! $this->otp->verify($account->phone, 'reset', $data['code'])) {
-            throw ValidationException::withMessages(['code' => 'That code is wrong or has expired. Ask for a new one.']);
+            throw ValidationException::withMessages(['code' => __('That code is wrong or has expired. Ask for a new one.')]);
         }
 
         $account->password = $data['password'];
@@ -192,7 +204,7 @@ class AuthController extends Controller
         $account->tokens()->delete();
         $account->markVerified();      // receiving the code proves the phone is theirs
 
-        return response()->json(['message' => 'Your password was changed. Please log in.']);
+        return response()->json(['message' => __('Your password was changed. Please log in.')]);
     }
 
     /** GET /api/store/me/history - in-store purchases, only once the account is linked to a shop customer. */

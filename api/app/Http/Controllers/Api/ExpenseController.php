@@ -132,7 +132,7 @@ class ExpenseController extends Controller
         $this->authorize('manage', Expense::class);
 
         if ($category->expenses()->exists()) {
-            throw ValidationException::withMessages(['category' => 'This category has expenses. Rename it instead of deleting it.']);
+            throw ValidationException::withMessages(['category' => __('This category has expenses. Rename it instead of deleting it.')]);
         }
         $category->delete();
 

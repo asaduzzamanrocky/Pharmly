@@ -21,7 +21,7 @@ class PrescriptionService
     public function store(Order $order, StoreAccount $account, UploadedFile $file, ?string $doctor, ?string $issued): Prescription
     {
         if (! $order->requires_prescription || ! in_array($order->status, [Order::ON_HOLD, Order::PENDING], true)) {
-            throw ValidationException::withMessages(['file' => 'A prescription cannot be added to this order.']);
+            throw ValidationException::withMessages(['file' => __('A prescription cannot be added to this order.')]);
         }
         if ($order->prescriptions()->count() >= self::MAX_PER_ORDER) {
             throw ValidationException::withMessages(['file' => 'You can upload at most '.self::MAX_PER_ORDER.' files per order.']);
@@ -90,7 +90,7 @@ class PrescriptionService
     private function requirePending(Prescription $p): void
     {
         if ($p->status !== 'pending') {
-            throw ValidationException::withMessages(['prescription' => "This prescription is already {$p->status}."]);
+            throw ValidationException::withMessages(['prescription' => __('This prescription is already :status.', ['status' => $p->status])]);
         }
     }
 }

@@ -84,16 +84,16 @@ class BranchController extends Controller
 
         if (! $data['is_active']) {
             if ($branch->is_main) {
-                throw ValidationException::withMessages(['is_active' => 'The main branch cannot be switched off.']);
+                throw ValidationException::withMessages(['is_active' => __('The main branch cannot be switched off.')]);
             }
             if (Batch::withoutGlobalScopes()->where('branch_id', $branch->id)->where('qty_available', '>', 0)->exists()) {
-                throw ValidationException::withMessages(['is_active' => 'This branch still has stock. Transfer it out first.']);
+                throw ValidationException::withMessages(['is_active' => __('This branch still has stock. Transfer it out first.')]);
             }
             if (User::where('branch_id', $branch->id)->exists()) {
-                throw ValidationException::withMessages(['is_active' => 'Staff are still assigned to this branch.']);
+                throw ValidationException::withMessages(['is_active' => __('Staff are still assigned to this branch.')]);
             }
             if ($branch->id === $this->context->onlineId() && ! $branch->is_main) {
-                throw ValidationException::withMessages(['is_active' => 'This branch serves the online store. Choose another one first.']);
+                throw ValidationException::withMessages(['is_active' => __('This branch serves the online store. Choose another one first.')]);
             }
         }
 
@@ -111,7 +111,7 @@ class BranchController extends Controller
         $this->adminOnly($request);
 
         if (! $branch->is_active) {
-            throw ValidationException::withMessages(['branch' => 'A branch that is switched off cannot serve the online store.']);
+            throw ValidationException::withMessages(['branch' => __('A branch that is switched off cannot serve the online store.')]);
         }
         $before = $this->settings->all();
         $after = $this->settings->update(['online_branch_id' => $branch->is_main ? '0' : (string) $branch->id]);

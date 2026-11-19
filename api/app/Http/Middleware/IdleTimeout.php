@@ -30,7 +30,7 @@ class IdleTimeout
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return response()->json(['message' => 'You were signed out because you were inactive. Please log in again.', 'code' => 'idle_timeout'], 401);
+            return response()->json(['message' => __('You were signed out because you were inactive. Please log in again.'), 'code' => 'idle_timeout'], 401);
         }
 
         $request->session()->put('last_activity', now()->timestamp);

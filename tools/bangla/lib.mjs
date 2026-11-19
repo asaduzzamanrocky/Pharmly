@@ -192,15 +192,7 @@ const apiText = (s) => {
   return s;
 };
 
-/** SMS / OTP / chat texts are built from several pieces, so they are listed by hand: the file must still contain the needle or the export stops. */
-export const CURATED_API = [
-  { file: "api/app/Services/Store/OtpService.php", needle: "Do not share it.", english: "Your PharmaFlow {what} is {code}. It expires in {minutes} minutes. Do not share it.", what: "SMS: sign-up / password-reset code" },
-  { file: "api/app/Services/MedicineRequestService.php", needle: "is now available. Please visit us or order online.", english: "{shop}: {name} is now available. Please visit us or order online.", what: "SMS: requested medicine is available" },
-  { file: "api/app/Services/Store/RefillReminderService.php", needle: "it may be time to refill", english: "{shop_name}: it may be time to refill {names}. Visit us or order online or call {shop_phone}. Switch these reminders off any time in your online account.", what: "SMS: refill reminder" },
-  { file: "api/app/Agents/CustomerChatAgent.php", needle: "has been received. We will let you know when it is ready.", english: "Your order {order_no} has been received. We will let you know when it is ready.", what: "WhatsApp / Messenger: order received" },
-];
-
-function apiStrings(root, scanAll = true) {
+function apiStrings(root) {
   const found = new Map();
   const add = (s, where, joined) => {
     const t = joined ? null : apiText(s); // a piece of a longer, concatenated text is not a message of its own
@@ -209,17 +201,19 @@ function apiStrings(root, scanAll = true) {
     e.push(where);
     found.set(t, e);
   };
-  for (const c of CURATED_API) {
-    if (!exists(root, c.file) || !read(root, c.file).includes(c.needle)) throw new Error(`Curated text not found in ${c.file} ("${c.needle}"). Update CURATED_API in tools/bangla/lib.mjs.`);
-    found.set(c.english, [`${c.file} (${c.what})`]);
-  }
-  if (!scanAll) return found;
   for (const file of walk(path.join(root, "api/app"), [".php"])) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const src = fs.readFileSync(file, "utf8");
     const lineOf = (idx) => src.slice(0, idx).split("\n").length;
     const where = (idx) => `${rel}:${lineOf(idx)}`;
     const joined = (m, text = src) => /^\s*\./.test(text.slice(m.index + m[0].length)) || /\.\s*$/.test(text.slice(0, m.index + m[0].search(/['"]/)));
+    // every text sent through __() : error messages, validation messages, SMS, OTP and chat texts (the language is chosen at run time)
+    for (const m of src.matchAll(/__\(\s*self::(\w+)/g)) {
+      const c = new RegExp("const\\s+" + m[1] + "\\s*=\\s*" + PSTR).exec(src);
+      if (c) add(phpText(c[1], c[2]), `${where(m.index)} (chat reply, sent through __())`, false);
+    }
+    const sms = /Services\/Store\/(Otp|Refill)|MedicineRequestService|CustomerChatAgent/.test(rel);
+    for (const m of src.matchAll(new RegExp(`__\\(\\s*${PSTR}`, "g"))) add(phpText(m[1], m[2]), `${where(m.index)} (${sms ? "SMS / OTP / chat text" : "message from the API"}, sent through __())`, false);
     for (const m of src.matchAll(new RegExp(`abort\\(\\s*\\d+\\s*,\\s*${PSTR}`, "g"))) add(phpText(m[1], m[2]), `${where(m.index)} (error message)`, joined(m));
     for (const m of src.matchAll(new RegExp(`'(?:message|error)'\\s*=>\\s*${PSTR}`, "g"))) add(phpText(m[1], m[2]), `${where(m.index)} (message)`, joined(m));
     for (const blockM of src.matchAll(/withMessages\(\[([\s\S]*?)\]\)/g))

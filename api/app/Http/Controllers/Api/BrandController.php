@@ -63,6 +63,6 @@ class BrandController extends Controller
 
         $brand->delete();
 
-        return response()->json(['message' => 'Brand deleted successfully.']);
+        return response()->json(['message' => __('Brand deleted successfully.')]);
     }
 }

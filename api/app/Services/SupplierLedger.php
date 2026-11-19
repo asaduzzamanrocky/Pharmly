@@ -92,7 +92,7 @@ class SupplierLedger
 
             $reference = trim((string) ($data['reference'] ?? ''));
             if ($data['method'] !== 'cash' && $reference === '') {
-                throw ValidationException::withMessages(['reference' => 'Enter the bank slip or transaction ID.']);
+                throw ValidationException::withMessages(['reference' => __('Enter the bank slip or transaction ID.')]);
             }
 
             $payment = SupplierPayment::create([

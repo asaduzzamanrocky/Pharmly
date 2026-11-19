@@ -67,7 +67,7 @@ class OrderController extends Controller
         if ($id = $request->input('address_id')) {
             $saved = $request->user()->addresses()->find($id);
             if (! $saved) {
-                throw ValidationException::withMessages(['address_id' => 'That address was not found.']);
+                throw ValidationException::withMessages(['address_id' => __('That address was not found.')]);
             }
 
             return $saved->only(['recipient_name', 'recipient_phone', 'address_line', 'area', 'city', 'district_id', 'area_id']);
@@ -103,7 +103,7 @@ class OrderController extends Controller
     {
         if (! $request->user()->isVerified()) {
             return response()->json([
-                'message' => 'Please verify your phone number before placing an order.',
+                'message' => __('Please verify your phone number before placing an order.'),
                 'code' => 'phone_not_verified',
             ], 403);
         }
@@ -123,7 +123,7 @@ class OrderController extends Controller
         $order = $this->own($request, $orderNo);
 
         if (! OrderPresenter::toArray($order)['can_pay']) {
-            throw ValidationException::withMessages(['payment' => 'This order cannot be paid online.']);
+            throw ValidationException::withMessages(['payment' => __('This order cannot be paid online.')]);
         }
 
         return response()->json(['order' => OrderPresenter::toArray($order), 'payment' => $this->startPayment($order)]);
@@ -146,7 +146,7 @@ class OrderController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return ['redirect_url' => null, 'error' => 'The payment service is not reachable. Please try again.'];
+            return ['redirect_url' => null, 'error' => __('The payment service is not reachable. Please try again.')];
         }
     }
 
@@ -182,7 +182,7 @@ class OrderController extends Controller
         $order = $this->own($request, $orderNo);
 
         if (! in_array($order->status, [Order::PENDING, Order::ON_HOLD], true)) {
-            throw ValidationException::withMessages(['order' => 'The shop has already started this order. Please call the pharmacy to cancel it.']);
+            throw ValidationException::withMessages(['order' => __('The shop has already started this order. Please call the pharmacy to cancel it.')]);
         }
 
         $request->validate(['reason' => ['nullable', 'string', 'max:200']]);

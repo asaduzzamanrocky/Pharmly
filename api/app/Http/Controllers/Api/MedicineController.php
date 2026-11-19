@@ -72,14 +72,14 @@ class MedicineController extends Controller
         $filter = array_intersect_key($data, array_flip(['search', 'category_id', 'brand_id', 'generic_id']));
 
         if (! BulkOnlineSale::hasFilter($filter)) {
-            return response()->json(['message' => 'Choose a category, brand, generic or search text first.', 'errors' => ['filter' => ['Choose at least one filter.']]], 422);
+            return response()->json(['message' => __('Choose a category, brand, generic or search text first.'), 'errors' => ['filter' => ['Choose at least one filter.']]], 422);
         }
 
         if ($request->boolean('preview')) {
             return response()->json($bulk->preview($filter, $data['action']));
         }
         if (! array_key_exists('expected_count', $data)) {
-            return response()->json(['message' => 'Preview first and send the count you saw as expected_count.', 'errors' => ['expected_count' => ['Required.']]], 422);
+            return response()->json(['message' => __('Preview first and send the count you saw as expected_count.'), 'errors' => ['expected_count' => ['Required.']]], 422);
         }
 
         try {
@@ -176,7 +176,7 @@ class MedicineController extends Controller
 
         $medicine->delete();
 
-        return response()->json(['message' => 'Medicine deleted successfully.']);
+        return response()->json(['message' => __('Medicine deleted successfully.')]);
     }
 
     /**

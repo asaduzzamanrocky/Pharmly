@@ -108,10 +108,10 @@ class StaffController extends Controller
 
         $losingAdmin = $user->hasRole('Admin') && (! in_array('Admin', $data['roles'], true) || ! $data['is_active']);
         if ($losingAdmin && User::role('Admin')->where('is_active', true)->where('id', '!=', $user->id)->doesntExist()) {
-            throw ValidationException::withMessages(['roles' => 'There must always be at least one active Admin.']);
+            throw ValidationException::withMessages(['roles' => __('There must always be at least one active Admin.')]);
         }
         if ($user->id === $request->user()->id && ! $data['is_active']) {
-            throw ValidationException::withMessages(['is_active' => 'You cannot switch off your own account.']);
+            throw ValidationException::withMessages(['is_active' => __('You cannot switch off your own account.')]);
         }
 
         $before = $user->getRoleNames()->sort()->values()->all();

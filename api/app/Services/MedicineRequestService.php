@@ -8,6 +8,7 @@ use App\Models\MedicineRequest;
 use App\Models\StoreAccount;
 use App\Models\User;
 use App\Services\Messaging\MessageProvider;
+use App\Support\Lang;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -157,11 +158,13 @@ class MedicineRequestService
     public function notify(MedicineRequest $r, User $by): MedicineRequest
     {
         if ($r->status !== MedicineRequest::AVAILABLE) {
-            throw ValidationException::withMessages(['status' => 'Only a request marked available can be messaged.']);
+            throw ValidationException::withMessages(['status' => __('Only a request marked available can be messaged.')]);
         }
 
         $shop = app(BusinessSettings::class)->all()['shop_name'] ?? 'the pharmacy';
-        $this->messages->send($r->phone, "{$shop}: {$r->displayName()} is now available. Please visit us or order online.");
+        // The text goes to the customer, so it is in the customer's saved language (not the staff member's).
+        $text = Lang::in($r->account ?? null, fn () => __(':shop: :medicine is now available. Please visit us or order online.', ['shop' => $shop, 'medicine' => $r->displayName()]));
+        $this->messages->send($r->phone, $text);
         $r->forceFill(['notified_at' => now()])->save();
         // No phone number or name in the audit text.
         $this->audit->record('medicine_request.notified', $by, null, "Availability message sent for medicine request #{$r->id}", ['request_id' => $r->id]);

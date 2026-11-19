@@ -21,7 +21,7 @@ class CourierManager
             'steadfast' => new SteadfastCourier,
             'pathao' => new PathaoCourier,
             'redx' => new RedxCourier,
-            default => throw ValidationException::withMessages(['courier' => "Unknown courier $key."]),
+            default => throw ValidationException::withMessages(['courier' => __('Unknown courier :key.', ['key' => $key])]),
         };
     }
 }

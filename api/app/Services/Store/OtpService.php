@@ -40,7 +40,7 @@ class OtpService
             ->count();
 
         if ($recent >= self::MAX_SENDS) {
-            throw ValidationException::withMessages(['phone' => 'Too many codes were requested. Please wait a few minutes and try again.']);
+            throw ValidationException::withMessages(['phone' => __('Too many codes were requested. Please wait a few minutes and try again.')]);
         }
 
         // Older codes for this phone and purpose stop working.
@@ -57,8 +57,10 @@ class OtpService
             'created_at' => now(),
         ]);
 
-        $what = $purpose === 'reset' ? 'password reset code' : 'verification code';
-        $this->messages->send($phone, "Your PharmaFlow {$what} is {$code}. It expires in ".self::TTL_MINUTES.' minutes. Do not share it.');
+        $text = $purpose === 'reset'
+            ? __('Your PharmaFlow password reset code is :code. It expires in :minutes minutes. Do not share it.', ['code' => $code, 'minutes' => self::TTL_MINUTES])
+            : __('Your PharmaFlow verification code is :code. It expires in :minutes minutes. Do not share it.', ['code' => $code, 'minutes' => self::TTL_MINUTES]);
+        $this->messages->send($phone, $text);
     }
 
     /** True when the code is right; the code is used up. False for wrong, expired or burnt codes. */

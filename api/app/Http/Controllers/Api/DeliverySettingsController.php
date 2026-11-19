@@ -98,7 +98,7 @@ class DeliverySettingsController extends Controller
         $this->admin->validatePartner($data['type'], $data['courier_key'] ?? null);
         $data['courier_key'] = $data['type'] === DeliveryPartner::OWN ? null : $data['courier_key'];
         if ($partner->type !== $data['type'] && $partner->zones()->exists()) {
-            return response()->json(['message' => 'This partner is used by zones: its type cannot change. Create another partner instead.', 'errors' => ['type' => ['Used by zones.']]], 422);
+            return response()->json(['message' => __('This partner is used by zones: its type cannot change. Create another partner instead.'), 'errors' => ['type' => ['Used by zones.']]], 422);
         }
 
         DB::transaction(function () use ($partner, $data, $request) {
@@ -175,7 +175,7 @@ class DeliverySettingsController extends Controller
     {
         $this->adminOnly($request);
         if (DB::table('orders')->where('delivery_zone_id', $zone->id)->exists()) {
-            return response()->json(['message' => 'Orders were delivered in this zone. Switch it off instead of deleting it.'], 409);
+            return response()->json(['message' => __('Orders were delivered in this zone. Switch it off instead of deleting it.')], 409);
         }
         DB::transaction(function () use ($zone, $request) {
             $name = $zone->name;
@@ -299,7 +299,7 @@ class DeliverySettingsController extends Controller
             $data['name'] = trim($data['name']);
             $data['name_key'] = mb_substr(BangladeshLocations::key($data['name']), 0, 190);
             if ($data['name_key'] === '') {
-                throw ValidationException::withMessages(['name' => 'Type a name.']);
+                throw ValidationException::withMessages(['name' => __('Type a name.')]);
             }
             // Two places of the same kind under the same parent cannot share a name (ignoring case and punctuation).
             if (Location::query()->where('type', $location->type)->where('parent_id', $location->parent_id)->where('name_key', $data['name_key'])->where('id', '!=', $location->id)->exists()) {

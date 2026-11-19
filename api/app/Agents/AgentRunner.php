@@ -47,10 +47,10 @@ class AgentRunner
                 $used[] = $call['name'];
                 $tool = $byName->get($call['name']);
                 try {
-                    $out = $tool ? $tool->run($call['input']) : ['error' => 'Unknown tool'];
+                    $out = $tool ? $tool->run($call['input']) : ['error' => __('Unknown tool')];
                 } catch (\Throwable $e) {
                     report($e);
-                    $out = ['error' => 'The tool failed.'];
+                    $out = ['error' => __('The tool failed.')];
                 }
                 $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => is_string($out) ? $out : json_encode($out, JSON_UNESCAPED_UNICODE)];
             }

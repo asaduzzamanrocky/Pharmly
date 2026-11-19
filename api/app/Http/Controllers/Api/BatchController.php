@@ -115,7 +115,7 @@ class BatchController extends Controller
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
 
         if ($batch->status !== 'expired') {
-            return response()->json(['message' => 'Only an expired batch with stock left can be written off.'], 422);
+            return response()->json(['message' => __('Only an expired batch with stock left can be written off.')], 422);
         }
 
         $this->stock->writeOffExpired($batch, $request->user(), $data['reason'] ?? null);

@@ -13,7 +13,7 @@ abstract class HttpCourier implements CourierProvider
         $cfg = config("store.couriers.$key");
         foreach ($cfg as $k => $v) {
             if ($k !== 'base_url' && ($v === null || $v === '')) {
-                throw ValidationException::withMessages(['courier' => "$name sandbox is not configured (missing $k in .env)."]);
+                throw ValidationException::withMessages(['courier' => __(':name sandbox is not configured (missing :k in .env).', ['name' => $name, 'k' => $k])]);
             }
         }
 
@@ -22,7 +22,7 @@ abstract class HttpCourier implements CourierProvider
 
     protected function failed(string $name, string $detail): never
     {
-        throw ValidationException::withMessages(['courier' => "$name could not book this parcel: $detail"]);
+        throw ValidationException::withMessages(['courier' => __(':name could not book this parcel: :detail', ['name' => $name, 'detail' => $detail])]);
     }
 
     /** Cash the rider must collect: the whole total for unpaid cash-on-delivery orders, otherwise nothing. */

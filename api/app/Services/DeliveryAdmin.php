@@ -126,7 +126,7 @@ class DeliveryAdmin
     public function setRate(DeliveryZone $zone, string $base, string $extra, string $effectiveFrom, ?User $by): array
     {
         if ($effectiveFrom < $this->today()) {
-            throw ValidationException::withMessages(['effective_from' => 'A rate cannot start in the past: old orders keep the charge they were given. Choose today or a later day.']);
+            throw ValidationException::withMessages(['effective_from' => __('A rate cannot start in the past: old orders keep the charge they were given. Choose today or a later day.')]);
         }
 
         $same = DeliveryRate::query()->where('delivery_zone_id', $zone->id)->where('effective_from', $effectiveFrom)->first();
@@ -317,7 +317,7 @@ class DeliveryAdmin
                 $head = array_map(fn ($c) => BangladeshLocations::key($c), $cols);
                 if (! in_array('district', $head, true) || ! in_array('area', $head, true)) {
                     fclose($fh);
-                    throw ValidationException::withMessages(['file' => 'The first row must be a header with the columns district and area (optionally division, area_bn).']);
+                    throw ValidationException::withMessages(['file' => __('The first row must be a header with the columns district and area (optionally division, area_bn).')]);
                 }
 
                 continue;

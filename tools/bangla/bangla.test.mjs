@@ -42,7 +42,7 @@ const PHP = `<?php
 abort(403, 'Only a Manager can refund this sale.');
 throw ValidationException::withMessages(['task' => "Could not carry this out: $message"]);
 `;
-const OTP = `<?php $this->messages->send($phone, "Your PharmaFlow {$what} is {$code}. It expires in ".self::TTL_MINUTES.' minutes. Do not share it.');`;
+const OTP = `<?php $this->messages->send($phone, __('Your PharmaFlow verification code is :code. It expires in :minutes minutes. Do not share it.', ['code' => $code, 'minutes' => 5]));`;
 const TSX = `export default function P(){ return <div><button title="Refund this sale">Save prescription</button></div>; }\n`;
 
 function makeRepo() {
@@ -58,9 +58,6 @@ function makeRepo() {
   put("storefront/src/lib/i18n.tsx", STORE);
   put("api/app/Http/X.php", PHP);
   put("api/app/Services/Store/OtpService.php", OTP);
-  put("api/app/Services/MedicineRequestService.php", "<?php 'is now available. Please visit us or order online.'");
-  put("api/app/Services/Store/RefillReminderService.php", "<?php 'it may be time to refill'");
-  put("api/app/Agents/CustomerChatAgent.php", "<?php 'has been received. We will let you know when it is ready.'");
   return root;
 }
 const snapshot = (root) => {
@@ -93,18 +90,14 @@ test("export: has the required columns, flags medical/financial terms, lists Eng
   assert.match(by["admin:Save prescription"][5], /prescription/);
   assert.equal(by["admin:Refund this sale"][4], "yes");
   assert.equal(by["api:Only a Manager can refund this sale."][4], "yes");
-  assert.ok(by["api:Your PharmaFlow {what} is {code}. It expires in {minutes} minutes. Do not share it."]);
+  const sms = by["api:Your PharmaFlow verification code is :code. It expires in :minutes minutes. Do not share it."];
+  assert.ok(sms);
+  assert.match(sms[3], /SMS \/ OTP \/ chat text/);
   const a = text.indexOf("# SECTION A");
   const b = text.indexOf("# SECTION B");
   assert.ok(a > 0 && b > a);
   assert.ok(text.indexOf("admin:Save prescription") > b, "English-only rows are in section B");
   assert.ok(text.indexOf("admin:Home,") < b, "translated rows are in section A");
-});
-
-test("export: stops when a hand-listed SMS text is no longer in its file", () => {
-  const root = makeRepo();
-  fs.writeFileSync(path.join(root, "api/app/Services/Store/OtpService.php"), "<?php // changed");
-  assert.throws(() => collect(root), /Curated text not found/);
 });
 
 test("placeholders: :name, {count} and %s are found and compared as a set", () => {

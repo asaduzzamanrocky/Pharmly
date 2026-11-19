@@ -112,7 +112,7 @@ class AgentController extends Controller
         abort_unless($instance, 404, 'Unknown agent.');
 
         if ($instance->schedule() === null) {
-            throw ValidationException::withMessages(['agent' => 'This agent runs when something happens, not on request.']);
+            throw ValidationException::withMessages(['agent' => __('This agent runs when something happens, not on request.')]);
         }
 
         $n = $instance->run();

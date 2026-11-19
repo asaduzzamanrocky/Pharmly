@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\ControlledList;
 use App\Services\Store\OrderService;
 use App\Services\Store\StoreCatalogue;
+use App\Support\Lang;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -75,6 +76,15 @@ class CustomerChatAgent extends Agent
     /** A customer wrote. Returns the reply to send. */
     public function handle(string $channel, string $senderId, string $text): string
     {
+        // The reply is in the language the customer writes in (Bangla script), else the saved language of their online account, else English.
+        $saved = StoreAccount::where('phone', preg_replace('/^880/', '0', $senderId))->value('language');
+        $language = preg_match('/\p{Bengali}/u', $text) ? 'bn' : $saved;
+
+        return Lang::in((object) ['language' => $language], fn () => $this->respond($channel, $senderId, $text));
+    }
+
+    private function respond(string $channel, string $senderId, string $text): string
+    {
         $this->ctx = ['channel' => $channel, 'sender' => $senderId];
         $text = trim(mb_substr($text, 0, 1000));
         $this->store($channel, $senderId, 'in', $text);
@@ -96,7 +106,7 @@ class CustomerChatAgent extends Agent
                 array_unshift($messages, ['role' => 'user', 'content' => $text]);
             }
 
-            $reply = trim($this->runner->converse($this, $messages)['text']) ?: self::HANDOFF_REPLY;
+            $reply = trim($this->runner->converse($this, $messages)['text']) ?: __(self::HANDOFF_REPLY);
 
             if (preg_match(self::DOSING, $reply)) {
                 $reply = $this->handOff($channel, $senderId, $text, 'The assistant wrote something that looked like dosing advice and it was blocked.');
@@ -114,7 +124,7 @@ class CustomerChatAgent extends Agent
             ['display' => ["Contact $channel $senderId about: ".mb_substr($text, 0, 200), 'Approving only records that a pharmacist has dealt with it.']],
             ['channel' => $channel, 'sender' => $senderId], null, "chat:handoff:$channel:$senderId");
 
-        return self::HANDOFF_REPLY;
+        return __(self::HANDOFF_REPLY);
     }
 
     private function store(string $channel, string $senderId, string $direction, string $body): void
@@ -160,7 +170,7 @@ class CustomerChatAgent extends Agent
     {
         $account = $this->account();
         if (! $account) {
-            return ['error' => 'I cannot match this chat to a verified online account, so I cannot show orders here. Please check your orders in the online store, or a staff member will help.'];
+            return ['error' => __('I cannot match this chat to a verified online account, so I cannot show orders here. Please check your orders in the online store, or a staff member will help.')];
         }
 
         $labels = ['pending' => 'received', 'on_hold' => 'waiting for the prescription check', 'confirmed' => 'confirmed', 'packed' => 'packed', 'shipped' => 'on the way', 'delivered' => 'delivered', 'cancelled' => 'cancelled'];
@@ -176,7 +186,7 @@ class CustomerChatAgent extends Agent
     {
         $query = trim($query);
         if (mb_strlen($query) < 2) {
-            return ['error' => 'Please tell me the name of the product.'];
+            return ['error' => __('Please tell me the name of the product.')];
         }
 
         $page = app(StoreCatalogue::class)->paginate(['search' => $query], 5);
@@ -195,19 +205,19 @@ class CustomerChatAgent extends Agent
     {
         $account = $this->account();
         if (! $account) {
-            return ['error' => 'Orders by chat need a verified online account with this WhatsApp number. Please order in the online store, or a staff member will help.'];
+            return ['error' => __('Orders by chat need a verified online account with this WhatsApp number. Please order in the online store, or a staff member will help.')];
         }
 
         $clean = [];
         foreach (array_slice($items, 0, 10) as $i) {
             $m = Medicine::find((int) ($i['medicine_id'] ?? 0));
             if (! $m || ! $m->is_online || app(ControlledList::class)->isBlockedOnline($m) || $m->requires_prescription) {
-                return ['error' => 'One of these products cannot be ordered through chat. A pharmacist will help.'];
+                return ['error' => __('One of these products cannot be ordered through chat. A pharmacist will help.')];
             }
             $clean[] = ['medicine_id' => $m->id, 'sale_unit' => (string) ($i['unit'] ?? 'unit'), 'quantity' => max(1, (int) ($i['quantity'] ?? 1))];
         }
         if (! $clean) {
-            return ['error' => 'No items were given.'];
+            return ['error' => __('No items were given.')];
         }
 
         try {
@@ -222,7 +232,7 @@ class CustomerChatAgent extends Agent
             ['account_id' => $account->id, 'items' => $clean, 'display' => array_merge(['Create a pending PICKUP order (cash on collection) for '.$account->name.' ('.$account->phone.'):'], $lines)],
             ['channel' => $this->ctx['channel']], $account);
 
-        return ['ok' => true, 'message' => 'The request was sent to the pharmacy staff. They will confirm it with the customer.'];
+        return ['ok' => true, 'message' => __('The request was sent to the pharmacy staff. They will confirm it with the customer.')];
     }
 
     // ---------------------------------------------------------------- approval
@@ -245,7 +255,7 @@ class CustomerChatAgent extends Agent
         // Tell the customer (best effort; the fake channel only logs).
         try {
             $channel = $task->input['channel'] ?? 'whatsapp';
-            app(ChatChannels::class)->for($channel)->send(preg_replace('/^0/', '880', $account->phone), "Your order {$order->order_no} has been received. We will let you know when it is ready.");
+            app(ChatChannels::class)->for($channel)->send(preg_replace('/^0/', '880', $account->phone), Lang::in($account, fn () => __('Your order :order has been received. We will let you know when it is ready.', ['order' => $order->order_no])));
         } catch (\Throwable $e) {
             report($e);
         }

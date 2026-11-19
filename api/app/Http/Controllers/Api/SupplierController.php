@@ -71,6 +71,6 @@ class SupplierController extends Controller
 
         $supplier->delete();
 
-        return response()->json(['message' => 'Supplier deleted successfully.']);
+        return response()->json(['message' => __('Supplier deleted successfully.')]);
     }
 }

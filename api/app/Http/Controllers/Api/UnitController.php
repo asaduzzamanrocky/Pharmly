@@ -63,6 +63,6 @@ class UnitController extends Controller
 
         $unit->delete();
 
-        return response()->json(['message' => 'Unit deleted successfully.']);
+        return response()->json(['message' => __('Unit deleted successfully.')]);
     }
 }

@@ -122,12 +122,12 @@ class PackReview
         }
         $key = $field === '' ? 'pack_confirm' : "$field.pack_confirm";
         if ($confirm === null || ! isset($confirm['units_per_strip'], $confirm['strips_per_box'])) {
-            throw ValidationException::withMessages([$key => "Confirm the pack size of {$m->name} first: how many units in a strip and how many strips in a box. It is marked \"{$m->pack_review}\" and has never been checked."]);
+            throw ValidationException::withMessages([$key => __('Confirm the pack size of :name first: how many units in a strip and how many strips in a box. It is marked ":pack_review" and has never been checked.', ['name' => $m->name, 'pack_review' => $m->pack_review])]);
         }
         $units = (int) $confirm['units_per_strip'];
         $strips = (int) $confirm['strips_per_box'];
         if ($units < 1 || $units > 100000 || $strips < 1 || $strips > 100000) {
-            throw ValidationException::withMessages([$key => 'Units per strip and strips per box must be whole numbers from 1 to 100000.']);
+            throw ValidationException::withMessages([$key => __('Units per strip and strips per box must be whole numbers from 1 to 100000.')]);
         }
 
         $changed = (int) $m->units_per_strip !== $units || (int) $m->strips_per_box !== $strips;
@@ -208,7 +208,7 @@ class PackReview
                 foreach (['id', 'units_per_strip', 'strips_per_box'] as $need) {
                     if (! in_array($need, $head, true)) {
                         fclose($fh);
-                        throw ValidationException::withMessages(['file' => "The first row must be a header with the columns id, units_per_strip and strips_per_box (missing: $need). Use the exported file."]);
+                        throw ValidationException::withMessages(['file' => __('The first row must be a header with the columns id, units_per_strip and strips_per_box (missing: :need). Use the exported file.', ['need' => $need])]);
                     }
                 }
 

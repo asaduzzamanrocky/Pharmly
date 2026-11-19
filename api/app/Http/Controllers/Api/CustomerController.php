@@ -105,13 +105,13 @@ class CustomerController extends Controller
 
         if ($count = $customer->sales()->count()) {
             return response()->json([
-                'message' => "This customer has {$count} sale(s) and cannot be deleted.",
+                'message' => __('This customer has :count sale(s) and cannot be deleted.', ['count' => $count]),
             ], 422);
         }
 
         $customer->delete();
 
-        return response()->json(['message' => 'Customer deleted successfully.']);
+        return response()->json(['message' => __('Customer deleted successfully.')]);
     }
 
     /** The credit limit is an owner control: only an Admin may set it (everybody else gets 403). Returns the new limit or null when not sent. */

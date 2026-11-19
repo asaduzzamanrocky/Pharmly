@@ -83,12 +83,12 @@ class DoctorController extends Controller
         // The register points at the doctor and is never edited, so a doctor who appears in it stays.
         if (ControlledDrugRegister::where('doctor_id', $doctor->id)->exists()) {
             return response()->json([
-                'message' => 'This doctor appears in the controlled drug register and cannot be deleted.',
+                'message' => __('This doctor appears in the controlled drug register and cannot be deleted.'),
             ], 422);
         }
 
         $doctor->delete();
 
-        return response()->json(['message' => 'Doctor deleted successfully.']);
+        return response()->json(['message' => __('Doctor deleted successfully.')]);
     }
 }

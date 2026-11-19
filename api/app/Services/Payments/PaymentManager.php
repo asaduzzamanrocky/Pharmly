@@ -19,7 +19,7 @@ class PaymentManager
             'sslcommerz' => new SslCommerzProvider,
             'bkash' => new BkashProvider,
             'nagad' => new NagadProvider,
-            default => throw ValidationException::withMessages(['payment_method' => "Unknown payment method $key."]),
+            default => throw ValidationException::withMessages(['payment_method' => __('Unknown payment method :key.', ['key' => $key])]),
         };
     }
 
