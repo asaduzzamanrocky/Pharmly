@@ -103,9 +103,6 @@ export default function LoginPage() {
               />
               <span className="text-sm text-gray-600">Remember me</span>
             </label>
-            <a href="/forgot-password" className="text-sm text-[#003032] font-medium hover:underline">
-              Forgot password?
-            </a>
           </div>
 
           <Button

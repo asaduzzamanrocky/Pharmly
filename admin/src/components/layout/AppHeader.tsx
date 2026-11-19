@@ -9,16 +9,12 @@ import Image from "next/image";
 import {
   Menu,
   Search,
-  Bell,
   ChevronRight,
   Moon,
   Sun,
   X,
   User,
-  Settings,
   LogOut,
-  CreditCard,
-  HelpCircle,
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -61,21 +57,16 @@ const breadcrumbMap: Record<string, string> = {
   all: "All",
   returns: "Returns",
   invoices: "Invoices",
-  quotations: "Quotations",
   purchases: "Purchases",
   orders: "Purchase Orders",
   suppliers: "Suppliers",
   "goods-received": "Goods Received",
   customers: "Customers",
-  groups: "Customer Groups",
-  transactions: "Transactions",
   prescriptions: "Prescriptions",
   details: "Details",
   history: "History",
   finance: "Finance",
-  payments: "Payments",
   expenses: "Expenses",
-  income: "Income",
   "cash-register": "Cash Register",
   reports: "Reports",
   "sales-reports": "Sales Reports",
@@ -88,16 +79,8 @@ const breadcrumbMap: Record<string, string> = {
   members: "Staff Members",
   roles: "Roles",
   permissions: "Permissions",
-  notifications: "Notifications",
   settings: "Settings",
-  general: "General",
-  profile: "Pharmacy Profile",
   business: "Business",
-  payment: "Payment",
-  invoice: "Invoice",
-  security: "Security",
-  appearance: "Appearance",
-  help: "Help & Support",
 };
 
 export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
@@ -106,7 +89,6 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
   const { lang, setLang, t } = useLang();
   const { user, signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const segments = pathname.split("/").filter(Boolean);
@@ -233,71 +215,6 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
 
       <BranchSwitcher />
 
-      {/* Notifications */}
-      <div className="relative">
-        <button
-          onClick={() => setNotificationsOpen(!notificationsOpen)}
-          className="relative p-2 rounded-lg hover:bg-muted transition-colors"
-        >
-          <Bell className="h-5 w-5 text-foreground" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full" />
-        </button>
-        {notificationsOpen && (
-          <>
-            <div
-              className="fixed inset-0 z-40"
-              onClick={() => setNotificationsOpen(false)}
-            />
-            <div className="absolute right-0 top-full mt-2 w-80 bg-card rounded-xl border border-border shadow-lg z-50 overflow-hidden">
-              <div className="flex items-center justify-between p-4 border-b border-border">
-                <h3 className="font-semibold text-foreground">Notifications</h3>
-                <button
-                  onClick={() => setNotificationsOpen(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="max-h-80 overflow-y-auto">
-                <div className="p-4 border-b border-border bg-accent/5">
-                  <p className="text-sm font-medium text-foreground">
-                    Low Stock Alert
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Amoxicillin 500mg is running low (12 units remaining)
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-2">2 min ago</p>
-                </div>
-                <div className="p-4 border-b border-border">
-                  <p className="text-sm font-medium text-foreground">
-                    Expiry Warning
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    5 batches expiring within 30 days
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-2">1 hour ago</p>
-                </div>
-                <div className="p-4">
-                  <p className="text-sm font-medium text-foreground">
-                    New Purchase Order
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    PO-2024-0012 approved by admin
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-2">3 hours ago</p>
-                </div>
-              </div>
-              <Link
-                href="/notifications"
-                className="block p-3 text-center text-sm font-medium text-accent-foreground bg-accent/10 hover:bg-accent/20 transition-colors"
-              >
-                View All Notifications
-              </Link>
-            </div>
-          </>
-        )}
-      </div>
-
       {/* User */}
       <div className="relative">
         <button
@@ -355,30 +272,6 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
                 >
                   <User className="h-4 w-4 text-muted-foreground" />
                   My Profile
-                </Link>
-                <Link
-                  href="/settings/general"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
-                >
-                  <Settings className="h-4 w-4 text-muted-foreground" />
-                  Settings
-                </Link>
-                <Link
-                  href="/settings/payment"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
-                >
-                  <CreditCard className="h-4 w-4 text-muted-foreground" />
-                  Billing
-                </Link>
-                <Link
-                  href="/help"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
-                >
-                  <HelpCircle className="h-4 w-4 text-muted-foreground" />
-                  Help & Support
                 </Link>
               </div>
 

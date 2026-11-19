@@ -5,10 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
-        disallow: ["/api/", "/admin/"],
+        disallow: "/",   // a private back office: no search engine should index it
       },
     ],
-    sitemap: "https://pharmaly.com/sitemap.xml",
   };
 }

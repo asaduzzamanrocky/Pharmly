@@ -27,8 +27,6 @@
 .DS_Store
 Thumbs.db
 
-# Scratch copies made by AI-tool sessions
-/Claude outputs/
 
 # Editor and AI-tool local settings
 .vscode/
