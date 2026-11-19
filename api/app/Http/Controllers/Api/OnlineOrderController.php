@@ -7,12 +7,14 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderRefund;
 use App\Services\Couriers\CourierManager;
+use App\Services\Store\OrderInvoice;
 use App\Services\Store\OrderPresenter;
 use App\Services\Store\OrderService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /** Staff side of online orders: list, view, and move an order along its statuses. */
 class OnlineOrderController extends Controller
@@ -86,6 +88,23 @@ class OnlineOrderController extends Controller
         $this->authorize('viewDetails', $order);
 
         return response()->json($this->isDelivery(request()) ? OrderPresenter::forDelivery($order) : OrderPresenter::toArray($order, staff: true));
+    }
+
+    /** GET /api/online-orders/{order}/invoice - the PDF invoice (Admin, Manager, Pharmacist). */
+    public function invoice(Order $order, OrderInvoice $invoice): Response
+    {
+        $this->authorize('invoice', $order);
+
+        return $this->pdfResponse($order, $invoice);
+    }
+
+    private function pdfResponse(Order $order, OrderInvoice $invoice): Response
+    {
+        return response($invoice->pdf($order), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="invoice-'.$order->order_no.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function confirm(Request $request, Order $order): JsonResponse

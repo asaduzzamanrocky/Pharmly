@@ -7,12 +7,14 @@ use App\Models\Batch;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Services\Payments\PaymentManager;
+use App\Services\Store\OrderInvoice;
 use App\Services\Store\OrderPresenter;
 use App\Services\Store\OrderService;
 use App\Services\Store\PrescriptionService;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
 /** Checkout, order history and tracking for the signed-in customer. */
@@ -159,6 +161,19 @@ class OrderController extends Controller
     public function show(Request $request, string $orderNo): JsonResponse
     {
         return response()->json(OrderPresenter::toArray($this->own($request, $orderNo)));
+    }
+
+    /** GET /api/store/orders/{order_no}/invoice - the customer's own invoice as a PDF (not for a cancelled order). */
+    public function invoice(Request $request, string $orderNo, OrderInvoice $invoice): Response
+    {
+        $order = $this->own($request, $orderNo);
+        abort_if($order->status === Order::CANCELLED, 404, 'A cancelled order has no invoice.');
+
+        return response($invoice->pdf($order), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="invoice-'.$order->order_no.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     /** POST /api/store/orders/{order_no}/cancel - only before the shop confirms the order. */

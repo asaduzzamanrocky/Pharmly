@@ -247,6 +247,11 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
             )}
 
             <div className="flex flex-wrap gap-2 justify-end">
+              {order.restricted !== "delivery" && order.status !== "cancelled" && (
+                <a href={`/api/online-orders/${order.id}/invoice`} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
+                  Invoice (PDF)
+                </a>
+              )}
               {canManage && order.status === "pending" && (
                 <Button disabled={busy} onClick={() => act("confirm")}>
                   Confirm &amp; reserve stock

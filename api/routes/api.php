@@ -98,6 +98,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('online-orders/refunds', [OnlineOrderController::class, 'refunds']);
     Route::get('online-orders', [OnlineOrderController::class, 'index']);
     Route::get('online-orders/{order}', [OnlineOrderController::class, 'show']);
+    Route::get('online-orders/{order}/invoice', [OnlineOrderController::class, 'invoice']);
     Route::post('online-orders/{order}/confirm', [OnlineOrderController::class, 'confirm']);
     Route::post('online-orders/{order}/pack', [OnlineOrderController::class, 'pack']);
     Route::post('online-orders/{order}/ship', [OnlineOrderController::class, 'ship']);
@@ -238,6 +239,7 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
         Route::get('orders', [Store\OrderController::class, 'index']);
         Route::post('orders', [Store\OrderController::class, 'store'])->middleware('throttle:checkout');
         Route::get('orders/{orderNo}', [Store\OrderController::class, 'show']);
+        Route::get('orders/{orderNo}/invoice', [Store\OrderController::class, 'invoice']);
         Route::post('orders/{orderNo}/pay', [Store\OrderController::class, 'pay']);
         Route::post('orders/{orderNo}/cancel', [Store\OrderController::class, 'cancel']);
         Route::post('orders/{orderNo}/prescriptions', [Store\OrderController::class, 'uploadPrescription']);

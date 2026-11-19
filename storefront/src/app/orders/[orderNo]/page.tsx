@@ -3,7 +3,7 @@
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import RequireLogin from "@/components/RequireLogin";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, openInvoice } from "@/lib/api";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import type { Order, PlacedOrder } from "@/lib/types";
 
@@ -168,6 +168,11 @@ function OrderPage() {
             }
           >
             {t("ord.payNow")}
+          </button>
+        )}
+        {!cancelled && (
+          <button className="btn btn-outline" onClick={() => openInvoice(order.order_no).catch(() => setMsg("The invoice is not available."))}>
+            {t("ord.invoice")}
           </button>
         )}
         {order.can_cancel && (

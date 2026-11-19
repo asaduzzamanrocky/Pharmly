@@ -24,6 +24,12 @@ class OrderPolicy
         return ! $order->requires_prescription || ! $user->hasRole('Manager') || $user->hasAnyRole(['Admin', 'Pharmacist']);
     }
 
+    /** The printed invoice has the customer, address and items: the pharmacy team, and a Manager only for orders they may see in full. Not the delivery role. */
+    public function invoice(User $user, Order $order): bool
+    {
+        return $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']) && $this->viewDetails($user, $order);
+    }
+
     /** Confirm, pack, ship, cancel. */
     public function manage(User $user): bool
     {

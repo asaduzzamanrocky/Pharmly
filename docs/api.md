@@ -695,6 +695,10 @@ Off by default (`delivery_zones_enabled`, Admin only, audited, in `PUT /settings
 - **Staff** (all Admin only, 403 for everyone else): `GET /delivery/status`, partners, zones (`DELETE` only when no order used the zone, else 409), rates, locations (`GET /delivery/locations`, `PUT /delivery/locations/{id}` to fix a spelling or switch a place off).
 - `php artisan delivery:demo` creates SAMPLE partners, five zones and rates (clearly marked, not real prices) and does not switch zones on.
 
+### Online order invoice (PDF)
+
+`GET /online-orders/{id}/invoice` (Admin, Manager, Pharmacist; 403 for a Manager on a prescription order, for Cashier, Delivery and customers) and `GET /store/orders/{order_no}/invoice` (the customer's own order; 404 for someone else's or a cancelled one) return `application/pdf` (`Cache-Control: private, no-store`). Contents and rules: see docs/decisions.md, "Item 6".
+
 ### Medicine requests (customer side)
 
 A customer asks for a medicine the shop does not have. **A request never reserves stock and never takes payment.** All three endpoints need the customer login; creating needs a **verified phone** (403 with `code: phone_not_verified` otherwise).

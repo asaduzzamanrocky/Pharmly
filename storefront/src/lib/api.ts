@@ -63,6 +63,21 @@ async function call<T>(method: string, path: string, body?: unknown, query?: Que
   return data as T;
 }
 
+/** Open the invoice PDF of an order in a new tab (the login token is sent, so a plain link would not work). */
+export async function openInvoice(orderNo: string): Promise<void> {
+  const token = getToken();
+  let res: Response;
+  try {
+    res = await fetch(`/api/store/orders/${encodeURIComponent(orderNo)}/invoice`, { headers: token ? { Authorization: `Bearer ${token}`, Accept: "application/pdf" } : { Accept: "application/pdf" } });
+  } catch {
+    throw new ApiError(0, "Cannot reach the shop. Check your connection and try again.");
+  }
+  if (!res.ok) throw new ApiError(res.status, "The invoice is not available.");
+  const url = URL.createObjectURL(await res.blob());
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export const api = {
   get: <T>(path: string, query?: Query) => call<T>("GET", path, undefined, query),
   post: <T>(path: string, body?: unknown) => call<T>("POST", path, body ?? {}),

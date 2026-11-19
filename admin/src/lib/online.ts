@@ -48,6 +48,8 @@ export interface PrescriptionInfo {
 
 export interface OrderDetail {
   id: number;
+  /** "delivery" = the Delivery-role view (no invoice for that role). */
+  restricted?: boolean | "delivery";
   /** Delivery users: cash the rider collects (0.00 when nothing is due). */
   cod_amount?: string;
   order_no: string;
