@@ -71,9 +71,11 @@ class SaleService
                     $this->fail("$field.medicine_id", "{$medicine->name} is not active.");
                 }
 
-                $this->guardRestricted($user, $medicine, $line, $field);
+                // Controlled = the medicine's own flag OR its generic on the controlled list (the same rule as the online store).
+                $isControlled = app(ControlledList::class)->isControlledMedicine($medicine);
+                $this->guardRestricted($user, $medicine, $line, $field, $isControlled);
 
-                if ($medicine->is_controlled) {
+                if ($isControlled) {
                     $controlled ??= $this->controlledDetails($data);
                 }
 
@@ -111,7 +113,7 @@ class SaleService
                     $this->stock->issueForSale($allocation['batch'], $allocation['qty'], $sale, $user);
 
                     // One register row for every batch a controlled medicine was taken from.
-                    if ($medicine->is_controlled) {
+                    if ($isControlled) {
                         ControlledDrugRegister::create([
                             'sale_id' => $sale->id,
                             'sale_item_id' => $item->id,
@@ -371,9 +373,9 @@ class SaleService
     }
 
     /** Prescription-only and controlled medicines need a pharmacist's confirmation. */
-    private function guardRestricted(User $user, Medicine $medicine, array $line, string $field): void
+    private function guardRestricted(User $user, Medicine $medicine, array $line, string $field, bool $controlled): void
     {
-        if (! $medicine->requires_prescription && ! $medicine->is_controlled) {
+        if (! $medicine->requires_prescription && ! $controlled) {
             return;
         }
 

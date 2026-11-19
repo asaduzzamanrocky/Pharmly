@@ -23,7 +23,37 @@ use Illuminate\Validation\ValidationException;
  */
 class ControlledList
 {
+    /**
+     * Names and generic ids are read once per request (shared by every instance, so a row-by-row search reads them once).
+     * Any change to the list flushes it (model events and flush()). A new request always starts fresh, so a long-lived process
+     * (a test, a queue worker) never keeps an old list.
+     */
+    private static ?array $snapshot = null;
+
+    private static ?int $snapshotRequest = null;
+
     public function __construct(private AuditLogger $audit) {}
+
+    public static function flush(): void
+    {
+        self::$snapshot = null;
+        self::$snapshotRequest = null;
+    }
+
+    /** @return array{keys:array<string,int>,ids:array<int,int>} */
+    private function snap(): array
+    {
+        $request = spl_object_id(request());
+        if (self::$snapshot === null || self::$snapshotRequest !== $request) {
+            self::$snapshot = [
+                'keys' => ControlledGeneric::query()->pluck('id', 'name_key')->all(),
+                'ids' => ControlledGeneric::query()->whereNotNull('generic_id')->pluck('generic_id')->all(),
+            ];
+            self::$snapshotRequest = $request;
+        }
+
+        return self::$snapshot;
+    }
 
     /** Lower case, letters and digits only, single spaces: "Diazepam  (Valium)" and "diazepam valium" are the same key. */
     public static function key(?string $name): string
@@ -36,13 +66,13 @@ class ControlledList
     /** @return array<string,int> name_key => entry id */
     public function keys(): array
     {
-        return ControlledGeneric::query()->pluck('id', 'name_key')->all();
+        return $this->snap()['keys'];
     }
 
     /** Ids of catalogue generics that are on the list (linked by id). */
     public function genericIds(): array
     {
-        return ControlledGeneric::query()->whereNotNull('generic_id')->pluck('generic_id')->all();
+        return $this->snap()['ids'];
     }
 
     /** Names to compare with LOWER(TRIM(generic_name)) in SQL: the normalised key and the name as written, both lower case. */
@@ -222,6 +252,8 @@ class ControlledList
             throw ValidationException::withMessages(['name' => 'This generic is already on the list.']);
         }
 
+        self::flush();
+
         return DB::transaction(function () use ($name, $key, $drugClassId, $source, $official, $by) {
             $entry = ControlledGeneric::create($this->attributes($name, $key, $drugClassId, $source, $official, $by));
             $this->mustAudit('controlled_list.added', $by, "Controlled list: added {$entry->name}", ['name' => $entry->name, 'source' => $source, 'official' => $official]);
@@ -232,6 +264,7 @@ class ControlledList
 
     public function remove(ControlledGeneric $entry, ?User $by): void
     {
+        self::flush();
         DB::transaction(function () use ($entry, $by) {
             $info = ['name' => $entry->name, 'source' => $entry->source, 'official' => $entry->is_official];
             $entry->delete();
@@ -243,6 +276,7 @@ class ControlledList
     public function ensureFromMedicine(Medicine $m): void
     {
         try {
+            self::flush();
             if (! $m->is_controlled) {
                 return;
             }
@@ -393,6 +427,7 @@ class ControlledList
             return $summary;
         }
 
+        self::flush();
         DB::transaction(function () use ($new, $upgrade, $official, $sourceLabel, $by, $summary) {
             foreach ($new as $n) {
                 ControlledGeneric::create($this->attributes($n['name'], $n['key'], $n['class_id'], $sourceLabel, $official, $by));

@@ -9,6 +9,7 @@ use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\StoreAccount;
 use App\Models\User;
+use App\Services\ControlledList;
 use App\Services\Store\OrderService;
 use App\Services\Store\StoreCatalogue;
 use Illuminate\Support\Facades\DB;
@@ -200,7 +201,7 @@ class CustomerChatAgent extends Agent
         $clean = [];
         foreach (array_slice($items, 0, 10) as $i) {
             $m = Medicine::find((int) ($i['medicine_id'] ?? 0));
-            if (! $m || ! $m->is_online || $m->is_controlled || $m->requires_prescription) {
+            if (! $m || ! $m->is_online || app(ControlledList::class)->isControlledMedicine($m) || $m->requires_prescription) {
                 return ['error' => 'One of these products cannot be ordered through chat. A pharmacist will help.'];
             }
             $clean[] = ['medicine_id' => $m->id, 'sale_unit' => (string) ($i['unit'] ?? 'unit'), 'quantity' => max(1, (int) ($i['quantity'] ?? 1))];

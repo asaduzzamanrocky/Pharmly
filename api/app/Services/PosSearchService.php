@@ -75,6 +75,14 @@ class PosSearchService
         return $this->present($medicines);
     }
 
+    /** One ControlledList per search service, so its list is read once per request, not once per result row. */
+    private ?ControlledList $controlledList = null;
+
+    private function controlled(): ControlledList
+    {
+        return $this->controlledList ??= app(ControlledList::class);
+    }
+
     /**
      * In-stock substitutes in three levels. Never decides for the pharmacist:
      * the list is information, the pharmacist chooses what to sell.
@@ -91,7 +99,7 @@ class PosSearchService
         ];
 
         // Controlled medicines are never substituted by the system.
-        if ($medicine->is_controlled) {
+        if ($this->controlled()->isControlledMedicine($medicine)) {
             $result['blocked'] = true;
             $result['blocked_reason'] = 'Controlled medicine - substitutes are the pharmacist\'s decision.';
 
@@ -101,7 +109,7 @@ class PosSearchService
         $generic = $medicine->generic;
         $base = fn () => $this->baseQuery(inStockOnly: true)
             ->where('medicines.id', '!=', $medicine->id)
-            ->where('medicines.is_controlled', false)
+            ->tap(fn ($q) => $this->controlled()->whereNotControlled($q))
             ->orderBy('s.stock_qty', 'desc')
             ->orderBy('medicines.name')
             ->limit($limit);
@@ -256,7 +264,7 @@ class PosSearchService
                 'strength' => $m->strength,
                 'barcode' => $m->barcode,
                 'requires_prescription' => (bool) $m->requires_prescription,
-                'is_controlled' => (bool) $m->is_controlled,
+                'is_controlled' => $this->controlled()->isControlledMedicine($m),
                 'tax_rate' => $m->tax_rate,
                 'mrp' => $m->mrp,
                 'in_stock' => $stock > 0,

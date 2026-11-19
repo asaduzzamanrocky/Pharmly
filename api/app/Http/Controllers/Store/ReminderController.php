@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Medicine;
 use App\Models\RefillReminder;
+use App\Services\ControlledList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -66,7 +67,7 @@ class ReminderController extends Controller
         }
 
         $medicine = Medicine::findOrFail($data['medicine_id']);
-        if (! $medicine->is_active || $medicine->is_controlled) {
+        if (! $medicine->is_active || app(ControlledList::class)->isControlledMedicine($medicine)) {
             throw ValidationException::withMessages(['medicine_id' => 'Reminders are not available for this medicine.']);
         }
 
