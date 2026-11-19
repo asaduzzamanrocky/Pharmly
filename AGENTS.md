@@ -217,6 +217,24 @@ Also done: separate unverified store accounts linked to the shop customer only a
 password reset by OTP (fake SMS driver logs the code), "Mark refunded" for cancelled paid orders, store search
 with the POS typo tolerance, VAT mode (`prices_include_vat`, default on) and "Receipt" vs "TAX INVOICE".
 
+Phase 4 additions (storefront, requests, delivery; see docs/api.md and docs/decisions.md):
+- **Catalogue on the storefront:** the whole active, non-controlled master catalogue is listed with a stock status (In stock / Low stock / Out of stock, calculated from batches),
+  brand / generic / category / stock filters, and level 1 and 2 alternatives from buyable stock only. A medicine can be **ordered** only when it is `is_online`, in stock and
+  (prescription) `online_rx_enabled` is on. Controlled medicines are never listed, ordered or requested: their page says "Available in store only, with prescription".
+- **Medicine requests:** a verified customer requests an out-of-stock or typed medicine (rate limited per phone and IP, one open request per medicine); never reserves stock or takes
+  payment; the staff Requests page marks contacted / available / fulfilled; stock arriving flags requests "available"; the pharmacist sends the SMS through `MessageProvider`;
+  demand shows on the dashboard and in a reorder-agent suggestion. Retention: `request_retention_days` (Admin only, audited, default 90, minimum 30) blanks name, phone, note and the
+  account link of closed requests in `privacy:scrub`.
+- **Bulk "Sell online"** (Admin only, preview, one audit entry per action): switches on only active, over-the-counter, non-controlled medicines; prescription-only stay one by one.
+- **Controlled list:** ONE rule (`ControlledList`): a medicine is controlled when its own flag is on OR its generic is on the Admin-managed `controlled_generics` table. It is used by the
+  storefront, requests (typed names matched ignoring case and spelling), bulk Sell online, online checkout, refills, the chat agent, the POS (pharmacist confirmation, patient and doctor)
+  and the controlled drug register. Never pre-filled from memory; the Admin loads it by CSV (preview, marked official). Until an official list is loaded the Admin dashboard, the Sell
+  online dialog and the import say "Controlled list not loaded from an official source".
+- **Delivery zones and rates** (off by default, `delivery_zones_enabled`): 8 divisions and 64 districts seeded, areas imported; partners (own riders or a courier), inside / outside city
+  zones, dated rates (audited, CSV import / export, all-or-nothing), free-delivery threshold, cash-on-delivery rule, estimated time; with zones on an order needs a deliverable area or
+  pickup. The charge is its own line on the order, outside goods VAT (the accountant must confirm), with a PDF invoice. Admin screens: Settings > Delivery and Settings > Locations.
+- `php artisan pharmaflow:preflight` (read-only go-live check; FAIL when delivery is enabled but no zone can deliver) and `php artisan delivery:demo` (SAMPLE zones, not real prices).
+
 Still to do in Phase 4: a real SMS gateway behind `MessageProvider`, real gateway / courier sandbox runs, courier
 status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, customer dues shown to linked accounts.
 
@@ -303,6 +321,11 @@ Done since the plan was added: VAT mode, POS discount, medicine import and bulk 
 supplier dues and payments, customer dues (baki khata), expenses, nine reports with Excel / PDF export, dashboard on real data, the six AI
 agents with the Agent Inbox and chat webhooks, refill reminders, plus
 OTP / separate store accounts, store search typo tolerance, "Mark refunded" and the real prescription queue.
+
+Open decisions for the owner (details in docs/decisions.md): the accountant must confirm VAT on the delivery charge and "prices include VAT"; the official controlled list must be loaded
+before go-live (it changes how brands of a listed generic are sold at the counter); DGDA confirmation before `online_rx_enabled`; which medicines to mark sold online after the catalogue
+import; the district / division spellings (export from Settings > Locations); real zones and rates from the delivery price list; real SMS gateway and courier / payment sandbox runs.
+The test medicine catalogue (Step 4) is for development only and must be wiped and replaced with a verified list before any client goes live.
 
 Known risks: payment and courier drivers are unverified against live sandboxes (Nagad least certain); the MySQL trigger SQL now runs on MariaDB
 10.4 (all tests pass) but not yet on the production MySQL 8; XAMPP's own MariaDB on this PC does not start (stray replication files in its data
