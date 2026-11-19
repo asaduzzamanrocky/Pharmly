@@ -235,11 +235,10 @@ exact layout NBR requires (Mushak-6.3) before relying on the receipt as a tax in
 **Template features dropped** from the Business Settings page: Business Type, Operating Hours,
 Default Reorder Level and Max Discount Allowed. None is used anywhere yet.
 
-### 2026-11-18 - Online store is a Next.js app, not WordPress
+### 2026-11-18 - Online store is a Next.js app
 **Decision**: The online store is a Next.js (App Router, TypeScript, Tailwind) app in `/storefront`,
 same versions as `/admin`. It talks only to the Laravel `/api/store/*` API and shares no code with the
-admin (only the API-client pattern is copied). WordPress, WooCommerce, Elementor and the
-`pharmaflow-sync` plugin are dropped, so there is no product / stock sync to keep in step: Laravel is
+admin (only the API-client pattern is copied). There is no product / stock sync to keep in step: Laravel is
 read live. Customers use a separate Sanctum `customers` guard so they can never reach admin routes.
 **Online visibility**: only `is_online` medicines with sellable stock are listed; controlled medicines
 are never sold online; Rx online sales stay off until the setting `online_rx_enabled` is turned on

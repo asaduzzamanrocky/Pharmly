@@ -21,7 +21,6 @@
 **/database/*.sqlite
 
 # Local Docker data
-/docker/mysql/
 /docker/redis/
 
 # OS metadata

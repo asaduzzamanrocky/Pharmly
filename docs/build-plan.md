@@ -23,7 +23,7 @@ docs/decisions.md as you go.
 - If you stop for any reason, write the next step at the top of AGENTS.md section 9.
 
 Stack reminder: Laravel API (`/api`), Next.js admin (`/admin`, port 3000), Next.js
-storefront (`/storefront`, port 3001). **No WordPress.**
+storefront (`/storefront`, port 3001).
 
 ---
 
