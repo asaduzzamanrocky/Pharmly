@@ -7,6 +7,7 @@ use App\Models\Batch;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Services\AuditLogger;
+use App\Services\ShiftService;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -76,7 +77,7 @@ class ExpenseController extends Controller
         $this->authorize('manage', Expense::class);
         $data = $request->validate($this->rules());
 
-        $expense = Expense::create($data + ['user_id' => $request->user()->id]);
+        $expense = Expense::create($data + ['user_id' => $request->user()->id, 'cash_shift_id' => app(ShiftService::class)->shiftForCashOut($request->user(), $data['method'])]);
         app(AuditLogger::class)->record('expense.created', $request->user(), $expense, 'Expense recorded', ['amount' => $expense->amount, 'category_id' => $expense->expense_category_id]);
 
         return response()->json($this->present($expense->load(['category', 'user'])), 201);

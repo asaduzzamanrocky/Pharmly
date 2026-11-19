@@ -35,6 +35,12 @@ class SaleService
         }
 
         return DB::transaction(function () use ($user, $data) {
+            // A sale on account is checked against the customer's credit limit (only when an Admin switched limits on).
+            $dueAmount = (int) collect($data['payments'])->where('method', 'due')->sum(fn ($p) => Money::toPaisa($p['amount']));
+            $creditOverride = $dueAmount > 0 && ! empty($data['customer_id'])
+                ? app(CreditLimit::class)->check($user, (int) $data['customer_id'], $dueAmount, $data['credit_override_reason'] ?? null)
+                : null;
+
             // Takings are counted per shift, so a sale needs the seller's open shift (locked while we sell).
             $shift = CashShift::where('user_id', $user->id)->where('status', 'open')->lockForUpdate()->first();
             if (! $shift) {
@@ -171,6 +177,13 @@ class SaleService
             }
             if ($overrideBy !== null) {
                 app(AuditLogger::class)->record('sale.discount_override', $user, $sale, "Discount above the shop limit on {$sale->invoice_no}", ['discount' => Money::fromPaisa($discount), 'max_percent' => $maxPercent]);
+            }
+
+            if ($creditOverride !== null) {
+                app(AuditLogger::class)->record('sale.credit_override', $user, $sale, "Credit limit overridden on {$sale->invoice_no}", [
+                    'customer_id' => $creditOverride['customer_id'], 'amount' => Money::fromPaisa($creditOverride['amount']),
+                    'limit' => Money::fromPaisa($creditOverride['limit']), 'owed_before' => Money::fromPaisa($creditOverride['owed']), 'reason' => $creditOverride['reason'],
+                ]);
             }
 
             foreach ($rows as $i => $row) {

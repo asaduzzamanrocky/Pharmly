@@ -46,16 +46,23 @@ class BusinessSettingsController extends Controller
             'max_discount_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'tax_invoice_enabled' => ['sometimes', 'boolean'],
             'delivery_fee' => ['sometimes', 'numeric', 'min:0', 'max:100000'],
+            'cash_paid_affects_shift' => ['sometimes', 'boolean'],
+            'credit_limit_enabled' => ['sometimes', 'boolean'],
+            'default_credit_limit' => ['sometimes', 'numeric', 'min:0', 'max:100000000'],
+            'audit_retention_days' => ['sometimes', 'integer', 'min:90', 'max:3650'],
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
         $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');
-        foreach (['online_rx_enabled', 'rx_image_to_ai_enabled', 'prices_include_vat', 'tax_invoice_enabled'] as $flag) {
+        foreach (['online_rx_enabled', 'rx_image_to_ai_enabled', 'prices_include_vat', 'tax_invoice_enabled', 'cash_paid_affects_shift', 'credit_limit_enabled'] as $flag) {
             if (array_key_exists($flag, $data)) {
                 $data[$flag] = $data[$flag] ? '1' : '0';
             }
         }
         if (array_key_exists('max_discount_percent', $data)) {
             $data['max_discount_percent'] = number_format((float) $data['max_discount_percent'], 2, '.', '');
+        }
+        if (array_key_exists('default_credit_limit', $data)) {
+            $data['default_credit_limit'] = number_format((float) $data['default_credit_limit'], 2, '.', '');
         }
         if (array_key_exists('delivery_fee', $data)) {
             $data['delivery_fee'] = number_format((float) $data['delivery_fee'], 2, '.', '');

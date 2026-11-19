@@ -9,6 +9,8 @@ class Customer extends Model
 {
     protected $fillable = ['name', 'phone', 'address'];
 
+    protected $casts = ['credit_limit' => 'decimal:2'];   // set by an Admin only (see CustomerController)
+
     public function storeAccount()
     {
         return $this->hasOne(StoreAccount::class);

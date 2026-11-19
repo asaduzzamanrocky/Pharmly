@@ -415,3 +415,22 @@ The target is under 300 ms, so **no FULLTEXT index or search engine is needed** 
 ### Owner switches: what exists and what does not (checked after the settings split)
 - **Exist, Admin-only and audited with who / old / new:** `max_discount_percent`, `online_rx_enabled`, `rx_image_to_ai_enabled` (new: it replaces the server flag `AGENT_RX_READER`, so the prescription-image-to-AI decision is now made in Settings, not in `.env`), the VAT, BIN, receipt and delivery settings, `session_timeout_minutes`, and the branch settings. `default_reorder_level` is Admin or Manager, also audited.
 - **Do not exist in the code:** `cash_paid_affects_shift`, a customer credit limit and `audit_retention_days`. They were only recorded here as open questions (cash paid to suppliers / for expenses is not taken from the shift; there is no credit limit; the audit log is kept forever), so there is nothing to protect or audit yet. Building them needs decisions that are the owner's: whether cash supplier payments and expenses reduce the drawer's expected cash, what the credit limit is and who may override it, and how long audit rows are kept (the audit log is append-only, so a retention job would be the first thing allowed to delete from it).
+
+### Owner controls built: cash and the shift, credit limits, audit privacy, first-login password
+**Decisions** (each control is Admin-only to change, audit-logged with who / old / new, and off or unchanged until switched on):
+- **`cash_paid_affects_shift`.** Cash supplier payments and expenses are linked to the payer's open shift when they are made, only while the setting is on, so
+  past shifts never change and the closed summary stays fixed. A cash payment with no open shift is allowed and counted nowhere. Editing an expense later keeps its
+  link (a method changed away from cash stops counting; a deleted one disappears from the sum).
+- **Credit limit.** The spec said `customers.credit_limit` defaults to 0 ("no credit") and the shop default `default_credit_limit` fills in when a customer has none.
+  Applied literally that would stop every sale on account today, which contradicts "do not change existing behaviour unless a setting is on", so there is a master
+  switch `credit_limit_enabled` (default off). When on: limit = the customer's own (if above 0) else the shop default; a limit of 0 means no credit. The check
+  runs inside the sale's transaction with the customer row locked (two sales at once cannot both slip under the limit). Only the part on account counts.
+  Cashiers and Pharmacists can never override (403 if they try); a Manager or Admin must type a reason (3+ characters), which is audited.
+  Only an Admin edits a customer's own limit (a Manager editing the customer's name cannot touch it).
+- **Audit privacy.** Scrubbing replaces personal free text and masks phone / e-mail patterns; it never deletes a row and never touches `changes` / `before` / `after`.
+  Staff-written `reason` text is kept (accountability: the credit-override reason); phone numbers inside it are masked. IP addresses are kept. `chat_messages` and
+  `agent_tasks` (the conversation itself and the pharmacist's hand-off notes) are **not** scrubbed by this command: they are working data, not audit rows. Decide
+  separately how long they are kept. The scrub is a plain query on purpose (the model refuses updates); it is the only code allowed to change an audit row.
+- **First login.** Only a **new** seeded admin is forced to change the password. The e2e test setup clears the flag for its throw-away database only.
+  **Decision for the owner**: the Admin account that already exists on this PC (made before this change) was not forced to change its password; change it from My Profile, or run
+  `php artisan tinker --execute="App\\Models\\User::where('email','admin@pharmaflow.test')->update(['must_change_password'=>true]);"`.

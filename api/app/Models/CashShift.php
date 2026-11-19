@@ -25,6 +25,8 @@ class CashShift extends Model
         'expected_bkash',
         'expected_nagad',
         'cash_refunds',
+        'cash_supplier_payments',
+        'cash_expenses',
         'counted_cash',
         'difference',
         'notes',
@@ -39,6 +41,8 @@ class CashShift extends Model
         'expected_bkash' => 'decimal:2',
         'expected_nagad' => 'decimal:2',
         'cash_refunds' => 'decimal:2',
+        'cash_supplier_payments' => 'decimal:2',
+        'cash_expenses' => 'decimal:2',
         'counted_cash' => 'decimal:2',
         'difference' => 'decimal:2',
     ];
@@ -92,11 +96,18 @@ class CashShift extends Model
             $methods[$method] = ['sales' => $in, 'refunds' => $out, 'net' => $in - $out];
         }
 
+        // Cash paid out of the drawer to suppliers / for expenses during this shift. Only payments made while the setting
+        // cash_paid_affects_shift was on carry this shift's id, so with the setting off these are always 0.
+        $supplierCash = Money::toPaisa(DB::table('supplier_payments')->where('cash_shift_id', $this->id)->where('method', 'cash')->sum('amount'));
+        $expenseCash = Money::toPaisa(DB::table('expenses')->where('cash_shift_id', $this->id)->where('method', 'cash')->sum('amount'));
+
         return [
             'sales_count' => $this->sales()->count(),
             'sales_total' => (int) array_sum(array_column($methods, 'sales')),
             'methods' => $methods,
-            'expected_cash' => Money::toPaisa($this->opening_cash) + $methods['cash']['net'],
+            'supplier_cash' => $supplierCash,
+            'expense_cash' => $expenseCash,
+            'expected_cash' => Money::toPaisa($this->opening_cash) + $methods['cash']['net'] - $supplierCash - $expenseCash,
         ];
     }
 }

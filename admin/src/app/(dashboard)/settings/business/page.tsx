@@ -185,6 +185,57 @@ export default function BusinessSettingsPage() {
         </div>
       </section>
 
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Cash drawer</h2>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={!canEdit}
+            checked={form.cash_paid_affects_shift === "1"}
+            onChange={(e) => setForm((f) => ({ ...f, cash_paid_affects_shift: e.target.checked ? "1" : "0" }))}
+          />
+          <span>
+            <b>Cash paid to suppliers and for expenses comes out of the drawer</b>
+            <span className="block text-[11px] text-muted-foreground">
+              Off (default): payments to suppliers and expenses never change what the shift expects in the drawer. On: a payment made in <b>cash</b> while the
+              person has a shift open is taken off that shift&apos;s expected cash and shown on its own line when the shift is closed. Card, bKash, Nagad and bank
+              payments never touch the drawer. Only payments made after you switch this on are counted.
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Customer credit (baki khata)</h2>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={!canEdit}
+            checked={form.credit_limit_enabled === "1"}
+            onChange={(e) => setForm((f) => ({ ...f, credit_limit_enabled: e.target.checked ? "1" : "0" }))}
+          />
+          <span>
+            <b>Limit how much a customer may owe</b>
+            <span className="block text-[11px] text-muted-foreground">
+              Off (default): any amount can be sold on account. On: a sale on account is refused when what the customer already owes plus the new amount is more
+              than their limit. A Manager or Admin can allow one sale over the limit by typing a reason, which is written to the audit log; a Cashier cannot.
+            </span>
+          </span>
+        </label>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {field("default_credit_limit", "Default credit limit (৳)", { type: "number", step: "0.01", min: "0" }, "Used for customers who have no limit of their own. 0 means no credit unless the customer has their own limit. An Admin sets a customer's own limit on the Customers page.")}
+        </div>
+      </section>
+
+      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+        <h2 className="font-semibold text-foreground text-lg">Audit log privacy</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {field("audit_retention_days", "Remove personal text after (days)", { type: "number", min: "90", max: "3650", step: "1", required: true }, "Every night, audit entries older than this lose personal free text: customer chat text, phone numbers, e-mail addresses and notes. The entries themselves are never deleted: who, what, when and the old and new values stay. Not less than 90 days. Sales, returns, payments, stock movements and the controlled drug register are never touched.")}
+        </div>
+      </section>
+
       <section className="bg-card rounded-xl border border-border p-5 space-y-3">
         <h2 className="font-semibold text-foreground text-lg">VAT on prices</h2>
         {([

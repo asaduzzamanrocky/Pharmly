@@ -103,6 +103,7 @@ class SupplierLedger
                 'paid_date' => $data['paid_date'],
                 'note' => $data['note'] ?? null,
                 'user_id' => $user->id,
+                'cash_shift_id' => app(ShiftService::class)->shiftForCashOut($user, $data['method']),
             ]);
             app(AuditLogger::class)->record('supplier.payment', $user, $payment, 'Payment to a supplier', ['supplier_id' => $payment->supplier_id, 'amount' => $payment->amount, 'method' => $payment->method]);
 

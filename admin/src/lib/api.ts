@@ -234,12 +234,23 @@ export interface Generic {
   created_at?: string;
 }
 
+/** Credit limit figures (baki khata). `remaining` is null while the Admin has switched limits off. */
+export interface CustomerCredit {
+  enabled: boolean;
+  /** The customer's own limit; 0 = the shop default applies. */
+  credit_limit: string;
+  effective_limit: string;
+  owed: string;
+  remaining: string | null;
+}
+
 export interface Customer {
   id: number;
   name: string;
   phone: string;
   address: string | null;
   sales_count?: number;
+  credit?: CustomerCredit;
   created_at?: string;
 }
 

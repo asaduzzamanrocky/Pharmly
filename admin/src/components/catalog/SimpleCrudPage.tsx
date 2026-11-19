@@ -20,7 +20,11 @@ type Row = { id: number } & Record<string, unknown>;
 export interface FieldConfig {
   name: string;
   label: string;
-  type?: "text" | "email" | "tel" | "textarea" | "select" | "checkbox";
+  type?: "text" | "email" | "tel" | "number" | "textarea" | "select" | "checkbox";
+  /** For type "number": the step (use "0.01" for money). */
+  step?: string;
+  /** Small help text under the field. */
+  hint?: string;
   required?: boolean;
   placeholder?: string;
   /** For type "select": the choices. */
@@ -264,6 +268,8 @@ export default function SimpleCrudPage<T extends Row>(props: Props<T>) {
                         <Input
                           id={f.name}
                           type={f.type ?? "text"}
+                          step={f.type === "number" ? f.step ?? "1" : undefined}
+                          min={f.type === "number" ? "0" : undefined}
                           value={String(values[f.name] ?? "")}
                           required={f.required}
                           placeholder={f.placeholder}
@@ -272,6 +278,7 @@ export default function SimpleCrudPage<T extends Row>(props: Props<T>) {
                       )}
                     </>
                   )}
+                  {f.hint && <p className="text-[11px] text-muted-foreground mt-1">{f.hint}</p>}
                   <FieldError message={errors[f.name]} />
                 </div>
               ))}

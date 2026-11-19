@@ -232,6 +232,10 @@ class BusinessSettingsApiTest extends TestCase
             'session_timeout_minutes' => '120',
             'tax_invoice_enabled' => '0',
             'online_rx_enabled' => '0',
+            'cash_paid_affects_shift' => '0',
+            'credit_limit_enabled' => '0',
+            'default_credit_limit' => '0.00',
+            'audit_retention_days' => '365',
             'delivery_fee' => '60.00',
         ]);
     }

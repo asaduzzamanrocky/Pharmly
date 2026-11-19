@@ -98,6 +98,11 @@ export default function CustomerPicker({
           <p className="text-[11px] text-muted-foreground flex items-center gap-1">
             <Phone className="h-3 w-3" /> {value.phone}
           </p>
+          {value.credit?.enabled && (
+            <p className="text-[11px] text-muted-foreground" data-testid="credit-line">
+              Credit limit ৳{value.credit.effective_limit} &middot; owes ৳{value.credit.owed} &middot; <b>left ৳{value.credit.remaining}</b>
+            </p>
+          )}
         </div>
         <button onClick={() => onChange(null)} aria-label="Remove customer" className="text-muted-foreground hover:text-destructive p-1">
           <X className="h-4 w-4" />

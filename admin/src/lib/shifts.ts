@@ -21,6 +21,10 @@ export interface Shift {
   methods: Record<PaymentMethod, ShiftMethodFigures>;
   /** Open: worked out now. Closed: the figure saved at closing. */
   expected_cash: string;
+  /** Cash paid out of the drawer to suppliers / for expenses (only counted when the Admin switched cash_paid_affects_shift on). */
+  cash_supplier_payments: string;
+  cash_expenses: string;
+  cash_paid_affects_shift: boolean;
   counted_cash: string | null;
   /** counted - expected; negative means the drawer was short. */
   difference: string | null;

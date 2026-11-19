@@ -32,6 +32,19 @@ class ShiftService
     }
 
     /**
+     * The shift a cash payment (to a supplier, or an expense) should be counted in: the payer's open shift, but only when the owner
+     * switched cash_paid_affects_shift on and the payment is in CASH. Card, bKash, Nagad and bank payments never touch the drawer.
+     */
+    public function shiftForCashOut(User $user, string $method): ?int
+    {
+        if ($method !== 'cash' || app(BusinessSettings::class)->all()['cash_paid_affects_shift'] !== '1') {
+            return null;
+        }
+
+        return CashShift::openFor($user)?->id;
+    }
+
+    /**
      * Close the shift: save what the system expected in the drawer and what was counted.
      * difference = counted - expected, so a negative number means the drawer is short.
      */
@@ -57,6 +70,8 @@ class ShiftService
                 'expected_bkash' => Money::fromPaisa($totals['methods']['bkash']['net']),
                 'expected_nagad' => Money::fromPaisa($totals['methods']['nagad']['net']),
                 'cash_refunds' => Money::fromPaisa($totals['methods']['cash']['refunds']),
+                'cash_supplier_payments' => Money::fromPaisa($totals['supplier_cash']),
+                'cash_expenses' => Money::fromPaisa($totals['expense_cash']),
                 'counted_cash' => Money::fromPaisa($counted),
                 'difference' => Money::fromPaisa($counted - $totals['expected_cash']),
                 'notes' => $notes,
@@ -93,6 +108,10 @@ class ShiftService
             'methods' => $methods,
             // Open: worked out now. Closed: the figure saved at closing.
             'expected_cash' => $shift->isOpen() ? Money::fromPaisa($t['expected_cash']) : $shift->expected_cash,
+            // Cash paid out of the drawer (only when the setting cash_paid_affects_shift is on): shown as their own lines.
+            'cash_supplier_payments' => $shift->isOpen() ? Money::fromPaisa($t['supplier_cash']) : $shift->cash_supplier_payments,
+            'cash_expenses' => $shift->isOpen() ? Money::fromPaisa($t['expense_cash']) : $shift->cash_expenses,
+            'cash_paid_affects_shift' => app(BusinessSettings::class)->all()['cash_paid_affects_shift'] === '1',
             'counted_cash' => $shift->counted_cash,
             'difference' => $shift->difference,
             'notes' => $shift->notes,

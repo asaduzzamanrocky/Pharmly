@@ -62,6 +62,8 @@ class PosController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'items.*.pharmacist_confirmed' => ['nullable', 'boolean'],
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
+            // A Manager or Admin may allow a sale on account over the customer's credit limit by giving a reason.
+            'credit_override_reason' => ['nullable', 'string', 'max:255'],
             // Required when the cart holds a controlled medicine (checked in SaleService).
             'controlled' => ['nullable', 'array'],
             'controlled.patient_name' => ['nullable', 'string', 'max:255'],

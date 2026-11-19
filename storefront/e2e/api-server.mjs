@@ -59,6 +59,8 @@ function artisan(args) {
 
 artisan(["migrate:fresh", "--force"]);
 artisan(["db:seed", "--force"]);
+// The seeded admin must change the password at the first login (real behaviour). The tests log in as that admin, so the flag is cleared here only.
+artisan(["tinker", "--execute=App\\Models\\User::query()->update(['must_change_password' => false]);"]);
 // The log is where the fake SMS driver writes one-time codes; start it empty so tests can read the latest one.
 const log = path.join(apiDir, "storage", "logs", "laravel.log");
 try {

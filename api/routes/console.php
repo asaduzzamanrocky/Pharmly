@@ -24,3 +24,6 @@ Schedule::command('reminders:send')->dailyAt('10:00')->timezone(config('app.shop
 if (config('backup.enabled')) {
     Schedule::command('backup:run')->dailyAt(config('backup.time'))->timezone(config('app.shop_timezone'))->withoutOverlapping();
 }
+
+// Daily: personal free text is removed from audit entries older than the setting audit_retention_days (rows are never deleted).
+Schedule::command('audit:scrub')->dailyAt('03:30')->timezone(config('app.shop_timezone'))->withoutOverlapping();

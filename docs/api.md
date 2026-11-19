@@ -512,6 +512,43 @@ Admin **and Manager**: `{ "default_reorder_level": 25 }` (integer 0 to 1,000,000
 Pharmacist gets 403 on both. `rx_image_to_ai_enabled` (`"0"`/`"1"`, default off, Admin only) is the switch that lets the prescription reader
 send an uploaded image to the AI provider.
 
+### Owner controls (all changed by an Admin only; every change is audit-logged with who, old and new value)
+
+Keys of `PUT /settings/business` (all default to "off" / the values below, so nothing changes until the Admin switches them on):
+
+| Key | Default | What it does |
+|---|---|---|
+| `cash_paid_affects_shift` | `0` | `1`: a supplier payment or expense paid in **cash** while the payer has a shift open reduces that shift's expected cash. The payment is linked to the shift at the moment it is made (`supplier_payments.cash_shift_id`, `expenses.cash_shift_id`), so turning the setting on later never changes past shifts. Card, bKash, Nagad and bank payments never count. |
+| `credit_limit_enabled` | `0` | `1`: a sale on account is checked against the customer's credit limit. |
+| `default_credit_limit` | `0.00` | The limit for customers who have none of their own. 0 = no credit allowed. |
+| `audit_retention_days` | `365` | Audit rows older than this lose personal free text (nightly `audit:scrub`). Minimum 90 (422 below it, and the command never goes below 90 either). |
+
+**Shifts.** `GET /shifts/current`, `GET /shifts/{id}` and the close response carry `cash_supplier_payments`, `cash_expenses` (own lines of the summary) and
+`cash_paid_affects_shift`. `expected_cash = opening + net cash takings - cash paid to suppliers - cash expenses`. With the setting off both lines are `0.00`
+and the figures are exactly what they were. A closed shift keeps the values saved when it closed.
+
+**Credit limit.** `customers.credit_limit` (default 0 = use the shop default). Every customer response (`GET /customers`, `GET /customers/{id}`, create,
+update) has `credit: { enabled, credit_limit, effective_limit, owed, remaining }`; `remaining` is `null` while limits are off.
+`PUT /customers/{id}` and `POST /customers` accept `credit_limit` **from an Admin only** (anyone else gets 403); a change writes
+`customer.credit_limit_changed` with `meta.changes.credit_limit = {old, new}`.
+`POST /pos/sales`: when part of the bill is on account (`payments[].method = due`) and `owed + new due > limit`, the sale is refused with 422
+`errors.credit_limit` (a message such as "Credit limit reached: Karim owes 200.00 BDT of a 300.00 BDT limit, and this sale on account is 150.00 BDT (50.00 BDT over)").
+A **Manager or Admin** may send `credit_override_reason` (3 to 255 characters; without it the sale stays refused, a too-short reason is 422 on
+`credit_override_reason`); the sale is then saved and `sale.credit_override` is audit-logged (who, `customer_id`, `amount`, `limit`, `owed_before`, `reason`).
+A **Cashier** (or Pharmacist) who sends a reason gets 403; one who does not gets the 422 above. A reason is ignored when the sale is within the limit.
+
+**Audit privacy.** `php artisan audit:scrub [--days=N] [--dry-run]` (scheduled daily 03:30 Dhaka) replaces personal free text (`prompt`, `result`, `message`,
+`text`, `note(s)`, `patient*`, `phone`, `sender`, `email`, `address`, `body` keys) with `[removed]` and masks phone numbers and e-mail addresses in the
+description and other text, for audit rows older than the retention. Rows are **never deleted**; `user_id`, `actor`, `action`, `subject`, `created_at`,
+tokens / cost and everything under `meta.changes` / `before` / `after` (the old and new values) stay exactly as written; `scrubbed_at` marks the row.
+It only updates `audit_logs`: sales, returns, payments, stock movements, customers and the controlled drug register are never touched.
+Going forward the customer chat agent writes no text at all to the audit log (`prompt_chars`, `result_chars`, tools, tokens, cost only), and
+`agent.*` entries have phone numbers and e-mail addresses masked in their description.
+
+**Passwords.** `php artisan db:seed` creates the first Admin with `must_change_password = true`: until it chooses a new password only `/auth/*` and `/user` work
+(403 `must_change_password` elsewhere). With `APP_ENV=production` the seeder refuses (`RuntimeException`) to run with the default `password123` or a weak
+password: set `ADMIN_SEED_PASSWORD` (10+ characters, letters and numbers). An existing admin is never changed by re-seeding.
+
 ### What a receipt prints
 
 The admin builds the receipt from `GET /sales/{id}` (or the `POST /pos/sales` response) and the

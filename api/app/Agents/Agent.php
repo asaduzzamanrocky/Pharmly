@@ -36,6 +36,15 @@ abstract class Agent
         return null;
     }
 
+    /**
+     * Whether the audit log may keep the text of this agent's prompts and answers. An agent that talks to customers says no:
+     * its audit rows keep only the length of the text, the tools used, tokens and cost (the conversation itself is in chat_messages).
+     */
+    public function auditsText(): bool
+    {
+        return true;
+    }
+
     /** Roles that may approve or reject this agent's proposals (Admin always can). */
     public function approverRoles(): array
     {

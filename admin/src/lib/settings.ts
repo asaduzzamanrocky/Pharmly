@@ -27,6 +27,14 @@ export interface BusinessSettings {
   online_rx_enabled: string;
   /** "1" when an uploaded prescription image may be sent to the AI provider to be read (Admin only). */
   rx_image_to_ai_enabled: string;
+  /** "1" when cash paid to suppliers / for expenses during a shift reduces that shift's expected cash. */
+  cash_paid_affects_shift: string;
+  /** "1" when sales on account are checked against the customer's credit limit. */
+  credit_limit_enabled: string;
+  /** BDT limit for customers who have none of their own (0 = no credit). */
+  default_credit_limit: string;
+  /** Audit entries older than this lose personal free text (never deleted); at least 90. */
+  audit_retention_days: string;
   /** Flat home-delivery fee (BDT) for online orders. */
   delivery_fee: string;
 }
@@ -73,5 +81,9 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   receipt_footer: "Thank you for your purchase!",
   online_rx_enabled: "0",
   rx_image_to_ai_enabled: "0",
+  cash_paid_affects_shift: "0",
+  credit_limit_enabled: "0",
+  default_credit_limit: "0.00",
+  audit_retention_days: "365",
   delivery_fee: "60.00",
 };

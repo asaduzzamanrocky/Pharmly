@@ -94,7 +94,7 @@ AGENTS.md       project rules (CLAUDE.md imports this file)
 - `expenses`, `cash_registers`
 - `agent_tasks` — agent name, input, proposed action, status
   (proposed / approved / rejected / done), approved_by
-- `audit_logs`
+- `audit_logs` (append-only; `audit:scrub` removes personal free text after `audit_retention_days`, never rows)
 
 Sell from the batch with the **earliest expiry first (FEFO)**. Never sell an expired batch.
 `expiry_date` is the last valid day: sellable through that day, never after.
@@ -200,6 +200,10 @@ sandbox only. Couriers behind `CourierProvider`: Pathao, Steadfast, RedX in sand
 Compliance: controlled medicines are never sold online; Rx online sales stay behind the
 setting `online_rx_enabled` (default off) until the owner confirms DGDA rules; the pharmacy
 licence number (from settings) is shown in every page footer.
+
+Owner controls (Admin-only to change, audit-logged with who / old / new; see docs/api.md "Owner controls"): `cash_paid_affects_shift`, customer credit limits
+(`credit_limit_enabled`, `default_credit_limit`, `customers.credit_limit`, Manager / Admin override with a reason), `audit_retention_days` (min 90), the discount cap,
+`online_rx_enabled`, `rx_image_to_ai_enabled`. The seeded admin must change the password at the first login and `db:seed` refuses weak passwords in production.
 
 Done in Phase 4 (sandbox / test mode only; see docs/api.md and docs/decisions.md):
 - Store API, separate `customer` guard, catalogue with level-1 alternatives, account, addresses, checkout,

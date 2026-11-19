@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Privacy;
 use Illuminate\Database\Eloquent\Model;
 
 /** Writes the audit trail. Never throws: a logging problem must not break the action being logged. */
@@ -43,7 +44,8 @@ class AuditLogger
                 'action' => $action,
                 'subject_type' => $subject?->getMorphClass(),
                 'subject_id' => $subject?->getKey(),
-                'description' => $description !== null ? mb_substr($description, 0, 255) : null,
+                // Agent entries never carry phone numbers or e-mail addresses (a proposal's title can name a customer's number).
+                'description' => $description !== null ? mb_substr(str_starts_with($action, 'agent.') ? (string) Privacy::mask($description) : $description, 0, 255) : null,
                 'meta' => $meta ?: null,
                 'tokens_in' => $usage['tokens_in'] ?? null,
                 'tokens_out' => $usage['tokens_out'] ?? null,

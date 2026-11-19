@@ -73,7 +73,11 @@ SANCTUM_STATEFUL_DOMAINS=admin.example.com
 CORS_ALLOWED_ORIGINS=https://admin.example.com
 BACKUP_PATH=/var/backups/pharmaflow
 BACKUP_KEEP=14
+ADMIN_SEED_PASSWORD=choose-a-long-password-with-numbers-1
 ```
+
+With `APP_ENV=production` the seeder refuses to run without a strong `ADMIN_SEED_PASSWORD` (10+ characters, letters and numbers) and refuses `password123`.
+The first Admin must change that password at the first login before using anything. Run `db:seed` before `config:cache` (the seeder reads `.env` directly).
 
 Leave every payment, courier, SMS, WhatsApp, Messenger and AI provider key **empty** until the matching item in the
 checklist at the end is done. Empty keys keep the fake / sandbox drivers.
@@ -220,7 +224,7 @@ Take a `php artisan backup:run` before every update that includes migrations.
 
 ## 10. Before going live checklist
 
-- [ ] **Change the seeded Admin password** (and email) at first login: `RolePermissionSeeder` creates demo accounts with the password `password123`, so change or remove every one of them. Create each staff member their own account.
+- [ ] **The seeded Admin** is forced to change the password at the first login; the seeder refuses the default in production (set `ADMIN_SEED_PASSWORD`). Create each staff member their own account and consider renaming / replacing the `admin@pharmaflow.test` email.
 - [ ] **Delete demo data**: do not run `pos:demo` or the demo seeders on production; remove any demo medicines, customers, sales and stock created while testing. (Ask the owner before deleting anything real.)
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, a fresh `APP_KEY`, strong database password, `.env` readable by the app user only.
 - [ ] **Business settings** filled in: shop name, address, BIN, **pharmacy licence number** (shown in every storefront footer), phone, receipt language.

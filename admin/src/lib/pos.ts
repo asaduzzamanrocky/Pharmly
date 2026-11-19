@@ -93,6 +93,8 @@ export interface SalePayload {
   controlled?: { patient_name: string; patient_phone: string; doctor_id: number };
   items: { medicine_id: number; sale_unit: SaleUnitKey; quantity: number; pharmacist_confirmed?: boolean }[];
   discount?: number;
+  /** A Manager or Admin can allow a sale on account over the customer's credit limit by giving a reason (logged). */
+  credit_override_reason?: string;
   /** Split payment: card, bKash and Nagad need a reference; together they must cover the total. */
   payments: { method: SaleMethod; amount: number; reference?: string }[];
 }

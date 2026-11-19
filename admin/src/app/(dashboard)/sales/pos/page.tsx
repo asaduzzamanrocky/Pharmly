@@ -208,6 +208,8 @@ export default function POSPage() {
   const [payments, setPayments] = useState<PayRow[]>(() => [newPayRow()]);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<SaleResponse | null>(null);
+  const [creditAsk, setCreditAsk] = useState<string | null>(null);   // the credit-limit message while a Manager / Admin decides
+  const [creditReason, setCreditReason] = useState("");
   const [receiptOptions, setReceiptOptions] = useReceiptOptions();
 
   const [similarFor, setSimilarFor] = useState<PosMedicine | null>(null);
@@ -420,11 +422,12 @@ export default function POSPage() {
 
   // ----- checkout -----
 
-  const charge = async () => {
+  const charge = async (creditOverrideReason?: string) => {
     setPaying(true);
     try {
       const sale = await createSale({
         ...(customer ? { customer_id: customer.id } : {}),
+        ...(creditOverrideReason ? { credit_override_reason: creditOverrideReason } : {}),
         ...(hasControlled && doctor
           ? { controlled: { patient_name: patient.name.trim(), patient_phone: patient.phone.trim(), doctor_id: doctor.id } }
           : {}),
@@ -448,9 +451,17 @@ export default function POSPage() {
       setPatient({ name: "", phone: "" });
       setDoctor(null);
       setPayments([newPayRow()]);
+      setCreditAsk(null);
+      setCreditReason("");
       runSearch(query); // stock changed: refresh what is on screen
     } catch (e) {
-      toast.error(errorText(e));
+      // Over the customer's credit limit: a Manager or Admin can allow it with a reason; a Cashier is told to ask one.
+      if (e instanceof ApiError && e.errors.credit_limit && hasRole("Admin", "Manager")) {
+        setCreditAsk(e.errors.credit_limit[0]);
+      } else {
+        toast.error(errorText(e));
+        setCreditAsk(null);
+      }
       runSearch(query);
     } finally {
       setPaying(false);
@@ -790,7 +801,7 @@ export default function POSPage() {
           )}
 
           <button
-            onClick={charge}
+            onClick={() => charge()}
             disabled={!canCharge}
             className="w-full py-3 rounded-xl bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
@@ -801,6 +812,22 @@ export default function POSPage() {
       </div>
 
       {/* Similar products */}
+      <Dialog open={creditAsk !== null} onOpenChange={(open) => !open && !paying && setCreditAsk(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Over the credit limit</DialogTitle>
+            <DialogDescription>{creditAsk}</DialogDescription>
+          </DialogHeader>
+          <label className="block text-sm">Reason for allowing it (kept in the audit log)
+            <textarea className="mt-1 w-full rounded-lg border border-border bg-background p-2.5 text-sm" rows={3} maxLength={255} value={creditReason} onChange={(e) => setCreditReason(e.target.value)} aria-label="Credit override reason" />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="px-4 py-2 rounded-lg border border-border text-sm" onClick={() => setCreditAsk(null)} disabled={paying}>Cancel</button>
+            <button type="button" className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-50" disabled={paying || creditReason.trim().length < 3} onClick={() => charge(creditReason.trim())}>Allow and charge</button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={similarFor !== null} onOpenChange={(open) => !open && setSimilarFor(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>

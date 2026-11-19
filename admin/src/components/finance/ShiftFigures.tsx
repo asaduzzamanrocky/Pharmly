@@ -26,6 +26,18 @@ export default function ShiftFigures({ shift }: { shift: Shift }) {
               <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(shift.methods[m].net)}</td>
             </tr>
           ))}
+          {(shift.cash_paid_affects_shift || Number(shift.cash_supplier_payments) > 0 || Number(shift.cash_expenses) > 0) && (
+            <>
+              <tr>
+                <td className="px-4 py-2.5 font-medium" colSpan={3}>Cash paid to suppliers</td>
+                <td className="px-4 py-2.5 text-right font-semibold">{Number(shift.cash_supplier_payments) > 0 ? `-${formatCurrency(shift.cash_supplier_payments)}` : formatCurrency(0)}</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2.5 font-medium" colSpan={3}>Cash paid for expenses</td>
+                <td className="px-4 py-2.5 text-right font-semibold">{Number(shift.cash_expenses) > 0 ? `-${formatCurrency(shift.cash_expenses)}` : formatCurrency(0)}</td>
+              </tr>
+            </>
+          )}
         </tbody>
       </table>
     </div>

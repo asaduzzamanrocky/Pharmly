@@ -60,6 +60,12 @@ class CustomerChatAgent extends Agent
             .'language the customer writes in (English or Bangla).';
     }
 
+    /** Customers' messages are personal: the audit log keeps sizes, tools and cost only, never the text. */
+    public function auditsText(): bool
+    {
+        return false;
+    }
+
     public function approverRoles(): array
     {
         return ['Admin', 'Manager', 'Pharmacist'];

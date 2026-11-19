@@ -60,7 +60,9 @@ class AgentRunner
         $price = config('agents.price_per_million');
         $this->audit->record(
             'agent.llm_call', null, null, "{$agent->label()} asked the model",
-            ['agent' => $agent->key(), 'model' => $model, 'prompt' => mb_substr($prompt, 0, 2000), 'tools_used' => $used, 'result' => mb_substr($text, 0, 2000)],
+            $agent->auditsText()
+                ? ['agent' => $agent->key(), 'model' => $model, 'prompt' => mb_substr($prompt, 0, 2000), 'tools_used' => $used, 'result' => mb_substr($text, 0, 2000)]
+                : ['agent' => $agent->key(), 'model' => $model, 'prompt_chars' => mb_strlen($prompt), 'result_chars' => mb_strlen($text), 'tools_used' => $used],
             'agent', $agent->key(),
             ['tokens_in' => $tokensIn, 'tokens_out' => $tokensOut, 'cost' => ($tokensIn * $price['input'] + $tokensOut * $price['output']) / 1_000_000],
         );

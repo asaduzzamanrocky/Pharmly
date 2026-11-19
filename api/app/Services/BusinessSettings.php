@@ -27,6 +27,10 @@ class BusinessSettings
         'receipt_footer' => 'Thank you for your purchase!',
         'rx_image_to_ai_enabled' => '0',     // 1 = an uploaded prescription image may be sent to the AI provider to be read (a pharmacist still verifies)
         'online_rx_enabled' => '0',          // 1 = prescription medicines may be ordered online (DGDA rules confirmed)
+        'cash_paid_affects_shift' => '0',    // 1 = cash paid to suppliers / for expenses while a shift is open reduces that shift's expected cash
+        'credit_limit_enabled' => '0',       // 1 = sales on account are checked against the customer's credit limit
+        'default_credit_limit' => '0.00',    // BDT limit for customers who have none of their own (0 = no credit allowed)
+        'audit_retention_days' => '365',     // audit rows older than this lose personal free text (never deleted); minimum 90
         'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders
     ];
 
