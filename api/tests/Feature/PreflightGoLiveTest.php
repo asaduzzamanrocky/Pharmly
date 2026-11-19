@@ -7,6 +7,7 @@ use App\Models\Batch;
 use App\Models\ControlledGeneric;
 use App\Models\DeliveryZone;
 use App\Models\User;
+use App\Services\Messaging\Sms\SmsGateway;
 use App\Services\Ops\OpsStatus;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\MakesStoreData;
+use Tests\Support\ScriptedSmsGateway;
 use Tests\TestCase;
 
 /** The go-live checks of pharmaflow:preflight: a good production setup passes, and each thing that is wrong fails by name. */
@@ -46,6 +48,8 @@ class PreflightGoLiveTest extends TestCase
     private function goodSetup(): void
     {
         $this->app['env'] = 'production';
+        ScriptedSmsGateway::reset();
+        $this->app->bind(SmsGateway::class, ScriptedSmsGateway::class);
         config([
             'app.debug' => false,
             'app.key' => 'base64:'.base64_encode(random_bytes(32)),
@@ -55,7 +59,7 @@ class PreflightGoLiveTest extends TestCase
             'cors.allowed_origins' => ['https://admin.pharmacy.example', 'https://shop.pharmacy.example'],
             'session.secure' => true, 'session.http_only' => true, 'session.same_site' => 'lax',
             'sanctum.stateful' => ['admin.pharmacy.example'],
-            'store.message_driver' => 'sms',
+            'store.message_driver' => 'sms', 'sms.gateway' => 'scripted', 'sms.url' => 'https://sms.example.test/send', 'sms.api_key' => 'Zx9-real-looking-key-77', 'sms.sender_id' => 'PharmaFlow',
             'queue.default' => 'database',
             'backup.path' => $this->backupDir, 'backup.enabled' => true,
         ]);
@@ -83,7 +87,7 @@ class PreflightGoLiveTest extends TestCase
     public function test_a_good_production_setup_passes_everything_except_the_database_user_which_the_sqlite_test_database_cannot_satisfy(): void
     {
         $this->assertSame(['database user'], $this->failing());
-        foreach (['APP_ENV', 'APP_DEBUG', 'APP_KEY', 'PRIVACY_HASH_KEY', 'HTTPS URLs', 'public domains', 'secure cookies', 'HttpOnly cookies', 'SameSite cookies', 'Sanctum domains', 'SMS driver', 'placeholder secrets', 'default admin password', 'forced password change', 'backup folder', 'backup schedule', 'last backup', 'off-server backup', 'queue worker', 'scheduler', 'private files', 'PDF fonts', 'PDF extensions', 'PDF temp folder', 'BIN', 'DGDA licence', 'VAT confirmed', 'controlled list', 'catalogue review', 'catalogue verified', 'demo stock', 'demo zones'] as $check) {
+        foreach (['APP_ENV', 'APP_DEBUG', 'APP_KEY', 'PRIVACY_HASH_KEY', 'HTTPS URLs', 'public domains', 'secure cookies', 'HttpOnly cookies', 'SameSite cookies', 'Sanctum domains', 'SMS driver', 'SMS balance', 'placeholder secrets', 'default admin password', 'forced password change', 'backup folder', 'backup schedule', 'last backup', 'off-server backup', 'queue worker', 'scheduler', 'private files', 'PDF fonts', 'PDF extensions', 'PDF temp folder', 'BIN', 'DGDA licence', 'VAT confirmed', 'controlled list', 'catalogue review', 'catalogue verified', 'demo stock', 'demo zones'] as $check) {
             $this->assertSame('PASS', $this->levels()[$check], $check);
         }
     }
@@ -145,7 +149,9 @@ class PreflightGoLiveTest extends TestCase
     {
         config(['store.message_driver' => 'fake']);
         $this->assertContains('SMS driver', $this->failing());
-        config(['store.message_driver' => 'sms', 'agents.channels.driver' => 'fake', 'agents.driver' => 'fake']);
+        config(['store.message_driver' => 'sms', 'sms.url' => '']);
+        $this->assertContains('SMS driver', $this->failing());
+        config(['sms.url' => 'https://sms.example.test/send', 'agents.channels.driver' => 'fake', 'agents.driver' => 'fake']);
         $this->assertSame('WARN', $this->levels()['chat driver']);
         $this->assertSame('WARN', $this->levels()['AI driver']);
         $this->assertNotContains('chat driver', $this->failing());

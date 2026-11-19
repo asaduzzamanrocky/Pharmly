@@ -54,6 +54,7 @@ use App\Policies\UnitPolicy;
 use App\Policies\UserPolicy;
 use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
+use App\Services\Messaging\Sms\QueuedMessageProvider;
 use App\Services\Ops\OpsStatus;
 use App\Services\Reports\ReportService;
 use App\Support\BranchContext;
@@ -81,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
 
         // SMS / WhatsApp sending. Only the fake driver (writes to storage/logs) exists so far.
         $this->app->bind(MessageProvider::class, fn () => match (config('store.message_driver', 'fake')) {
+            // MESSAGE_DRIVER=sms: the queued real driver (needs the SMS_* settings and a gateway class; see docs/deploy.md section 14).
+            'sms' => new QueuedMessageProvider,
             default => new FakeMessageProvider,
         });
     }

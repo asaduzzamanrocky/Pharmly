@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
 use App\Services\DeliveryCharges;
+use App\Services\Messaging\Sms\GatewayManager;
+use App\Services\Messaging\Sms\SmsLog;
 use App\Services\Ops\OpsStatus;
 use App\Support\Privacy;
 use Database\Seeders\PosDemoSeeder;
@@ -21,7 +23,10 @@ use Illuminate\Support\Facades\Hash;
  */
 class PreflightCommand extends Command
 {
-    protected $signature = 'pharmaflow:preflight';
+    protected $signature = 'pharmaflow:preflight {--no-network : Do not ask the SMS provider for its balance (everything else stays on this server anyway)}';
+
+    /** Set from --no-network. The only check that talks to anything outside this server is the SMS balance. */
+    public bool $skipNetwork = false;
 
     protected $description = 'Check that the system is ready for customers (read-only). FAIL means do not go live.';
 
@@ -75,7 +80,14 @@ class PreflightCommand extends Command
 
         // ---------------------------------------------------------------- drivers and placeholders
         $sms = (string) config('store.message_driver');
-        $pass($sms !== 'fake', 'SMS driver', "MESSAGE_DRIVER is \"$sms\".", 'MESSAGE_DRIVER is "fake": verification codes are only written to the log, so no customer can verify a phone number.');
+        if ($sms !== 'sms') {
+            $add('FAIL', 'SMS driver', "MESSAGE_DRIVER is \"$sms\": verification codes are only written to the log, so no customer can verify a phone number. Set MESSAGE_DRIVER=sms and the SMS_* settings (docs/deploy.md section 14).");
+        } elseif ($missing = app(GatewayManager::class)->missing()) {
+            $add('FAIL', 'SMS driver', 'MESSAGE_DRIVER is "sms" but the settings are incomplete: '.implode('; ', $missing));
+        } else {
+            $add('PASS', 'SMS driver', 'MESSAGE_DRIVER is "sms" and the gateway "'.config('sms.gateway').'" is configured (URL, key and sender ID are set).');
+            $out[] = $this->smsBalanceRow();
+        }
         $chat = (string) config('agents.channels.driver');
         $chat !== 'fake' ? $add('PASS', 'chat driver', "CHAT_CHANNEL_DRIVER is \"$chat\".") : $add('WARN', 'chat driver', 'CHAT_CHANNEL_DRIVER is "fake": WhatsApp / Messenger replies are not sent (fine if chat is not launched).');
         $ai = (string) config('agents.driver');
@@ -86,7 +98,7 @@ class PreflightCommand extends Command
         $bad = [];
         foreach ([
             'DB_PASSWORD' => $db['password'] ?? null, 'REDIS_PASSWORD' => config('database.redis.default.password'), 'MAIL_PASSWORD' => config('mail.mailers.smtp.password'),
-            'ADMIN_SEED_PASSWORD' => env('ADMIN_SEED_PASSWORD'), 'AI_API_KEY' => config('agents.live.api_key'),
+            'ADMIN_SEED_PASSWORD' => env('ADMIN_SEED_PASSWORD'), 'AI_API_KEY' => config('agents.live.api_key'), 'SMS_API_KEY' => config('sms.api_key'),
         ] as $name => $v) {
             if (is_string($v) && $v !== '' && $v !== 'null' && (preg_match(self::PLACEHOLDER, $v) || strlen($v) < 8)) {
                 $bad[] = $name;
@@ -244,8 +256,30 @@ class PreflightCommand extends Command
         ];
     }
 
+    /** The provider's balance: the one read-only call to the outside, skipped with --no-network. @return array{level:string,check:string,message:string} */
+    private function smsBalanceRow(): array
+    {
+        if ($this->skipNetwork) {
+            return ['level' => 'WARN', 'check' => 'SMS balance', 'message' => 'Not checked (--no-network).'];
+        }
+        try {
+            $balance = app(GatewayManager::class)->gateway()->balance();
+        } catch (\Throwable $e) {
+            return ['level' => 'FAIL', 'check' => 'SMS balance', 'message' => 'The provider could not be asked for the balance: '.SmsLog::safeError($e)];
+        }
+        if ($balance === null) {
+            return ['level' => 'WARN', 'check' => 'SMS balance', 'message' => 'This provider has no balance call: look at its dashboard before launch and every week.'];
+        }
+        $low = (float) config('sms.low_balance');
+
+        return $balance->amount >= $low
+            ? ['level' => 'PASS', 'check' => 'SMS balance', 'message' => "The SMS balance is {$balance->amount} {$balance->unit} (alert below $low)."]
+            : ['level' => 'FAIL', 'check' => 'SMS balance', 'message' => "The SMS balance is only {$balance->amount} {$balance->unit} (alert below $low): top it up, or codes stop arriving."];
+    }
+
     public function handle(): int
     {
+        $this->skipNetwork = (bool) $this->option('no-network');
         $rows = $this->checks();
         $this->table(['Result', 'Check', 'Details'], array_map(fn ($r) => [$r['level'], $r['check'], $r['message']], $rows));
 

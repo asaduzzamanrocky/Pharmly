@@ -10,6 +10,7 @@ use App\Services\CustomerDueService;
 use App\Services\Store\OtpService;
 use App\Support\Lang;
 use App\Support\Money;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -49,6 +50,9 @@ class AuthController extends Controller
             return null;
         } catch (ValidationException $e) {
             return collect($e->errors())->flatten()->first();
+        } catch (ThrottleRequestsException $e) {
+            // the SMS cost limits (per phone / per address): sign-up itself still works, the code can be asked for again later
+            return $e->getMessage();
         }
     }
 

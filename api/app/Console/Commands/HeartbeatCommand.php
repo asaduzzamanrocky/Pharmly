@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\SmsMessage;
 use App\Services\Ops\OpsStatus;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -32,7 +33,24 @@ class HeartbeatCommand extends Command
             'disk' => $ops->disk(),
             'queue' => $ops->queueState(),
             'database' => $ops->database(),
+            'sms' => $this->smsCounts(),
         ];
+    }
+
+    /** SMS sent in the last 24 hours, by status: counts only, no numbers, no text. @return array<string,int> */
+    private function smsCounts(): array
+    {
+        try {
+            $rows = SmsMessage::query()->where('created_at', '>=', now()->subDay())->selectRaw('status, count(*) as n, sum(segments) as parts')->groupBy('status')->get();
+        } catch (\Throwable) {
+            return [];
+        }
+        $out = ['parts_24h' => (int) $rows->sum('parts')];
+        foreach ($rows as $r) {
+            $out[$r->status.'_24h'] = (int) $r->n;
+        }
+
+        return $out;
     }
 
     public function handle(OpsStatus $ops): int

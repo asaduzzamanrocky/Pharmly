@@ -77,7 +77,7 @@ class HealthAndHeartbeatTest extends TestCase
         Http::assertSent(function ($request) {
             $doc = $request->data();
             $this->assertSame('https://monitor.example/beat', $request->url());
-            $this->assertEqualsCanonicalizing(['shop', 'sent_at', 'version', 'last_sale_at', 'last_backup_at', 'backup_age_hours', 'backup_ok', 'disk', 'queue', 'database'], array_keys($doc));
+            $this->assertEqualsCanonicalizing(['shop', 'sent_at', 'version', 'last_sale_at', 'last_backup_at', 'backup_age_hours', 'backup_ok', 'disk', 'queue', 'database', 'sms'], array_keys($doc));
             $this->assertTrue($doc['database']);
             $this->assertFalse($doc['backup_ok'], 'no backup in the test folder');
             $this->assertSame(['pending', 'failed', 'worker_age_seconds', 'scheduler_age_seconds'], array_keys($doc['queue']));
