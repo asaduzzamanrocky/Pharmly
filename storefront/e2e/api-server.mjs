@@ -13,16 +13,27 @@ const dbDir = path.join(apiDir, "storage", "e2e");
 const db = path.join(dbDir, `e2e-${port}.sqlite`);
 const php = process.env.PHP_BIN || "php";
 
-mkdirSync(dbDir, { recursive: true });
-if (existsSync(db)) rmSync(db);
-writeFileSync(db, "");
+// Default: a throw-away sqlite file. E2E_DB=mysql: a scratch database on the local MariaDB / MySQL (E2E_MYSQL_DATABASE, default
+// pharmaflow_e2e, created beforehand). It is wiped with migrate:fresh, so the real "pharmaflow" database is refused.
+const useMysql = process.env.E2E_DB === "mysql";
+const mysqlName = process.env.E2E_MYSQL_DATABASE || "pharmaflow_e2e";
+if (useMysql && !/_e2e$/.test(mysqlName)) {
+  console.error(`Refusing to wipe database "${mysqlName}": a scratch database must end in _e2e.`);
+  process.exit(1);
+}
+if (!useMysql) {
+  mkdirSync(dbDir, { recursive: true });
+  if (existsSync(db)) rmSync(db);
+  writeFileSync(db, "");
+}
 
 const env = {
   ...process.env,
   APP_ENV: "local",
   APP_DEBUG: "true",
-  DB_CONNECTION: "sqlite",
-  DB_DATABASE: db,
+  ...(useMysql
+    ? { DB_CONNECTION: "mysql", DB_HOST: "127.0.0.1", DB_PORT: "3306", DB_DATABASE: mysqlName, DB_USERNAME: "root", DB_PASSWORD: "" }
+    : { DB_CONNECTION: "sqlite", DB_DATABASE: db }),
   SESSION_DRIVER: "file",
   CACHE_STORE: "file",
   QUEUE_CONNECTION: "sync",

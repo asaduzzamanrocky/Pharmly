@@ -48,6 +48,27 @@ Uploaded prescriptions are kept in `api/storage/app/private/prescriptions` and m
 2. Open http://localhost/phpmyadmin, then **New**, create a database named
    `pharmaflow` with collation `utf8mb4_unicode_ci`.
 
+## 2b. Switching the development database: MariaDB (XAMPP) or sqlite
+
+Both work. `api/.env` is local and git-ignored; `.env.example` keeps placeholders. **The automated tests always use an in-memory sqlite database**
+(`phpunit.xml` forces it), so they can never touch either development database.
+
+**MariaDB (XAMPP), the current setup**
+1. Start MySQL in the XAMPP Control Panel (or run `C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini --standalone`).
+2. One time: `C:\xampp\mysql\bin\mysql.exe -uroot -e "CREATE DATABASE pharmaflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`.
+3. In `api/.env`: `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=pharmaflow`, `DB_USERNAME=root`, empty `DB_PASSWORD` (local only; use a real user and password anywhere else).
+4. `php artisan migrate`, then `php artisan db:seed` and `php artisan pos:demo`.
+
+**Back to sqlite (the fallback, untouched)**
+1. In `api/.env`: `DB_CONNECTION=sqlite` (the `DB_HOST` ... `DB_PASSWORD` lines are then ignored).
+2. The file is `api/database/database.sqlite`. It still holds the earlier development data. Run `php artisan migrate` once, because some migrations were added after it was last used.
+
+The two databases are separate: changes in one do not appear in the other. Back up before switching (copy the sqlite file; for MariaDB use `php artisan backup:run`).
+
+**If XAMPP's MariaDB will not start** and `C:\xampp\mysql\data\mysql_error.log` says "Failed to initialize multi master structures", the file `multi-master.info` in the data folder is corrupt. Stop MySQL, copy the whole data folder somewhere safe, move `multi-master.info` and the stray `master-*` / `*relay-bin-*` / `relay-log-*` files (names full of `@00` codes) out of the data folder, and start again. Nothing in your databases is touched.
+
+**End-to-end tests on MariaDB:** `E2E_DB=mysql npm run e2e` (PowerShell: `$env:E2E_DB="mysql"; npm run e2e`) uses the scratch database `pharmaflow_e2e` (create it once like step 2). The script refuses any database name that does not end in `_e2e`, so `pharmaflow` is never wiped.
+
 ## 3. API (first time)
 
 ```powershell
