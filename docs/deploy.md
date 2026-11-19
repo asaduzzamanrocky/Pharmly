@@ -75,7 +75,7 @@ BACKUP_PATH=/var/backups/pharmaflow
 BACKUP_KEEP=14
 ```
 
-Leave every payment, courier, SMS, WhatsApp, Messenger and Anthropic key **empty** until the matching item in the
+Leave every payment, courier, SMS, WhatsApp, Messenger and AI provider key **empty** until the matching item in the
 checklist at the end is done. Empty keys keep the fake / sandbox drivers.
 
 ```bash
@@ -226,7 +226,7 @@ Take a `php artisan backup:run` before every update that includes migrations.
 - [ ] **Business settings** filled in: shop name, address, BIN, **pharmacy licence number** (shown in every storefront footer), phone, receipt language.
 - [ ] **Accountant confirms VAT**: prices include VAT (the default) or not, VAT rates per medicine, and whether "TAX INVOICE" is turned on.
 - [ ] **DGDA confirmation** before turning `online_rx_enabled` on. Controlled medicines are never sold online.
-- [ ] **Real keys, one at a time, each tested in the provider's sandbox first**: bKash, Nagad, SSLCommerz (`PaymentProvider`), Pathao / Steadfast / RedX (`CourierProvider`), a real SMS gateway (`MessageProvider`: OTP and reminders), WhatsApp / Messenger (webhook signatures), and the Anthropic key with `CLAUDE_MODEL`. The payment and courier drivers are written from the providers' documents and are **unverified against live sandboxes** (Nagad least certain).
+- [ ] **Real keys, one at a time, each tested in the provider's sandbox first**: bKash, Nagad, SSLCommerz (`PaymentProvider`), Pathao / Steadfast / RedX (`CourierProvider`), a real SMS gateway (`MessageProvider`: OTP and reminders), WhatsApp / Messenger (webhook signatures), and the AI provider key with `AI_MODEL`. The payment and courier drivers are written from the providers' documents and are **unverified against live sandboxes** (Nagad least certain).
 - [ ] **Fixed server IP** registered with Nagad (section 8).
 - [ ] **HTTPS** works on all three names, certbot renewal tested (`sudo certbot renew --dry-run`), HTTP redirects to HTTPS.
 - [ ] **Backups scheduled and restore tested**, with a daily copy off the server.

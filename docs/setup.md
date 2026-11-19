@@ -218,7 +218,7 @@ synced, so there is only one copy of the stock and no stock conflicts between de
 7. Backups (section 5b) are even more important here: the shop PC is the only copy. Copy the backup folder to a USB drive or
    cloud-synced folder every day.
 
-What still needs the internet: the online store, online payments, couriers, SMS / WhatsApp, and the AI agents' Claude calls.
+What still needs the internet: the online store, online payments, couriers, SMS / WhatsApp, and the AI agents' provider calls.
 Point of sale, stock, receipts, returns, the controlled-drug register and reports work without it. A shop that runs
 the online store should host that part on the VPS (docs/deploy.md); the two systems then have separate databases, so
 decide first which one is the master for stock (a decision for the owner).

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
  * It never verifies a prescription and never substitutes a medicine: approving only attaches the reading to the
  * prescription as a note for the pharmacist, who always checks the original.
  *
- * It is OFF by default (AGENT_RX_READER=false), because reading means sending a patient's prescription image to the Claude API.
+ * It is OFF by default (AGENT_RX_READER=false), because reading means sending a patient's prescription image to the AI provider.
  */
 class PrescriptionReaderAgent extends Agent
 {
@@ -58,7 +58,7 @@ class PrescriptionReaderAgent extends Agent
             return;
         }
 
-        $reading = config('agents.driver') === 'anthropic' ? $this->readWithModel($rx) : [
+        $reading = config('agents.driver') === 'live' ? $this->readWithModel($rx) : [
             'doctor' => null, 'medicines' => [],
             'unclear' => ['Automatic reading is not available with the fake model. Please read the prescription yourself.'],
         ];

@@ -5,7 +5,7 @@ namespace App\Agents\Llm;
 use App\Agents\Tool;
 
 /**
- * The model behind the agents. Messages use the Claude Messages API shape:
+ * The model behind the agents. Messages use the common chat-messages shape:
  * ['role' => 'user'|'assistant', 'content' => string | array of content blocks].
  */
 interface LlmClient

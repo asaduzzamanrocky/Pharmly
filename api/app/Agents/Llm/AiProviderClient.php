@@ -7,16 +7,16 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Claude Messages API. Only used when AGENTS_DRIVER=anthropic AND ANTHROPIC_API_KEY and CLAUDE_MODEL are set in .env.
+ * The AI provider (an LLM messages API over HTTPS). Only used when AGENTS_DRIVER=live AND AI_API_KEY and AI_MODEL are set in .env.
  * Written from the public API documentation and never run against the live API in this project's tests.
  */
-class AnthropicClient implements LlmClient
+class AiProviderClient implements LlmClient
 {
     public function complete(string $system, array $messages, array $tools = []): LlmResponse
     {
-        $cfg = config('agents.anthropic');
+        $cfg = config('agents.provider');
         if (empty($cfg['api_key']) || empty($cfg['model'])) {
-            throw new RuntimeException('The Claude driver needs ANTHROPIC_API_KEY and CLAUDE_MODEL in .env.');
+            throw new RuntimeException('The AI provider needs AI_API_KEY and AI_MODEL in .env.');
         }
 
         $body = ['model' => $cfg['model'], 'max_tokens' => $cfg['max_tokens'], 'system' => $system, 'messages' => $messages];
@@ -28,7 +28,7 @@ class AnthropicClient implements LlmClient
             ->acceptJson()->asJson()->timeout(60)->post(rtrim($cfg['base_url'], '/').'/v1/messages', $body);
 
         if (! $res->successful()) {
-            throw new RuntimeException('Claude API error '.$res->status().': '.mb_substr((string) $res->json('error.message'), 0, 200));
+            throw new RuntimeException('AI provider error '.$res->status().': '.mb_substr((string) $res->json('error.message'), 0, 200));
         }
 
         $blocks = $res->json('content') ?? [];

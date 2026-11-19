@@ -763,8 +763,8 @@ Agents are classes in `api/app/Agents/` (system prompt, tools, schedule). They *
   `POST /agent-tasks/{id}/reject {reason}`. Only roles listed for that agent (and Admin) can decide; others get 403. A decided task cannot be decided again.
 - `POST /agents/{agent}/run` (Admin, Manager): run a scheduled agent now. `php artisan agents:run [agent]` does the same from the command line; the
   scheduler runs each agent on its own schedule (needs `php artisan schedule:run` every minute, see docs/setup.md).
-- **Model.** `AGENTS_DRIVER=fake` (default) uses a built-in fake model: no network, no key, no cost. `AGENTS_DRIVER=anthropic` calls the Claude API and needs
-  `ANTHROPIC_API_KEY` and `CLAUDE_MODEL` in `.env` (the model name is never in the code); optional `CLAUDE_PRICE_INPUT` / `CLAUDE_PRICE_OUTPUT` (USD per
+- **Model.** `AGENTS_DRIVER=fake` (default) uses a built-in fake model: no network, no key, no cost. `AGENTS_DRIVER=live` calls the AI provider and needs
+  `AI_API_KEY` and `AI_MODEL` in `.env` (the model name is never in the code); optional `AI_PRICE_INPUT` / `AI_PRICE_OUTPUT` (USD per
   million tokens) for the cost log. The real driver has never been run against the live API.
 - **Audit log.** Every model call is written to `audit_logs` (actor `agent`): prompt, tools used, result, model, token counts and cost. So are
   proposals, approvals, rejections and failures. `audit_logs` is append-only (the model refuses update and delete).

@@ -3,28 +3,28 @@
 /*
 | AI agents. Agents PROPOSE; people approve (see AGENTS.md section 6).
 |
-| The default driver is "fake": no network, no key, no cost. The "anthropic" driver calls the Claude API and
-| needs ANTHROPIC_API_KEY and CLAUDE_MODEL in .env (the model name is never hard-coded). Keys stay empty in
+| The default driver is "fake": no network, no key, no cost. The "live" driver calls the AI provider and
+| needs AI_API_KEY and AI_MODEL in .env (the model name is never hard-coded). Keys stay empty in
 | .env.example; nothing in the build or the tests calls the real API.
 */
 return [
     'driver' => env('AGENTS_DRIVER', 'fake'),
 
-    'anthropic' => [
-        'api_key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('CLAUDE_MODEL'),
-        'base_url' => 'https://api.anthropic.com',
+    'provider' => [
+        'api_key' => env('AI_API_KEY'),
+        'model' => env('AI_MODEL'),
+        'base_url' => env('AI_BASE_URL', 'https://api.anthropic.com'),
         'version' => '2023-06-01',
-        'max_tokens' => (int) env('CLAUDE_MAX_TOKENS', 1024),
+        'max_tokens' => (int) env('AI_MAX_TOKENS', 1024),
     ],
 
     // US dollars per million tokens, for the cost written to the audit log. Set them to the model's real prices.
     'price_per_million' => [
-        'input' => (float) env('CLAUDE_PRICE_INPUT', 0),
-        'output' => (float) env('CLAUDE_PRICE_OUTPUT', 0),
+        'input' => (float) env('AI_PRICE_INPUT', 0),
+        'output' => (float) env('AI_PRICE_OUTPUT', 0),
     ],
 
-    // Reading a prescription means sending the image to the Claude API. Off until the owner decides it is acceptable.
+    // Reading a prescription means sending the image to the AI provider. Off until the owner decides it is acceptable.
     'prescription_reader' => (bool) env('AGENT_RX_READER', false),
 
     // Most tool calls one conversation may make, so a confused model cannot loop.

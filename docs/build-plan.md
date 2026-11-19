@@ -76,7 +76,7 @@ unverified until real sandbox accounts exist; keep `online_rx_enabled` off.
 ## Part D — Phase 5: AI agents
 
 13. **Agent framework** in `api/app/Agents/`: base class (system prompt, tools,
-    schedule); Claude API client (model + key from `.env`, fake client by default);
+    schedule); AI provider client (model + key from `.env`, fake client by default);
     `agent_tasks` table (proposed / approved / rejected / done); every call logged in
     `audit_logs` with tokens and cost; **Agent Inbox** page in admin to approve/reject.
 14. **Agents** — propose only; write actions run only after human approval:

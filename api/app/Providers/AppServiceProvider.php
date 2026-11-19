@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Agents\Llm\AnthropicClient;
+use App\Agents\Llm\AiProviderClient;
 use App\Agents\Llm\FakeLlmClient;
 use App\Agents\Llm\LlmClient;
 use App\Models\AgentTask;
@@ -70,8 +70,8 @@ class AppServiceProvider extends ServiceProvider
         // Which branch this request works in (see App\Support\BranchContext).
         $this->app->singleton(BranchContext::class);
 
-        // The model behind the agents: "fake" (default, no network) or "anthropic" (needs keys in .env).
-        $this->app->bind(LlmClient::class, fn () => config('agents.driver') === 'anthropic' ? new AnthropicClient : new FakeLlmClient);
+        // The model behind the agents: "fake" (default, no network) or "live" (needs keys in .env).
+        $this->app->bind(LlmClient::class, fn () => config('agents.driver') === 'live' ? new AiProviderClient : new FakeLlmClient);
 
         // SMS / WhatsApp sending. Only the fake driver (writes to storage/logs) exists so far.
         $this->app->bind(MessageProvider::class, fn () => match (config('store.message_driver', 'fake')) {

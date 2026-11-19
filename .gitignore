@@ -27,14 +27,18 @@
 .DS_Store
 Thumbs.db
 
-# Scratch copies made by Claude sessions
+# Scratch copies made by AI-tool sessions
 /Claude outputs/
 
-# Editor / Claude local settings
+# Editor and AI-tool local settings
 .vscode/
-.claude/settings.local.json
+.claude/settings*
+.claude/*.local.*
 
 # Playwright
 **/test-results/
 **/playwright-report/
 **/e2e/.auth/
+
+# Logs
+*.log

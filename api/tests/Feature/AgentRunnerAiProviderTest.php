@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Agents\Agent;
 use App\Agents\AgentRunner;
 use App\Agents\AgentTaskService;
-use App\Agents\Llm\AnthropicClient;
+use App\Agents\Llm\AiProviderClient;
 use App\Agents\Llm\LlmClient;
 use App\Agents\Llm\LlmResponse;
 use App\Agents\Tool;
@@ -15,8 +15,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** The model loop (tool rounds, unknown / failing tools, audit row with cost) and the Claude API request shape (faked HTTP). */
-class AgentRunnerAnthropicTest extends TestCase
+/** The model loop (tool rounds, unknown / failing tools, audit row with cost) and the AI provider request shape (faked HTTP). */
+class AgentRunnerAiProviderTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -110,32 +110,32 @@ class AgentRunnerAnthropicTest extends TestCase
         $this->assertStringContainsString('How much stock?', json_encode($rows[0]->meta));
     }
 
-    // ---- the Claude API client (never the real API) ----
+    // ---- the AI provider client (never the real API) ----
 
     public function test_the_client_refuses_without_a_key_or_model(): void
     {
-        config(['agents.anthropic.api_key' => '', 'agents.anthropic.model' => '']);
+        config(['agents.provider.api_key' => '', 'agents.provider.model' => '']);
         Http::fake();
-        $this->expectExceptionMessage('ANTHROPIC_API_KEY and CLAUDE_MODEL');
-        (new AnthropicClient)->complete('sys', [['role' => 'user', 'content' => 'hi']]);
+        $this->expectExceptionMessage('AI_API_KEY and AI_MODEL');
+        (new AiProviderClient)->complete('sys', [['role' => 'user', 'content' => 'hi']]);
     }
 
     public function test_the_client_sends_the_documented_request_and_reads_text_and_tool_calls(): void
     {
-        config(['agents.anthropic.api_key' => 'sk-test-not-real', 'agents.anthropic.model' => 'model-from-env']);
-        Http::fake(['api.anthropic.com/*' => Http::response([
+        config(['agents.provider.api_key' => 'sk-test-not-real', 'agents.provider.model' => 'model-from-env', 'agents.provider.base_url' => 'https://ai.example.test']);
+        Http::fake(['ai.example.test/*' => Http::response([
             'model' => 'model-from-env',
             'content' => [['type' => 'text', 'text' => 'Let me check.'], ['type' => 'tool_use', 'id' => 'toolu_9', 'name' => 'lookup', 'input' => ['q' => 'napa']]],
             'usage' => ['input_tokens' => 120, 'output_tokens' => 30],
         ])]);
         $tool = new Tool('lookup', 'finds a medicine', ['properties' => ['q' => ['type' => 'string']]], fn () => []);
 
-        $res = (new AnthropicClient)->complete('You are careful.', [['role' => 'user', 'content' => 'Do you have napa?']], [$tool]);
+        $res = (new AiProviderClient)->complete('You are careful.', [['role' => 'user', 'content' => 'Do you have napa?']], [$tool]);
 
         Http::assertSent(function ($request) {
             $body = $request->data();
 
-            return $request->url() === 'https://api.anthropic.com/v1/messages'
+            return $request->url() === 'https://ai.example.test/v1/messages'
                 && $request->hasHeader('x-api-key', 'sk-test-not-real')
                 && $request->hasHeader('anthropic-version', '2023-06-01')
                 && $body['model'] === 'model-from-env'
@@ -153,10 +153,10 @@ class AgentRunnerAnthropicTest extends TestCase
 
     public function test_an_api_error_becomes_a_clear_exception_without_leaking_the_key(): void
     {
-        config(['agents.anthropic.api_key' => 'sk-test-not-real', 'agents.anthropic.model' => 'm']);
-        Http::fake(['api.anthropic.com/*' => Http::response(['error' => ['message' => 'overloaded']], 529)]);
+        config(['agents.provider.api_key' => 'sk-test-not-real', 'agents.provider.model' => 'm', 'agents.provider.base_url' => 'https://ai.example.test']);
+        Http::fake(['ai.example.test/*' => Http::response(['error' => ['message' => 'overloaded']], 529)]);
         try {
-            (new AnthropicClient)->complete('s', [['role' => 'user', 'content' => 'hi']]);
+            (new AiProviderClient)->complete('s', [['role' => 'user', 'content' => 'hi']]);
             $this->fail('An API error must throw.');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('529', $e->getMessage());
