@@ -37,6 +37,8 @@ export default function ProductView({ p }: { p: Product }) {
             </ul>
           )}
 
+          {p.store_only && <p className="rounded-lg bg-muted p-3 text-sm font-medium">{t("p.storeOnly")}</p>}
+          {p.in_stock && p.sold_online === false && !p.store_only && <p className="rounded-lg bg-muted p-3 text-sm">{t("p.inShopOnly")}</p>}
           {p.requires_prescription && p.can_order_online && (
             <p className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm">{t("co.rxHelp")}</p>
           )}
@@ -48,16 +50,29 @@ export default function ProductView({ p }: { p: Product }) {
         </div>
       </div>
 
-      {!p.in_stock && (
+      {!p.in_stock && !p.store_only && (
         <section className="space-y-3">
           <h2 className="text-lg font-bold">{t("p.alternatives")}</h2>
           <p className="text-sm text-muted-foreground">{p.alternatives_note ?? t("p.altNote")}</p>
           {p.alternatives && p.alternatives.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {p.alternatives.map((a) => (
-                <ProductCard key={a.id} p={a} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {p.alternatives.filter((a) => a.alt_level !== 2).map((a) => (
+                  <ProductCard key={a.id} p={a} />
+                ))}
+              </div>
+              {p.alternatives.some((a) => a.alt_level === 2) && (
+                <div className="space-y-2" data-testid="alt-level-2">
+                  <h3 className="font-semibold">{t("p.altL2Title")}</h3>
+                  <p className="text-sm rounded-lg bg-warning/10 border border-warning/30 p-2">{t("p.altL2")}</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {p.alternatives.filter((a) => a.alt_level === 2).map((a) => (
+                      <ProductCard key={a.id} p={a} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <p className="text-muted-foreground">{t("p.altNone")}</p>
           )}

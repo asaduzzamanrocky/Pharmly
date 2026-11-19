@@ -20,12 +20,21 @@ export interface Product {
   units_per_strip: number;
   strips_per_box: number;
   requires_prescription: boolean;
+  /** Controlled medicine: never listed, ordered or requested online; only a page saying it is sold in the shop. */
+  controlled?: boolean;
+  store_only?: boolean;
+  stock_status?: "in_stock" | "low_stock" | "out_of_stock" | "store_only";
+  /** Marked for the online store (a medicine can be in stock in the shop but not sold online). */
+  sold_online?: boolean;
+  can_request?: boolean;
   in_stock: boolean;
   low_stock: boolean;
   can_order_online: boolean;
-  price_per_unit: string;
+  price_per_unit: string | null;
   tax_rate: string;
   packs: Pack[];
+  /** 1 = same generic, strength and form; 2 = same generic, different strength or form (warn). */
+  alt_level?: 1 | 2;
   alternatives?: Product[];
   alternatives_note?: string | null;
 }

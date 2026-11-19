@@ -121,7 +121,7 @@ class OnlineRefundsAndSearchTest extends TestCase
         return array_column($this->getJson('/api/store/products?search='.urlencode($term))->assertOk()->json('data'), 'name');
     }
 
-    public function test_search_finds_a_misspelled_medicine_but_never_hidden_ones(): void
+    public function test_search_finds_a_misspelled_medicine_but_never_controlled_or_inactive_ones(): void
     {
         $para = $this->medicine('Paracetamol', ['strength' => '500 mg']);
         $this->batch($para, 100);
@@ -134,10 +134,13 @@ class OnlineRefundsAndSearchTest extends TestCase
         $this->batch($offline, 100);
         $inactive = $this->medicine('Paracetamolz', ['is_active' => false]);
         $this->batch($inactive, 100);
-        $this->medicine('Paracetamolw');   // no stock at all
+        $this->medicine('Paracetamolw');   // no stock at all: listed as out of stock, so a customer can request it
         $names = $this->names('paracetmol');
-        foreach (['Paracetamolx', 'Paracetamoly', 'Paracetamolz', 'Paracetamolw'] as $hidden) {
+        foreach (['Paracetamolx', 'Paracetamolz'] as $hidden) {   // controlled and inactive are never shown
             $this->assertNotContains($hidden, $names);
+        }
+        foreach (['Paracetamoly', 'Paracetamolw'] as $listed) {
+            $this->assertContains($listed, $names);
         }
     }
 

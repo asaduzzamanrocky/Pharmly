@@ -6,6 +6,7 @@ import type { Product } from "@/lib/types";
 
 export function StockBadge({ p }: { p: Product }) {
   const { t } = useI18n();
+  if (p.store_only) return <span className="text-xs font-medium text-muted-foreground">{t("p.storeOnly")}</span>;
   if (!p.in_stock) return <span className="text-xs font-medium text-destructive">{t("p.out")}</span>;
   if (p.low_stock) return <span className="text-xs font-medium text-warning">{t("p.low")}</span>;
   return <span className="text-xs font-medium text-success">{t("p.inStock")}</span>;
@@ -31,12 +32,16 @@ export default function ProductCard({ p }: { p: Product }) {
         {p.generic_name ? ` — ${p.generic_name}` : ""}
       </p>
       <div className="flex items-center justify-between mt-auto pt-1">
-        <span className="font-bold">{cheapest ? taka(cheapest.price) : "-"}</span>
+        {/* The price is shown for medicines in stock; an out-of-stock one shows only its status. */}
+        {p.in_stock && cheapest ? <span className="font-bold">{taka(cheapest.price)}</span> : <span />}
         <StockBadge p={p} />
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        {taka(p.price_per_unit)} {t("p.perUnit")}
-      </p>
+      {p.in_stock && p.price_per_unit && (
+        <p className="text-[11px] text-muted-foreground">
+          {taka(p.price_per_unit)} {t("p.perUnit")}
+        </p>
+      )}
+      {p.in_stock && p.sold_online === false && <p className="text-[11px] text-muted-foreground">{t("p.inShopOnly")}</p>}
       {p.requires_prescription && <RxBadge />}
     </Link>
   );

@@ -580,14 +580,16 @@ refused on every `/store/*` customer route. A request without a login always get
 |---|---|
 | `GET /store/settings` | shop name, address, phone, `licence_no`, `delivery_fee`, `online_rx_enabled`, `payment_methods` |
 | `GET /store/home` | `featured` products and `categories` (with `product_count`) |
-| `GET /store/categories` | top-level categories that have products on sale |
-| `GET /store/products?search=&category_id=&rx=only\|none&page=&per_page=` | paginated products |
-| `GET /store/products/{id}` | one product; when out of stock also `alternatives` (level 1 only) and `alternatives_note` |
+| `GET /store/categories` | top-level categories that have at least one listed (active, non-controlled) medicine, with the count |
+| `GET /store/products?search=&category_id=&brand_id=&generic_id=&stock=in\|out&rx=only\|none&page=&per_page=` | the **whole** active, non-controlled master catalogue, in stock or not (in-stock first, then by name). Each row has `stock_status` (`in_stock` / `low_stock` / `out_of_stock`, calculated from unexpired batches and the medicine's reorder level), `sold_online`, `can_order_online` (= in stock **and** marked `is_online` **and** prescription rule), `can_request` (out of stock, for the Step 2 request button) and the price only matters when in stock. Controlled medicines are never in the list. Search uses the POS typo-tolerant matching |
+| `GET /store/brands?q=`, `GET /store/generics?q=` | up to 20 names starting with `q`, for the filter boxes |
+| `GET /store/products/{id}` | one product; when out of stock also `alternatives` and `alternatives_note`: only medicines that can be bought now, level 1 (same generic, strength, form) and level 2 (same generic, other strength or form, `alt_level: 2`, shown with a warning); level 3 (same class) is never shown. A **controlled** medicine answers with a stub (`controlled`, `store_only`, no price, stock, packs or alternatives, `can_order_online` and `can_request` false); an inactive or unknown id is 404 |
 
-Only medicines that are `is_active`, `is_online`, **not controlled** and have sellable (unexpired)
-stock are listed. A hidden product is a 404 by id too. A product has `packs` (unit, strip, box with
-`price` and `max_qty`, capped at 100), `in_stock`, `low_stock`, `requires_prescription` and
-`can_order_online` (false for prescription medicines while the setting `online_rx_enabled` is off).
+Every medicine that is `is_active` and **not controlled** is listed, with or without stock (an
+inactive product is a 404 by id; a controlled one answers with the shop-only stub described above).
+A product has `packs` (unit, strip, box with
+`price` and `max_qty`, capped at 100), `in_stock`, `low_stock`, `stock_status`, `requires_prescription` and
+`can_order_online` (false when out of stock, not marked `is_online`, or a prescription medicine while the setting `online_rx_enabled` is off).
 Exact stock numbers are never exposed.
 
 ### Account (rate limited: 10 per minute on register and login)

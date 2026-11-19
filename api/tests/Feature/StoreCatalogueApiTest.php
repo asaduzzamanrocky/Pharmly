@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Brand;
 use App\Models\Generic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesStoreData;
@@ -12,7 +13,7 @@ class StoreCatalogueApiTest extends TestCase
     use MakesStoreData;
     use RefreshDatabase;
 
-    public function test_only_online_active_uncontrolled_in_stock_medicines_are_listed(): void
+    public function test_the_whole_active_uncontrolled_catalogue_is_listed_with_its_stock_status_in_stock_first(): void
     {
         $shown = $this->medicine('Napa');
         $this->batch($shown, 500);
@@ -29,20 +30,68 @@ class StoreCatalogueApiTest extends TestCase
         }
         $this->batch($hidden['Only expired stock'], 100, -1);
 
-        $names = collect($this->getJson('/api/store/products')->assertOk()->json('data'))->pluck('name')->all();
+        $rows = collect($this->getJson('/api/store/products')->assertOk()->json('data'));
 
-        $this->assertSame(['Napa'], $names);
+        // inactive and controlled never; everything else is listed, in stock first
+        $this->assertSame('Napa', $rows[0]['name']);
+        $this->assertEqualsCanonicalizing(['Napa', 'NotOnline', 'NoStock', 'ExpiredOnly'], $rows->pluck('name')->all());
+        $by = $rows->keyBy('name');
+        $this->assertSame('in_stock', $by['Napa']['stock_status']);
+        $this->assertTrue($by['Napa']['can_order_online']);
+        $this->assertSame('out_of_stock', $by['NoStock']['stock_status']);
+        $this->assertSame('out_of_stock', $by['ExpiredOnly']['stock_status']);   // expired batches never count
+        $this->assertFalse($by['NoStock']['can_order_online']);
+        $this->assertTrue($by['NoStock']['can_request']);
+        $this->assertSame('in_stock', $by['NotOnline']['stock_status']);           // in the shop...
+        $this->assertFalse($by['NotOnline']['can_order_online']);                  // ...but not sold online
+        $this->assertFalse($by['NotOnline']['sold_online']);
     }
 
-    public function test_hidden_products_cannot_be_opened_by_id_either(): void
+    public function test_low_stock_and_the_stock_and_other_filters(): void
     {
-        $controlled = $this->medicine('Diazepam', ['is_controlled' => true]);
-        $this->batch($controlled, 100);
-        $offline = $this->medicine('NotOnline', ['is_online' => false]);
-        $this->batch($offline, 100);
+        $generic = Generic::create(['name' => 'Paracetamol']);
+        $brand = Brand::create(['name' => 'Square']);
+        $low = $this->medicine('LowOne', ['reorder_level' => 10, 'generic_id' => $generic->id, 'brand_id' => $brand->id]);
+        $this->batch($low, 5);
+        $ok = $this->medicine('PlentyOne', ['reorder_level' => 10]);
+        $this->batch($ok, 500);
+        $this->medicine('GoneOne', ['generic_id' => $generic->id]);
 
-        $this->getJson("/api/store/products/{$controlled->id}")->assertNotFound();
-        $this->getJson("/api/store/products/{$offline->id}")->assertNotFound();
+        $by = collect($this->getJson('/api/store/products')->json('data'))->keyBy('name');
+        $this->assertSame('low_stock', $by['LowOne']['stock_status']);
+        $this->assertSame('in_stock', $by['PlentyOne']['stock_status']);
+
+        $names = fn (string $q) => collect($this->getJson("/api/store/products?$q")->json('data'))->pluck('name')->sort()->values()->all();
+        $this->assertSame(['LowOne', 'PlentyOne'], $names('stock=in'));
+        $this->assertSame(['GoneOne'], $names('stock=out'));
+        $this->assertSame(['GoneOne', 'LowOne'], $names('generic_id='.$generic->id));
+        $this->assertSame(['LowOne'], $names('brand_id='.$brand->id));
+        $this->assertSame(['Square'], array_column($this->getJson('/api/store/brands?q=squ')->assertOk()->json(), 'name'));
+        $this->assertSame(['Paracetamol'], array_column($this->getJson('/api/store/generics?q=para')->assertOk()->json(), 'name'));
+    }
+
+    public function test_a_controlled_medicine_is_never_listed_orderable_or_requestable(): void
+    {
+        $c = $this->medicine('Diazepam', ['is_controlled' => true, 'requires_prescription' => true, 'selling_price' => '9.00']);
+        $this->batch($c, 100);
+
+        $this->assertSame([], $this->getJson('/api/store/products?search=diazepam')->assertOk()->json('data'));
+        $p = $this->getJson("/api/store/products/{$c->id}")->assertOk()->json();
+        $this->assertTrue($p['store_only']);
+        $this->assertFalse($p['can_order_online']);
+        $this->assertFalse($p['can_request']);
+        $this->assertFalse($p['in_stock']);          // never reveals the shop's stock of a controlled medicine
+        $this->assertNull($p['price_per_unit']);
+        $this->assertSame([], $p['packs']);
+        $this->assertArrayNotHasKey('alternatives', $p);
+    }
+
+    public function test_inactive_and_unknown_products_cannot_be_opened_by_id(): void
+    {
+        $inactive = $this->medicine('Gone', ['is_active' => false]);
+        $this->batch($inactive, 100);
+
+        $this->getJson("/api/store/products/{$inactive->id}")->assertNotFound();
         $this->getJson('/api/store/products/99999')->assertNotFound();
     }
 
@@ -93,7 +142,7 @@ class StoreCatalogueApiTest extends TestCase
         $this->assertArrayNotHasKey('stock_qty', $p);
     }
 
-    public function test_out_of_stock_product_offers_level_one_alternatives_only(): void
+    public function test_out_of_stock_product_offers_level_one_and_two_alternatives_only_when_they_can_be_bought(): void
     {
         $generic = Generic::create(['name' => 'Paracetamol']);
         $out = $this->medicine('Napa', ['generic_id' => $generic->id]);                       // no stock
@@ -109,7 +158,8 @@ class StoreCatalogueApiTest extends TestCase
 
         $this->assertFalse($p['in_stock']);
         $this->assertFalse($p['can_order_online']);
-        $this->assertSame(['Ace'], array_column($p['alternatives'], 'name'));
+        $this->assertSame(['Ace', 'Ace 1g'], array_column($p['alternatives'], 'name'));
+        $this->assertSame([1, 2], array_column($p['alternatives'], 'alt_level'));   // level 2 is flagged; level 3 and offline / no-stock ones never appear
         $this->assertNull($p['alternatives_note']);
     }
 

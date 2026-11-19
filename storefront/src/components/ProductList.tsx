@@ -7,6 +7,54 @@ import { useI18n } from "@/lib/i18n";
 import type { Category, Page, Product } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
 
+/** Type a few letters, pick a brand or generic name from the list. The chosen id is kept in the address. */
+function LookupFilter({ kind, label, value, onPick }: { kind: "brands" | "generics"; label: string; value: string; onPick: (id: string) => void }) {
+  const [text, setText] = useState("");
+  const [options, setOptions] = useState<{ id: number; name: string }[]>([]);
+  const [picked, setPicked] = useState("");
+
+  useEffect(() => {
+    if (text.trim().length < 2) return;
+    let current = true;
+    const t0 = setTimeout(() => {
+      api.get<{ id: number; name: string }[]>(kind, { q: text.trim() }).then((r) => current && setOptions(r)).catch(() => {});
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(t0);
+    };
+  }, [text, kind]);
+
+  return (
+    <div className="sm:max-w-xs w-full">
+      <input
+        className="field"
+        list={`lookup-${kind}`}
+        placeholder={value && picked ? picked : label}
+        aria-label={label}
+        value={text}
+        onChange={(e) => {
+          const v = e.target.value;
+          setText(v);
+          const hit = options.find((o) => o.name === v);
+          if (hit) {
+            setPicked(hit.name);
+            setText("");
+            onPick(String(hit.id));
+          } else if (v === "" && value) {
+            onPick("");
+          }
+        }}
+      />
+      <datalist id={`lookup-${kind}`}>
+        {options.map((o) => (
+          <option key={o.id} value={o.name} />
+        ))}
+      </datalist>
+    </div>
+  );
+}
+
 export default function ProductList() {
   const { t } = useI18n();
   const router = useRouter();
@@ -14,6 +62,9 @@ export default function ProductList() {
   const search = params.get("search") ?? "";
   const category = params.get("category") ?? "";
   const rx = params.get("rx") ?? "";
+  const brand = params.get("brand") ?? "";
+  const generic = params.get("generic") ?? "";
+  const stock = params.get("stock") ?? "";
   const pageNo = Number(params.get("page") ?? "1") || 1;
 
   const [data, setData] = useState<Page<Product> | null>(null);
@@ -32,7 +83,7 @@ export default function ProductList() {
       setLoading(true);
       setError(null);
       api
-        .get<Page<Product>>("products", { search, category_id: category, rx, page: pageNo })
+        .get<Page<Product>>("products", { search, category_id: category, brand_id: brand, generic_id: generic, stock, rx, page: pageNo })
         .then((d) => current && setData(d))
         .catch((e) => current && setError(e instanceof ApiError ? e.message : "Failed to load."))
         .finally(() => current && setLoading(false));
@@ -41,10 +92,10 @@ export default function ProductList() {
       current = false;
       clearTimeout(t0);
     };
-  }, [search, category, rx, pageNo, reloadKey]);
+  }, [search, category, rx, brand, generic, stock, pageNo, reloadKey]);
 
   const go = (next: Record<string, string>) => {
-    const q = new URLSearchParams({ search, category, rx, page: "1", ...next });
+    const q = new URLSearchParams({ search, category, rx, brand, generic, stock, page: "1", ...next });
     for (const [k, v] of [...q.entries()]) if (!v || (k === "page" && v === "1")) q.delete(k);
     router.push(`/products${q.toString() ? `?${q}` : ""}`);
   };
@@ -74,6 +125,20 @@ export default function ProductList() {
           <input type="checkbox" checked={rx === "only"} onChange={(e) => go({ rx: e.target.checked ? "only" : "" })} />
           {t("list.rxOnly")}
         </label>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-2">
+        <LookupFilter kind="brands" label={t("list.brand")} value={brand} onPick={(id) => go({ brand: id })} />
+        <LookupFilter kind="generics" label={t("list.generic")} value={generic} onPick={(id) => go({ generic: id })} />
+        <select className="field sm:max-w-xs" value={stock} onChange={(e) => go({ stock: e.target.value })} aria-label={t("p.inStock")}>
+          <option value="">{t("list.stockAll")}</option>
+          <option value="in">{t("list.stockIn")}</option>
+          <option value="out">{t("list.stockOut")}</option>
+        </select>
+        {(brand || generic || stock || category || rx || search) && (
+          <button className="btn btn-outline" onClick={() => router.push("/products")}>{t("list.clear")}</button>
+        )}
+        {data && <span className="text-sm text-muted-foreground self-center">{data.total} {t("list.count")}</span>}
       </div>
 
       {error ? (

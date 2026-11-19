@@ -9,7 +9,7 @@ use App\Services\Store\StoreCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Public catalogue: only online, non-controlled medicines that are in stock. */
+/** Public catalogue: the whole non-controlled master catalogue with its stock status; controlled medicines are never listed. */
 class CatalogueController extends Controller
 {
     public function __construct(private StoreCatalogue $catalogue) {}
@@ -45,12 +45,24 @@ class CatalogueController extends Controller
         return response()->json($this->catalogue->categories());
     }
 
-    /** GET /api/store/products?search=&category_id=&rx=only|none&page= */
+    /** GET /api/store/brands?q= and /api/store/generics?q= - typeahead for the filters. */
+    public function lookup(Request $request, string $type): JsonResponse
+    {
+        abort_unless(in_array($type, ['brands', 'generics'], true), 404);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:60']]);
+
+        return response()->json($this->catalogue->lookup($type === 'brands' ? 'brand' : 'generic', $data['q'] ?? ''));
+    }
+
+    /** GET /api/store/products?search=&category_id=&brand_id=&generic_id=&stock=in|out&rx=only|none&page= */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'category_id' => ['nullable', 'integer'],
+            'brand_id' => ['nullable', 'integer'],
+            'generic_id' => ['nullable', 'integer'],
+            'stock' => ['nullable', 'in:in,out'],
             'rx' => ['nullable', 'in:only,none'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
         ]);
@@ -63,6 +75,10 @@ class CatalogueController extends Controller
     {
         $medicine = $this->catalogue->find($id);
         abort_unless($medicine, 404, 'Product not found.');
+
+        if ($medicine->is_controlled) {
+            return response()->json($this->catalogue->presentControlled($medicine));
+        }
 
         return response()->json($this->catalogue->present($medicine, detail: true));
     }

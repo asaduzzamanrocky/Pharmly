@@ -3,7 +3,9 @@
 namespace App\Services\Store;
 
 use App\Models\Batch;
+use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\BusinessSettings;
 use App\Services\PosSearchService;
@@ -14,8 +16,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the online store may show. A medicine is listed only when it is active, marked
- * is_online, not controlled, and has sellable stock (calculated from batches, never a flag).
+ * What the online store shows. The LISTING is the whole master catalogue of active, non-controlled medicines, in stock or not
+ * (stock comes from the batches, never from a flag). A medicine can be ORDERED only when it is marked is_online, has sellable
+ * stock and (for prescription medicines) the owner switched online prescriptions on. Controlled medicines are never listed,
+ * never orderable and never requestable: their page only says they are sold in the shop with a prescription.
  */
 class StoreCatalogue
 {
@@ -29,8 +33,11 @@ class StoreCatalogue
         return $this->settings->all()['online_rx_enabled'] === '1';
     }
 
-    /** Medicines + their sellable stock (sum of unexpired batches). */
-    private function query(bool $inStockOnly = true): Builder
+    /**
+     * Medicines + their sellable stock (sum of unexpired batches).
+     * Default: what can be bought now (online, in stock). `$onlineOnly = false, $inStockOnly = false` is the whole catalogue.
+     */
+    private function query(bool $inStockOnly = true, bool $onlineOnly = true, bool $withControlled = false): Builder
     {
         $stock = Batch::query()
             ->selectRaw('medicine_id, SUM(qty_available) AS stock_qty')
@@ -40,9 +47,14 @@ class StoreCatalogue
         $q = Medicine::query()
             ->with(['brand:id,name', 'category:id,name', 'generic:id,name'])
             ->select('medicines.*', DB::raw('COALESCE(s.stock_qty, 0) AS stock_qty'))
-            ->where('medicines.is_active', true)
-            ->where('medicines.is_online', true)
-            ->where('medicines.is_controlled', false);
+            ->where('medicines.is_active', true);
+
+        if ($onlineOnly) {
+            $q->where('medicines.is_online', true);
+        }
+        if (! $withControlled) {
+            $q->where('medicines.is_controlled', false);
+        }
 
         return $inStockOnly
             ? $q->joinSub($stock, 's', 's.medicine_id', '=', 'medicines.id')
@@ -50,11 +62,23 @@ class StoreCatalogue
     }
 
     /**
-     * @param  array{search?:?string,category_id?:?int,rx?:?string}  $filters
+     * The whole catalogue: @param  array{search?:?string,category_id?:?int,brand_id?:?int,generic_id?:?int,rx?:?string,stock?:?string}  $filters
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator
     {
-        $q = $this->query();
+        $q = $this->query(inStockOnly: false, onlineOnly: false);
+
+        if ($brand = $filters['brand_id'] ?? null) {
+            $q->where('medicines.brand_id', $brand);
+        }
+        if ($generic = $filters['generic_id'] ?? null) {
+            $q->where('medicines.generic_id', $generic);
+        }
+        if (($filters['stock'] ?? null) === 'in') {
+            $q->whereRaw('COALESCE(s.stock_qty, 0) > 0');
+        } elseif (($filters['stock'] ?? null) === 'out') {
+            $q->whereRaw('COALESCE(s.stock_qty, 0) = 0');
+        }
 
         if ($category = $filters['category_id'] ?? null) {
             $ids = Category::where('id', $category)->orWhere('parent_id', $category)->pluck('id');
@@ -79,7 +103,9 @@ class StoreCatalogue
             }
         }
 
-        $page = $q->orderBy('medicines.name')->paginate($perPage)->withQueryString();
+        // In stock first, then by name.
+        $page = $q->orderByRaw('CASE WHEN COALESCE(s.stock_qty, 0) > 0 THEN 0 ELSE 1 END')->orderBy('medicines.name')
+            ->paginate($perPage)->withQueryString();
         $page->getCollection()->transform(fn (Medicine $m) => $this->present($m));
 
         return $page;
@@ -92,10 +118,11 @@ class StoreCatalogue
             ->map(fn (Medicine $m) => $this->present($m))->all();
     }
 
-    /** Top-level categories that have at least one product on sale (with the count). */
+    /** Top-level categories that have at least one listed medicine (with the count). */
     public function categories(): array
     {
-        $counts = $this->query()->reorder()->get(['medicines.category_id'])->countBy('category_id');
+        $counts = Medicine::query()->where('is_active', true)->where('is_controlled', false)->whereNotNull('category_id')
+            ->selectRaw('category_id, COUNT(*) AS n')->groupBy('category_id')->pluck('n', 'category_id');
         $categories = Category::orderBy('name')->get(['id', 'name', 'parent_id']);
 
         // A parent shows the count of itself plus its children.
@@ -108,27 +135,72 @@ class StoreCatalogue
             ->filter(fn ($c) => $c['product_count'] > 0)->values()->all();
     }
 
-    /** One product, whether or not it is in stock (so a shared link still explains itself). */
+    /** One product, whether or not it is in stock or sold online (so a shared link still explains itself). A controlled one is found too, to say it is shop-only. */
     public function find(int $id): ?Medicine
     {
-        return $this->query(inStockOnly: false)->where('medicines.id', $id)->first();
+        return $this->query(inStockOnly: false, onlineOnly: false, withControlled: true)->where('medicines.id', $id)->first();
+    }
+
+    /** What the page of a controlled medicine may say: its name, never a price, stock, pack or way to order or request it. */
+    public function presentControlled(Medicine $m): array
+    {
+        return [
+            'id' => $m->id,
+            'name' => $m->name,
+            'generic_name' => $m->generic?->name ?? $m->generic_name,
+            'brand' => $m->brand?->name,
+            'category' => $m->category ? ['id' => $m->category->id, 'name' => $m->category->name] : null,
+            'dosage_form' => $m->dosage_form,
+            'strength' => $m->strength,
+            'units_per_strip' => 1,
+            'strips_per_box' => 1,
+            'requires_prescription' => true,
+            'controlled' => true,
+            'store_only' => true,
+            'stock_status' => 'store_only',
+            'in_stock' => false,
+            'low_stock' => false,
+            'sold_online' => false,
+            'can_order_online' => false,
+            'can_request' => false,
+            'price_per_unit' => null,
+            'tax_rate' => '0.00',
+            'packs' => [],
+        ];
+    }
+
+    /** Brands / generics for the filter boxes (typed prefix, 20 at most). */
+    public function lookup(string $type, string $term): array
+    {
+        $model = $type === 'brand' ? Brand::class : Generic::class;
+        $like = str_replace(['%', '_', '\\'], '', trim($term)).'%';
+
+        return $model::query()->where('name', 'like', $like)->orderBy('name')->limit(20)->get(['id', 'name'])
+            ->map(fn ($r) => ['id' => $r->id, 'name' => $r->name])->all();
     }
 
     /**
-     * Level-1 alternatives (same generic, strength and form) for an out-of-stock product.
-     * For prescription medicines the pharmacist must confirm any substitute.
+     * Alternatives for an out-of-stock product, only ones that can be bought now:
+     * level 1 = same generic, strength and form; level 2 = same generic, different strength or form (flagged, `alt_level` 2).
+     * Level 3 (same class) is for the pharmacist only and never shown. For prescription medicines the pharmacist confirms any substitute.
      */
     public function alternatives(Medicine $medicine): array
     {
-        $levels = $this->pos->alternatives($medicine, 20)['levels'];
-        $ids = collect($levels[0]['items'] ?? [])->pluck('id');
+        $levels = collect($this->pos->alternatives($medicine, 20)['levels']);
+        $out = [];
 
-        if ($ids->isEmpty()) {
-            return [];
+        foreach ([1, 2] as $n) {
+            $ids = collect($levels->firstWhere('level', $n)['items'] ?? [])->pluck('id');
+            if ($ids->isEmpty()) {
+                continue;
+            }
+            $this->query()->whereIn('medicines.id', $ids)->orderBy('medicines.name')->limit(6)->get()
+                ->each(function (Medicine $m) use (&$out, $n) {
+                    $out[] = $this->present($m) + ['alt_level' => $n];
+                });
         }
 
-        return $this->query()->whereIn('medicines.id', $ids)->orderBy('medicines.name')->limit(6)->get()
-            ->map(fn (Medicine $m) => $this->present($m))->all();
+        return $out;
     }
 
     /** @return array<string,mixed> */
@@ -159,10 +231,16 @@ class StoreCatalogue
             'units_per_strip' => (int) $m->units_per_strip,
             'strips_per_box' => (int) $m->strips_per_box,
             'requires_prescription' => $rx,
+            'controlled' => false,
+            'store_only' => false,
             'in_stock' => $stock > 0,
             'low_stock' => $stock > 0 && $stock <= max(1, (int) $m->reorder_level),
-            // Prescription medicines can be ordered only when the owner has switched that on.
-            'can_order_online' => $stock > 0 && (! $rx || $this->rxEnabled()),
+            'stock_status' => $stock <= 0 ? 'out_of_stock' : ($stock <= max(1, (int) $m->reorder_level) ? 'low_stock' : 'in_stock'),
+            'sold_online' => (bool) $m->is_online,
+            // Ordered online only when marked for the store, in stock, and (prescription medicines) the owner switched that on.
+            'can_order_online' => $stock > 0 && (bool) $m->is_online && (! $rx || $this->rxEnabled()),
+            // The "Request this medicine" button (Step 2): an out-of-stock, non-controlled medicine.
+            'can_request' => $stock <= 0,
             'price_per_unit' => Money::fromPaisa($price),
             'tax_rate' => $m->tax_rate,
             'packs' => $packs,

@@ -171,6 +171,7 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);
+    Route::get('{type}', [Store\CatalogueController::class, 'lookup'])->whereIn('type', ['brands', 'generics']);
     Route::get('products', [Store\CatalogueController::class, 'index']);
     Route::get('products/{id}', [Store\CatalogueController::class, 'show'])->whereNumber('id');
 
