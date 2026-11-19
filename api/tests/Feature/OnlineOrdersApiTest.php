@@ -275,6 +275,46 @@ class OnlineOrdersApiTest extends TestCase
         }
     }
 
+    public function test_a_delivery_user_sees_only_what_delivery_needs_and_never_the_prescription_side(): void
+    {
+        \Storage::fake('local');
+        [$rx, $order] = $this->rxOrder();
+        $this->as($this->token)->post("/api/store/orders/{$order['order_no']}/prescriptions", ['file' => UploadedFile::fake()->image('a.jpg'), 'doctor_name' => 'Dr. Secret'], ['Accept' => 'application/json'])->assertCreated();
+        $pid = Prescription::first()->id;
+        Order::whereKey($order['id'])->update(['note' => 'allergic to penicillin']);
+        $driver = $this->staff('Delivery');
+
+        // the prescription endpoints stay closed
+        $this->asStaff($driver)->getJson('/api/prescriptions')->assertForbidden();
+        $this->asStaff($driver)->getJson("/api/prescriptions/$pid")->assertForbidden();
+        $this->asStaff($driver)->getJson("/api/prescriptions/$pid/file")->assertForbidden();
+
+        // the detail: address, phone, items, total and the cash to collect, nothing else
+        $res = $this->asStaff($driver)->getJson("/api/online-orders/{$order['id']}")->assertOk();
+        $d = $res->json();
+        $res->assertJsonPath('items.0.name', 'Amoxil 500 mg')->assertJsonPath('total', $order['total'])->assertJsonPath('cod_amount', $order['total'])
+            ->assertJsonPath('payment.method', 'cod')->assertJsonPath('prescriptions', [])->assertJsonPath('batches', [])->assertJsonPath('note', null)->assertJsonPath('refund', null);
+        $this->assertNotEmpty($d['customer']['phone']);
+        $raw = json_encode($d);
+        foreach (['Dr. Secret', 'allergic', 'image_path', 'doctor_name', 'reject_reason', 'agent_reading', 'confirmed_by', 'original_name'] as $leak) {
+            $this->assertStringNotContainsString($leak, $raw, "a Delivery user must not see $leak");
+        }
+
+        // the list: who, where, how much; no prescription facts
+        $row = $this->asStaff($driver)->getJson('/api/online-orders')->assertOk()->json('data.0');
+        $this->assertSame($order['order_no'], $row['order_no']);
+        $this->assertFalse($row['requires_prescription']);
+        $this->assertSame('delivery', $row['restricted']);
+        $this->assertNull($row['customer']['id']);
+
+        // a Delivery user cannot confirm, cancel or refund
+        $this->asStaff($driver)->postJson("/api/online-orders/{$order['id']}/confirm")->assertForbidden();
+        $this->asStaff($driver)->postJson("/api/online-orders/{$order['id']}/cancel", ['reason' => 'x'])->assertForbidden();
+
+        // a pharmacist still sees the doctor and the note
+        $this->asStaff($this->staff('Pharmacist'))->getJson("/api/online-orders/{$order['id']}")->assertOk()->assertJsonPath('prescriptions.0.doctor_name', 'Dr. Secret')->assertJsonPath('note', 'allergic to penicillin');
+    }
+
     public function test_a_manager_still_sees_normal_online_orders_in_full(): void
     {
         $m = $this->medicine('Napa');

@@ -147,6 +147,10 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
               </tbody>
             </table>
 
+            {order.cod_amount && Number(order.cod_amount) > 0 && (
+              <p className="rounded-lg bg-warning/10 border border-warning/30 p-3 font-semibold">Collect cash on delivery: &#2547;{order.cod_amount}</p>
+            )}
+
             {order.requires_prescription && (
               <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
                 <p className="font-semibold">Prescription</p>
@@ -349,16 +353,16 @@ export default function OnlineOrdersPage() {
               />
               {!list.error &&
                 list.items.map((o) => (
-                  <tr key={o.id} className={cn("hover:bg-muted/30", !o.restricted && "cursor-pointer")} onClick={() => !o.restricted && setOpenId(o.id)}>
+                  <tr key={o.id} className={cn("hover:bg-muted/30", o.restricted !== true && "cursor-pointer")} onClick={() => o.restricted !== true && setOpenId(o.id)}>
                     <td className="px-5 py-3.5 text-sm">
                       <span className="font-mono">{o.order_no}</span>
-                      {!o.restricted && (
+                      {o.restricted !== true && (
                         <p className="text-[11px] text-muted-foreground">
                           {formatDhakaTime(o.placed_at)} &middot; {o.delivery_option}
                         </p>
                       )}
                     </td>
-                    {o.restricted ? (
+                    {o.restricted === true ? (
                       <td colSpan={2} className="px-5 py-3.5 text-sm text-muted-foreground">
                         Prescription order: details are for a pharmacist or an Admin.
                       </td>

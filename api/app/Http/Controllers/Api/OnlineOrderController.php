@@ -34,6 +34,7 @@ class OnlineOrderController extends Controller
         ]);
 
         $limited = $this->isLimited($request);
+        $delivery = $this->isDelivery($request);
 
         $query = Order::query()->with('customer:id,name,phone')->withCount('items')
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s));
@@ -51,7 +52,7 @@ class OnlineOrderController extends Controller
         }
 
         $page = $query->latest('id')->paginate((int) ($data['per_page'] ?? 15))->withQueryString();
-        $page->getCollection()->transform(fn (Order $o) => $limited && $o->requires_prescription ? OrderPresenter::restricted($o) : [
+        $page->getCollection()->transform(fn (Order $o) => $delivery ? OrderPresenter::deliveryRow($o) : ($limited && $o->requires_prescription ? OrderPresenter::restricted($o) : [
             'id' => $o->id,
             'order_no' => $o->order_no,
             'status' => $o->status,
@@ -63,7 +64,7 @@ class OnlineOrderController extends Controller
             'requires_prescription' => $o->requires_prescription,
             'items_count' => $o->items_count,
             'customer' => ['id' => $o->customer->id, 'name' => $o->customer->name, 'phone' => $o->customer->phone],
-        ]);
+        ]));
 
         return response()->json($page);
     }
@@ -84,7 +85,7 @@ class OnlineOrderController extends Controller
         $this->authorize('view', $order);
         $this->authorize('viewDetails', $order);
 
-        return response()->json(OrderPresenter::toArray($order, staff: true));
+        return response()->json($this->isDelivery(request()) ? OrderPresenter::forDelivery($order) : OrderPresenter::toArray($order, staff: true));
     }
 
     public function confirm(Request $request, Order $order): JsonResponse
@@ -182,9 +183,21 @@ class OnlineOrderController extends Controller
         return $u->hasRole('Manager') && ! $u->hasAnyRole(['Admin', 'Pharmacist']);
     }
 
+    /** A user who has only the Delivery role sees the delivery view of every order. */
+    private function isDelivery(Request $request): bool
+    {
+        $u = $request->user();
+
+        return $u->hasRole('Delivery') && ! $u->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
+    }
+
     private function respond(Order $order): JsonResponse
     {
         $order = $order->fresh();
+
+        if ($this->isDelivery(request())) {
+            return response()->json(OrderPresenter::forDelivery($order));
+        }
 
         return response()->json($this->isLimited(request()) && $order->requires_prescription
             ? OrderPresenter::restricted($order)

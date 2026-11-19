@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { navigation, type NavItem as NavItemType } from "@/config/navigation";
+import { visibleNavigation, type NavItem as NavItemType } from "@/config/navigation";
 import { ChevronDown, X, Pill } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 
@@ -98,7 +98,8 @@ function MobileNavItem({
 }
 
 export default function MobileSidebar({ open, onClose }: MobileSidebarProps) {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
+  const navigation = visibleNavigation(hasRole);
   const pathname = usePathname();
   // The menu group of the current page is open. A click opens or closes another one, but only for the page it was made on,
   // so moving to another page shows that page's group again. (Derived from the route: no state set inside an effect.)

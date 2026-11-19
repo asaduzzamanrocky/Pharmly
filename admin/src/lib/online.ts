@@ -32,7 +32,9 @@ export interface OrderRow {
   items_count: number;
   customer: { id: number; name: string; phone: string };
   /** True for a Manager looking at a prescription order: only order_no, total and status are sent. */
-  restricted?: boolean;
+  restricted?: boolean | "delivery";
+  /** Delivery users: cash the rider collects (0.00 when nothing is due). */
+  cod_amount?: string;
 }
 
 export interface PrescriptionInfo {
@@ -46,6 +48,8 @@ export interface PrescriptionInfo {
 
 export interface OrderDetail {
   id: number;
+  /** Delivery users: cash the rider collects (0.00 when nothing is due). */
+  cod_amount?: string;
   order_no: string;
   status: OrderStatus;
   placed_at: string;

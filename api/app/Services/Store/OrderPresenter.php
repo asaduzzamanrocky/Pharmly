@@ -22,6 +22,97 @@ class OrderPresenter
         ];
     }
 
+    /** Who the order goes to: the recipient of a delivery, otherwise the customer who collects it. */
+    private static function recipient(Order $order): array
+    {
+        $order->loadMissing('customer:id,name,phone');
+
+        return [
+            'name' => $order->delivery_option === 'delivery' && $order->ship_name ? $order->ship_name : $order->customer->name,
+            'phone' => $order->delivery_option === 'delivery' && $order->ship_phone ? $order->ship_phone : $order->customer->phone,
+        ];
+    }
+
+    /** One row of the order list for a Delivery user: who, where, how much to collect. No customer record, no prescription facts. */
+    public static function deliveryRow(Order $order): array
+    {
+        $r = self::recipient($order);
+
+        return [
+            'id' => $order->id,
+            'order_no' => $order->order_no,
+            'status' => $order->status,
+            'placed_at' => $order->created_at->toIso8601String(),
+            'total' => $order->total,
+            'cod_amount' => self::codAmount($order),
+            'payment_method' => $order->payment_method,
+            'payment_status' => $order->payment_status,
+            'delivery_option' => $order->delivery_option,
+            'requires_prescription' => false,
+            'items_count' => $order->items_count ?? $order->items()->count(),
+            'customer' => ['id' => null, 'name' => $r['name'], 'phone' => $r['phone']],
+            'restricted' => 'delivery',
+        ];
+    }
+
+    /** Cash the rider must collect: the total of a cash-on-delivery order that is not paid yet. */
+    public static function codAmount(Order $order): string
+    {
+        return $order->payment_method === 'cod' && $order->payment_status !== 'paid' ? (string) $order->total : '0.00';
+    }
+
+    /**
+     * What a Delivery user may see: address, phone, items, total and the cash to collect. No prescription image or status,
+     * doctor, patient record, order note, reject reason, batches, refund or payment reference. The keys of the full view that the
+     * admin screen reads are kept (empty) so the screen does not break.
+     */
+    public static function forDelivery(Order $order): array
+    {
+        $order->loadMissing(['items', 'delivery']);
+        $r = self::recipient($order);
+
+        return [
+            'id' => $order->id,
+            'order_no' => $order->order_no,
+            'status' => $order->status,
+            'placed_at' => $order->created_at->toIso8601String(),
+            'subtotal' => $order->subtotal,
+            'tax_total' => $order->tax_total,
+            'delivery_fee' => $order->delivery_fee,
+            'total' => $order->total,
+            'cod_amount' => self::codAmount($order),
+            'payment' => ['method' => $order->payment_method, 'status' => $order->payment_status, 'reference' => null],
+            'delivery_option' => $order->delivery_option,
+            'address' => $order->delivery_option === 'delivery' ? [
+                'recipient_name' => $r['name'],
+                'recipient_phone' => $r['phone'],
+                'address_line' => $order->ship_address,
+                'area' => $order->ship_area,
+                'city' => $order->ship_city,
+            ] : null,
+            'customer' => ['id' => null, 'name' => $r['name'], 'phone' => $r['phone']],
+            'note' => null,
+            'requires_prescription' => false,
+            'items' => $order->items->map(fn (OrderItem $i) => [
+                'id' => $i->id,
+                'name' => $i->medicine_name,
+                'sale_unit' => $i->sale_unit,
+                'quantity' => $i->quantity,
+                'base_qty' => $i->base_qty,
+                'line_total' => $i->line_total,
+            ])->values()->all(),
+            'delivery' => $order->delivery ? [
+                'courier' => $order->delivery->courier,
+                'tracking_no' => $order->delivery->tracking_no,
+                'status' => $order->delivery->status,
+            ] : null,
+            'prescriptions' => [],
+            'batches' => [],
+            'refund' => null,
+            'restricted' => 'delivery',
+        ];
+    }
+
     public static function toArray(Order $order, bool $staff = false): array
     {
         $order->loadMissing(['items', 'delivery', 'prescriptions']);

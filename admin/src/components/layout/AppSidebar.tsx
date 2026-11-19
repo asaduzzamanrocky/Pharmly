@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { navigation, type NavItem as NavItemType } from "@/config/navigation";
+import { visibleNavigation, type NavItem as NavItemType } from "@/config/navigation";
 import { ChevronDown, LogOut, Pill } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 
@@ -85,7 +85,8 @@ function SidebarNavItem({ item, openMenu, setOpenMenu }: SidebarNavItemProps) {
 }
 
 export default function AppSidebar() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, hasRole } = useAuth();
+  const navigation = visibleNavigation(hasRole);
   const { t } = useLang();
   const pathname = usePathname();
   // The menu group of the current page is open. A click opens or closes another one, but only for the page it was made on,

@@ -463,3 +463,8 @@ kept after delivery) needs a decision under the DGDA rules. Failed-login emails 
   Side effects to know: a Manager can still cancel or refund a prescription order (the answer is the restricted shape) but cannot open it to pack or hand it over, so a Pharmacist or Admin does that. A **Delivery** user still sees the order (they need the address).
   The Prescription Queue menu entry is still shown to a Manager (the page explains); say if it should be removed from the menu.
 - **Decision 2 (done, nothing to build):** a customer opening their own prescription file is **not** logged. Staff openings stay logged in `prescription_access_logs`.
+
+### Menu by role, and the Delivery view of online orders
+- The **Prescriptions** menu group (and its Prescription Queue) is shown only to Admin and Pharmacist (`roles` on the menu item in `admin/src/config/navigation.ts`, filtered by `visibleNavigation`). The API still enforces access; hiding is only for tidiness. Other menu entries are unchanged.
+- **Delivery users** (those with only the Delivery role) had the full staff view of an online order. Now `GET /online-orders` and `/online-orders/{id}` give them the delivery view: recipient name and phone, address, items (name, unit, quantity), totals, payment method and status, `cod_amount` (the total of an unpaid cash-on-delivery order, else 0.00) and the courier / tracking.
+  They get **no** prescription list, doctor, reject reason, order note (it can hold health details), picked batches, refund, payment reference or confirming staff; `requires_prescription` is sent as false. They already got 403 on every `/prescriptions` endpoint and on confirm / cancel / refund. A user who also has Admin, Manager or Pharmacist keeps that role's view.

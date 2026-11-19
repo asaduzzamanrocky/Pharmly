@@ -46,6 +46,14 @@ export interface NavItem {
   icon: LucideIcon;
   children?: NavItem[];
   badge?: string;
+  /** Only these roles see the entry (and its children). Missing = everyone who can sign in. */
+  roles?: string[];
+}
+
+/** The menu without the entries the current user cannot open (the API still enforces access). */
+export function visibleNavigation(hasRole: (...roles: string[]) => boolean): NavItem[] {
+  const ok = (n: NavItem) => !n.roles || hasRole(...n.roles);
+  return navigation.filter(ok).map((n) => (n.children ? { ...n, children: n.children.filter(ok) } : n));
 }
 
 export const navigation: NavItem[] = [
@@ -113,6 +121,7 @@ export const navigation: NavItem[] = [
     title: "Prescriptions",
     href: "/prescriptions",
     icon: Stethoscope,
+    roles: ["Admin", "Pharmacist"],   // health records: a Manager, Cashier or Delivery user cannot open them
     children: [
       { title: "Prescription Queue", href: "/prescriptions/all", icon: FileText },
     ],
