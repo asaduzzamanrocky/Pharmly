@@ -20,6 +20,7 @@ const yes = (list) => list.filter((r) => r.cats.length).length;
 console.log(`Wrote ${path.relative(root, out)}`);
 console.log(`Section A (has Bangla): ${a.length} strings, ${yes(a)} medical/financial`);
 console.log(`Section B (English only): ${b.length} strings, ${yes(b)} medical/financial`);
+console.log(`Machine drafts: ${b.filter((r) => r.draft).length} shown, ${b.filter((r) => !r.draft).length} English-only rows without a draft, ${b.filter((r) => r.draftDropped).length} drafts dropped (placeholder mismatch)`);
 const by = {};
 for (const r of rows) {
   const k = r.key.replace(/^([a-z-]+)[.:].*$/s, "$1");

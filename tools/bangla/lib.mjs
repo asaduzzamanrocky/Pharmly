@@ -3,7 +3,19 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const HEADER = ["key", "English", "Bangla", "where it appears", "medical/financial term", "category", "section", "stored in"];
+export const DRAFT_COLUMN = "Bangla draft (machine, unreviewed)";
+export const HEADER = ["key", "English", "Bangla", "where it appears", "medical/financial term", DRAFT_COLUMN, "category", "section", "stored in"];
+
+/**
+ * Machine drafts (tools/bangla/drafts/*.json: key -> draft; an admin key may be written without its "admin:" prefix).
+ * They exist only to help a reviewer: they are shown in their own CSV column, are never read by the import, and never reach a screen.
+ */
+export function loadDrafts(dir) {
+  const out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) Object.assign(out, JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
+  return out;
+}
 
 // ---------------------------------------------------------------- small helpers
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), "utf8");
@@ -85,7 +97,7 @@ function storefrontDict(root) {
   if (!exists(root, rel)) return [];
   const lines = read(root, rel).split(/\r?\n/);
   const be = block(lines, /^const en = \{/, "} as const;");
-  const bb = block(lines, /^const bn: Record<Key, string> = \{/);
+  const bb = block(lines, /^const bn: (?:Partial<)?Record<Key, string>>? = \{/);
   if (!be || !bb) return [];
   const bn = new Map(entries(lines, bb).map((x) => [x.key, x]));
   return entries(lines, be).map((x) => ({
@@ -94,7 +106,7 @@ function storefrontDict(root) {
     bangla: bn.has(x.key) ? bn.get(x.key).value : null,
     where: [`${rel}:${x.i + 1} (storefront, t("${x.key}"))`],
     store: "storefront/src/lib/i18n.tsx (bn)",
-    importable: bn.has(x.key),
+    importable: true,
   }));
 }
 
@@ -141,6 +153,11 @@ function cleanLiteral(raw) {
   s = norm(s);
   if (!s || /[{}]/.test(s.replace(/\{[A-Za-z_]\w*\}/g, ""))) return null; // left-over code
   if (/=>|&&|\|\||[=;[\]]|\w\(|<|>|\\n|^[\d\s.,:;/%\-+()]*$/.test(s)) return null;
+  // pieces of code that happen to sit between two angle brackets: ") : (", "x ? (", "as Record", "?.", a leading , ) ( or quote
+  if (/\?\s*\(|\)\s*:\s*\(|\bas\s+[A-Z]|\?\.|\bapi\s*\.|React\.|^[,)("']/.test(s) && !/^\([A-Za-z]/.test(s)) return null;
+  if (/\{[A-Za-z_]\w*\}[A-Za-z]|[A-Za-z]\{[A-Za-z_]\w*\}/.test(s) && !/\s/.test(s)) return null;
+  if (/^[&:?]|VariantProps|\{(color|px|right|collapse|left|top|f6f6f6)\}|^\(?(edit|main)\)?\.?$|\.ttf$|:\s*string|^English text$/.test(s)) return null;
+  if ((s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length) return null;
   const words = s.replace(/\{[A-Za-z_]\w*\}/g, "").match(/[A-Za-z]{2,}/g);
   if (!words) return null;
   if (/^[a-z][a-z0-9]*([_-][a-z0-9]+)+$/.test(s) || /^[a-z]+[A-Z]/.test(s)) return null; // identifiers, css-ish
@@ -253,7 +270,7 @@ function invoiceRows(root) {
 
 // ---------------------------------------------------------------- the whole model
 /** All rows, merged: translated ones carry Bangla, the rest are English only. */
-export function collect(root) {
+export function collect(root, draftsDir) {
   const rows = [...adminDict(root), ...storefrontDict(root), ...receiptLabels(root), ...apiRows(root), ...invoiceRows(root)];
   const have = new Set(rows.map((r) => r.key));
   const adminSeen = new Set(rows.filter((r) => r.key.startsWith("admin:")).map((r) => r.english));
@@ -267,7 +284,13 @@ export function collect(root) {
     if (storeEnglish.has(english)) continue;
     rows.push({ key: `storefront-literal:${english}`, english, bangla: null, where: [...new Set(where)], store: "none yet: this text is typed in the page, not in the dictionary (a developer must move it)", importable: false });
   }
+  // things that look like text but are not: font file names, e-mail examples, a docblock word, type signatures
+  for (let i = rows.length - 1; i >= 0; i--) if (/\.ttf$|^English text$|^[\w.-]+@[\w.-]+$|^\(.*: string/.test(rows[i].english)) rows.splice(i, 1);
+  const drafts = loadDrafts(draftsDir ?? path.join(root, "tools/bangla/drafts"));
   for (const r of rows) {
+    const d = r.bangla === null ? (drafts[r.key] ?? drafts[r.key.replace(/^admin:/, "")]) : undefined;
+    r.draft = d && samePlaceholders(r.english, d) ? d : "";
+    r.draftDropped = !!d && !r.draft; // a draft that broke a placeholder is not shown
     r.cats = categoriesOf(r.english, r.key.replace(/^[a-z-]+[.:]/, ""));
     r.where = r.where.length > 3 ? [...r.where.slice(0, 3), `+${r.where.length - 3} more`] : r.where;
   }
@@ -316,13 +339,13 @@ export function parseCsv(text) {
 const order = (a, b) => (b.cats.length > 0) - (a.cats.length > 0) || a.key.localeCompare(b.key);
 
 export function buildCsv(rows) {
-  const line = (r, section) => csvLine([r.key, r.english, r.bangla ?? "", r.where.join(" | "), r.cats.length ? "yes" : "no", r.cats.join(";"), section, r.store + (r.importable ? "" : " [cannot be imported]")]);
+  const line = (r, section) => csvLine([r.key, r.english, r.bangla ?? "", r.where.join(" | "), r.cats.length ? "yes" : "no", r.draft ?? "", r.cats.join(";"), section, r.store + (r.importable ? "" : " [cannot be imported]")]);
   const a = rows.filter((r) => r.bangla !== null).sort(order);
   const b = rows.filter((r) => r.bangla === null).sort(order);
   const out = [csvLine(HEADER)];
   out.push(csvLine([`# SECTION A: ${a.length} strings that already have Bangla. Rows marked "yes" (medicine, dosage, expiry, cash, VAT, refund, prescription, controlled) come first: check those first. Correct the Bangla column only. Never edit key or English.`]));
   for (const r of a) out.push(line(r, "A translated"));
-  out.push(csvLine([`# SECTION B: ${b.length} strings that exist only in English. Type the Bangla in the Bangla column; leave it empty to skip. Rows marked "[cannot be imported]" need a developer first.`]));
+  out.push(csvLine([`# SECTION B: ${b.length} strings that exist only in English. Type the Bangla in the Bangla column; leave it empty to skip. Rows marked "[cannot be imported]" need a developer first. The column "${DRAFT_COLUMN}" is a MACHINE GUESS that nobody has checked: it is never imported and never shown on a screen. If a draft is right, copy it into the Bangla column yourself; if not, write your own.`]));
   for (const r of b) out.push(line(r, "B English only"));
   return "﻿" + out.join("\r\n") + "\r\n";
 }
@@ -413,14 +436,16 @@ export function apply(root, changes) {
     const text = read(root, rel);
     const eol = nl(text);
     const lines = text.split(/\r?\n/);
-    const bb = block(lines, /^const bn: Record<Key, string> = \{/);
+    const bb = block(lines, /^const bn: (?:Partial<)?Record<Key, string>>? = \{/);
     const have = new Map(entries(lines, bb).map((x) => [x.key, x]));
+    const adds = [];
     for (const c of byFile.store) {
       const k = c.key.slice("store.".length);
       const e = have.get(k);
-      if (!e) throw new Error(`storefront key ${k} has no Bangla line to replace`);
-      lines[e.i] = `${e.indent}${q(k)}: ${q(c.bangla)},`;
+      if (e) lines[e.i] = `${e.indent}${q(k)}: ${q(c.bangla)},`;
+      else adds.push(`  ${q(k)}: ${q(c.bangla)},`);
     }
+    if (adds.length) lines.splice(bb[1], 0, ...adds);
     writeFile(root, rel, lines.join(eol));
   }
 

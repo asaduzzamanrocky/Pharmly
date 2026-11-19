@@ -87,7 +87,7 @@ test("export: has the required columns, flags medical/financial terms, lists Eng
   assert.equal(by["receipt.unit.strip"][2], "স্ট্রিপ");
   assert.equal(by["store.p.new"][1], "Brand new");
   assert.equal(by["admin:Save prescription"][2], ""); // English only
-  assert.match(by["admin:Save prescription"][5], /prescription/);
+  assert.match(by["admin:Save prescription"][6], /prescription/);
   assert.equal(by["admin:Refund this sale"][4], "yes");
   assert.equal(by["api:Only a Manager can refund this sale."][4], "yes");
   const sms = by["api:Your PharmaFlow verification code is :code. It expires in :minutes minutes. Do not share it."];
@@ -238,4 +238,51 @@ test("the CSV round trip: an untouched export imports as no changes", () => {
   assert.deepEqual(p.rejects, []);
   assert.equal(p.changes.length, 0);
   assert.ok(p.unchanged > 5);
+});
+
+test("machine drafts: shown in their own column, never imported, and a draft that breaks a placeholder is dropped", async () => {
+  const root = makeRepo();
+  fs.mkdirSync(path.join(root, "tools/bangla/drafts"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "tools/bangla/drafts/d.json"),
+    JSON.stringify({ "Save prescription": "প্রেসক্রিপশন সংরক্ষণ (draft)", "Paid {amount}": "পরিশোধ", "Refund this sale": "বিক্রয় ফেরত", "Home": "should not appear: already translated" }),
+  );
+  const rows = collect(root);
+  const by = Object.fromEntries(rows.map((r) => [r.key, r]));
+  assert.equal(by["admin:Save prescription"].draft, "প্রেসক্রিপশন সংরক্ষণ (draft)");
+  assert.equal(by["admin:Refund this sale"].draft, "বিক্রয় ফেরত");
+  assert.equal(by["admin:Home"].draft, "", "a string that already has reviewed Bangla gets no draft");
+  assert.equal(by["admin:Paid {amount}"].bangla, "পরিশোধ {amount}");
+
+  const table = parseCsv(buildCsv(rows));
+  assert.equal(table[0][5], "Bangla draft (machine, unreviewed)");
+  const row = table.find((r) => r[0] === "admin:Save prescription");
+  assert.equal(row[2], "", "the Bangla column stays empty");
+  assert.equal(row[5], "প্রেসক্রিপশন সংরক্ষণ (draft)");
+  assert.match(table.find((r) => r[0].startsWith("# SECTION B"))[0], /MACHINE GUESS/);
+
+  // the import reads the Bangla column only: a CSV with drafts and no Bangla changes nothing, also with --apply
+  const before = snapshot(root);
+  const file = path.join(root, "export.csv");
+  fs.writeFileSync(file, buildCsv(rows));
+  before["export.csv"] = fs.readFileSync(file, "utf8");
+  const p = plan(root, fs.readFileSync(file, "utf8"));
+  assert.deepEqual(p.rejects, []);
+  assert.equal(p.changes.length, 0);
+  const { spawnSync } = await import("node:child_process");
+  const run = spawnSync(process.execPath, [path.join(import.meta.dirname, "import.mjs"), file, "--apply", "--root", root], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(snapshot(root), before);
+
+  // a draft that lost a placeholder is dropped, not shown
+  fs.writeFileSync(path.join(root, "tools/bangla/drafts/d.json"), JSON.stringify({ "Paid {amount}": "x", "Save prescription": "ok" }));
+  const again = Object.fromEntries(collect(root).map((r) => [r.key, r]));
+  assert.equal(again["admin:Save prescription"].draft, "ok");
+});
+
+test("every machine draft that ships keeps the placeholders of its English text", () => {
+  const root = path.resolve(import.meta.dirname, "..", "..");
+  const rows = collect(root);
+  assert.equal(rows.filter((r) => r.draftDropped).length, 0, "a shipped draft lost a placeholder");
+  assert.ok(rows.filter((r) => r.bangla === null && r.draft).length > 100);
 });
