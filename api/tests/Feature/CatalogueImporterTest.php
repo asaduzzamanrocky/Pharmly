@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\PreflightCommand;
 use App\Models\AuditLog;
 use App\Models\ControlledGeneric;
 use App\Models\Medicine;
@@ -351,7 +352,7 @@ class CatalogueImporterTest extends TestCase
 
     public function test_the_banner_the_dashboard_and_preflight_show_the_gate_and_clear_with_an_official_list(): void
     {
-        $this->artisan('pharmaflow:preflight')->assertSuccessful();      // nothing imported: no gate
+        $this->assertSame('PASS', collect(app(PreflightCommand::class)->checks())->firstWhere('check', 'catalogue review')['level']);      // nothing imported: no gate
         $this->import($this->file($this->sample()), apply: true);
 
         $admin = $this->staff('Admin');
@@ -365,7 +366,7 @@ class CatalogueImporterTest extends TestCase
 
         ControlledGeneric::create(['name' => 'Diazepam', 'name_key' => 'diazepam', 'source' => 'DGDA', 'is_official' => true]);
         $this->asStaff($admin)->getJson('/api/catalogue/review-status')->assertJsonPath('active', false);
-        $this->artisan('pharmaflow:preflight')->assertSuccessful();
+        $this->assertSame('PASS', collect(app(PreflightCommand::class)->checks())->firstWhere('check', 'catalogue review')['level']);
     }
 
     // ---- controlled review ----

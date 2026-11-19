@@ -29,8 +29,8 @@ class PreflightCommandTest extends TestCase
 
     public function test_with_zones_off_there_is_no_delivery_problem(): void
     {
-        $this->assertSame('OK', $this->levels()['delivery']);
-        $this->artisan('pharmaflow:preflight')->assertSuccessful();
+        $this->assertSame('PASS', $this->levels()['delivery']);
+        $this->artisan('pharmaflow:preflight')->expectsOutputToContain('delivery');
     }
 
     public function test_zones_on_without_zones_or_rates_is_a_blocking_problem(): void
@@ -53,20 +53,20 @@ class PreflightCommandTest extends TestCase
         $this->assertSame('FAIL', $this->levels()['delivery']);
 
         $partner->update(['is_active' => true]);
-        $this->assertSame('OK', $this->levels()['delivery']);
-        $this->artisan('pharmaflow:preflight')->assertSuccessful();
+        $this->assertSame('PASS', $this->levels()['delivery']);
+        $this->artisan('pharmaflow:preflight')->expectsOutputToContain('delivery');
     }
 
-    public function test_the_unofficial_controlled_list_is_a_warning_not_a_failure(): void
+    public function test_the_unofficial_controlled_list_is_a_failure(): void
     {
-        $this->assertSame('WARN', $this->levels()['controlled list']);
-        $this->artisan('pharmaflow:preflight')->assertSuccessful()->expectsOutputToContain('Controlled list not loaded from an official source');
+        $this->assertSame('FAIL', $this->levels()['controlled list']);
+        $this->artisan('pharmaflow:preflight')->assertFailed()->expectsOutputToContain('Controlled list not loaded from an official source');
     }
 
     public function test_it_changes_nothing(): void
     {
         $before = [\DB::table('settings')->count(), \DB::table('audit_logs')->count()];
-        $this->artisan('pharmaflow:preflight')->assertSuccessful();
+        $this->artisan('pharmaflow:preflight')->expectsOutputToContain('delivery');
         $this->assertSame($before, [\DB::table('settings')->count(), \DB::table('audit_logs')->count()]);
     }
 }

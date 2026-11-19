@@ -241,6 +241,8 @@ class BusinessSettingsApiTest extends TestCase
             'task_note_retention_days' => '90',
             'delivery_zones_enabled' => '0',
             'bangla_digits' => '0',
+            'catalogue_verified' => '0',
+            'vat_confirmed' => '0',
             'delivery_fee' => '60.00',
         ]);
     }

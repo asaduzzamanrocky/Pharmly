@@ -48,6 +48,8 @@ class BusinessSettingsController extends Controller
             'delivery_fee' => ['sometimes', 'numeric', 'min:0', 'max:100000'],
             'delivery_zones_enabled' => ['sometimes', 'boolean'],
             'bangla_digits' => ['sometimes', 'boolean'],
+            'catalogue_verified' => ['sometimes', 'boolean'],
+            'vat_confirmed' => ['sometimes', 'boolean'],
             'cash_paid_affects_shift' => ['sometimes', 'boolean'],
             'credit_limit_enabled' => ['sometimes', 'boolean'],
             'default_credit_limit' => ['sometimes', 'numeric', 'min:0', 'max:100000000'],
@@ -58,7 +60,7 @@ class BusinessSettingsController extends Controller
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
         $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');
-        foreach (['online_rx_enabled', 'rx_image_to_ai_enabled', 'prices_include_vat', 'tax_invoice_enabled', 'cash_paid_affects_shift', 'credit_limit_enabled', 'delivery_zones_enabled', 'bangla_digits'] as $flag) {
+        foreach (['online_rx_enabled', 'rx_image_to_ai_enabled', 'prices_include_vat', 'tax_invoice_enabled', 'cash_paid_affects_shift', 'credit_limit_enabled', 'delivery_zones_enabled', 'bangla_digits', 'catalogue_verified', 'vat_confirmed'] as $flag) {
             if (array_key_exists($flag, $data)) {
                 $data[$flag] = $data[$flag] ? '1' : '0';
             }
