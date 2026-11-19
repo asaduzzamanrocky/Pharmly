@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Delivery settings: partners, zones, rates (with CSV import / export) and areas. Admin only; every change is audited. */
@@ -257,6 +258,29 @@ class DeliverySettingsController extends Controller
         return response()->json($page);
     }
 
+    /** GET /api/delivery/locations/export - every division, district and area as a CSV, so the spellings can be reviewed. */
+    public function exportLocations(Request $request): StreamedResponse
+    {
+        $this->adminOnly($request);
+
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['type', 'division', 'district', 'area', 'name_bn', 'active'], ',', '"', '');
+            $all = Location::query()->orderBy('type')->orderBy('name')->get()->keyBy('id');
+            $divisions = $all->where('type', Location::DIVISION)->sortBy('name');
+            foreach ($divisions as $division) {
+                fputcsv($out, ['division', $division->name, '', '', $division->name_bn, $division->is_active ? 'yes' : 'no'], ',', '"', '');
+                foreach ($all->where('parent_id', $division->id)->sortBy('name') as $district) {
+                    fputcsv($out, ['district', $division->name, $district->name, '', $district->name_bn, $district->is_active ? 'yes' : 'no'], ',', '"', '');
+                    foreach ($all->where('parent_id', $district->id)->sortBy('name') as $area) {
+                        fputcsv($out, ['area', $division->name, $district->name, $area->name, $area->name_bn, $area->is_active ? 'yes' : 'no'], ',', '"', '');
+                    }
+                }
+            }
+            fclose($out);
+        }, 'locations-'.now(config('app.shop_timezone'))->toDateString().'.csv', ['Content-Type' => 'text/csv']);
+    }
+
     /** POST /api/delivery/locations/import-areas (multipart): district, area columns; preview (0/1). */
     public function importAreas(Request $request): JsonResponse
     {
@@ -272,7 +296,15 @@ class DeliverySettingsController extends Controller
         $this->adminOnly($request);
         $data = $request->validate(['name' => ['sometimes', 'string', 'max:255'], 'name_bn' => ['sometimes', 'nullable', 'string', 'max:255'], 'is_active' => ['sometimes', 'boolean']]);
         if (isset($data['name'])) {
+            $data['name'] = trim($data['name']);
             $data['name_key'] = mb_substr(BangladeshLocations::key($data['name']), 0, 190);
+            if ($data['name_key'] === '') {
+                throw ValidationException::withMessages(['name' => 'Type a name.']);
+            }
+            // Two places of the same kind under the same parent cannot share a name (ignoring case and punctuation).
+            if (Location::query()->where('type', $location->type)->where('parent_id', $location->parent_id)->where('name_key', $data['name_key'])->where('id', '!=', $location->id)->exists()) {
+                throw ValidationException::withMessages(['name' => 'Another '.$location->type.' with this name already exists here.']);
+            }
         }
 
         DB::transaction(function () use ($location, $data, $request) {

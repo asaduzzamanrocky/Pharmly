@@ -183,6 +183,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
         Route::post('zones/{zone}/rates', [DeliverySettingsController::class, 'setRate']);
         Route::get('rates/export', [DeliverySettingsController::class, 'exportRates']);
         Route::post('rates/import', [DeliverySettingsController::class, 'importRates']);
+        Route::get('locations/export', [DeliverySettingsController::class, 'exportLocations']);
         Route::get('locations', [DeliverySettingsController::class, 'locations']);
         Route::post('locations/import-areas', [DeliverySettingsController::class, 'importAreas']);
         Route::put('locations/{location}', [DeliverySettingsController::class, 'updateLocation']);

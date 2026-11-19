@@ -1,4 +1,5 @@
 import {
+  MapPin,
   MessageSquare,
   LayoutDashboard,
   Globe,
@@ -179,6 +180,7 @@ export const navigation: NavItem[] = [
       { title: "Business", href: "/settings/business", icon: Landmark },
       { title: "Branches", href: "/settings/branches", icon: Building2 },
       { title: "Delivery", href: "/settings/delivery", icon: Truck, roles: ["Admin"] },
+      { title: "Locations", href: "/settings/locations", icon: MapPin, roles: ["Admin"] },
       { title: "Audit Log", href: "/settings/audit-log", icon: History },
     ],
   },
