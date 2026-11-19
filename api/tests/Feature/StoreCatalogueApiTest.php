@@ -211,4 +211,30 @@ class StoreCatalogueApiTest extends TestCase
             ->assertJsonPath('featured.0.name', 'Napa')
             ->assertJsonPath('categories.0.name', 'Pain');
     }
+
+    public function test_a_customer_cannot_page_deeper_than_100_pages_and_is_told_to_use_search(): void
+    {
+        $this->artisan('medicine:seed-bulk', ['count' => 1300, '--online' => 100, '--stock' => 100])->assertSuccessful();
+
+        $first = $this->getJson('/api/store/products?per_page=12')->assertOk();
+        $this->assertGreaterThan(100, $first->json('last_page'));
+        $first->assertJsonPath('max_page', 100)->assertJsonPath('limited', true);
+
+        $this->getJson('/api/store/products?per_page=12&page=100')->assertOk()->assertJsonPath('current_page', 100);
+        $this->getJson('/api/store/products?per_page=12&page=101')->assertUnprocessable()->assertJsonValidationErrors('page')
+            ->assertJsonPath('errors.page.0', fn ($m) => str_contains($m, 'Use search to find your medicine'));
+        $this->getJson('/api/store/products?page=0')->assertUnprocessable();
+
+        // search still finds a medicine that is far beyond page 100 of the plain list
+        $deep = \App\Models\Medicine::orderByDesc('name')->first();
+        $found = collect($this->getJson('/api/store/products?search='.urlencode($deep->name))->json('data'))->pluck('name');
+        $this->assertTrue($found->contains($deep->name));
+    }
+
+    public function test_a_small_catalogue_is_not_marked_as_limited(): void
+    {
+        $this->batch($this->medicine('Napa'), 10);
+
+        $this->getJson('/api/store/products')->assertOk()->assertJsonPath('limited', false)->assertJsonPath('max_page', 100);
+    }
 }

@@ -50,6 +50,9 @@ export interface Page<T> {
   current_page: number;
   last_page: number;
   total: number;
+  /** The deepest page a customer can open; with more pages than this the list says to use search. */
+  max_page?: number;
+  limited?: boolean;
 }
 
 export interface ShopSettings {

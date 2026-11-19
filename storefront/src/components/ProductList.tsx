@@ -66,7 +66,7 @@ export default function ProductList() {
   const brand = params.get("brand") ?? "";
   const generic = params.get("generic") ?? "";
   const stock = params.get("stock") ?? "";
-  const pageNo = Number(params.get("page") ?? "1") || 1;
+  const pageNo = Math.min(Math.max(Number(params.get("page") ?? "1") || 1, 1), 100);
 
   const [data, setData] = useState<Page<Product> | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
@@ -157,11 +157,13 @@ export default function ProductList() {
         </div>
       )}
 
+      {data?.limited && <p className="text-sm text-center rounded-lg bg-muted p-3" data-testid="page-limit">{t("list.limit")}</p>}
+
       {data && data.last_page > 1 && (
         <div className="flex items-center justify-center gap-3 pt-2">
           <button className="btn btn-outline" disabled={pageNo <= 1} onClick={() => go({ page: String(pageNo - 1) })}>{t("list.prev")}</button>
-          <span className="text-sm text-muted-foreground">{data.current_page} / {data.last_page}</span>
-          <button className="btn btn-outline" disabled={pageNo >= data.last_page} onClick={() => go({ page: String(pageNo + 1) })}>{t("list.next")}</button>
+          <span className="text-sm text-muted-foreground">{data.current_page} / {Math.min(data.last_page, data.max_page ?? data.last_page)}</span>
+          <button className="btn btn-outline" disabled={pageNo >= Math.min(data.last_page, data.max_page ?? data.last_page)} onClick={() => go({ page: String(pageNo + 1) })}>{t("list.next")}</button>
         </div>
       )}
 

@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 /** Public catalogue: the whole non-controlled master catalogue with its stock status; controlled medicines are never listed. */
 class CatalogueController extends Controller
 {
+    /** The deepest page of the product list a customer can open. */
+    public const MAX_PAGE = 100;
+
     public function __construct(private StoreCatalogue $catalogue) {}
 
     /** GET /api/store/settings - shop details for headers / footers and checkout. */
@@ -67,9 +70,13 @@ class CatalogueController extends Controller
             'stock' => ['nullable', 'in:in,out'],
             'rx' => ['nullable', 'in:only,none'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
-        ]);
+            // A customer cannot page deeper than this: with a catalogue of tens of thousands, search is the way to find a medicine.
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PAGE],
+        ], ['page.max' => 'Use search to find your medicine: the list shows only the first '.self::MAX_PAGE.' pages.']);
 
-        return response()->json($this->catalogue->paginate($data, (int) ($data['per_page'] ?? 12)));
+        $page = $this->catalogue->paginate($data, (int) ($data['per_page'] ?? 12));
+
+        return response()->json(array_merge($page->toArray(), ['max_page' => self::MAX_PAGE, 'limited' => $page->lastPage() > self::MAX_PAGE]));
     }
 
     /** GET /api/store/products/{id} - out-of-stock products come with level-1 alternatives. */
