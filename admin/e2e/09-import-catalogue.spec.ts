@@ -9,6 +9,8 @@ const CSV = [
   "9004,E2E NoPrice,allopathic,e2e-np,Capsule,Probiotic,2 billion,E2E Labs,Price Unavailable,",
   "9006,E2E Box200,allopathic,e2e-box,Tablet,Cefalexin,250 mg,E2E Labs,\"Unit Price: ৳ 3.00,(200's pack: ৳ 600.00),\",",
   "9008,E2E Recv400,allopathic,e2e-rcv,Capsule,Amoxicillin,125 mg,E2E Labs,\"Unit Price: ৳ 1.50,(400's pack: ৳ 600.00),\",",
+  "9009,E2E Mild250,allopathic,e2e-mild,Tablet,Cefixime,200 mg,E2E Labs,\"Unit Price: ৳ 4.00,(250's pack: ৳ 1,000.00),\",",
+  "9010,E2E Same300,allopathic,e2e-same,Tablet,Cefpodoxime,100 mg,E2E Labs,\"Unit Price: ৳ 2.00,(300's pack: ৳ 600.00),\",",
   "9005,E2E Big100,allopathic,e2e-big,Capsule,Amoxicillin,500 mg,E2E Labs,\"Unit Price: ৳ 5.00,(100's pack: ৳ 500.00),\",",
 ].join("\n");
 
@@ -18,7 +20,7 @@ test("import a small catalogue file: upload, confirm the mapping, dry run change
 
   await page.goto("/inventory/import");
   await page.getByLabel("Catalogue file").setInputFiles({ name: "e2e-catalogue.csv", mimeType: "text/csv", buffer: Buffer.from(CSV, "utf-8") });
-  await expect(page.getByTestId("file-info")).toContainText("7 data rows");
+  await expect(page.getByTestId("file-info")).toContainText("9 data rows");
   await expect(page.getByLabel("Brand name (required)", { exact: true })).toHaveValue("brand name");   // recognised by name, shown for confirmation
   await expect(page.getByLabel("Category", { exact: true })).toHaveValue("");                           // the file has no category: type is not used for it
 
@@ -35,7 +37,7 @@ test("import a small catalogue file: upload, confirm the mapping, dry run change
 
   const found = (await api(page, "GET", "/api/medicines?search=E2E&per_page=50")).body;
   const names = found.data.map((m: { name: string }) => m.name).sort();
-  expect(names).toEqual(["E2E Big100", "E2E Box200", "E2E Cold", "E2E Napa", "E2E Recv400", "E2E Split (100 ml bottle)", "E2E Split (450 ml bottle)"]);
+  expect(names).toEqual(["E2E Big100", "E2E Box200", "E2E Cold", "E2E Mild250", "E2E Napa", "E2E Recv400", "E2E Same300", "E2E Split (100 ml bottle)", "E2E Split (450 ml bottle)"]);
   const napa = found.data.find((m: { name: string }) => m.name === "E2E Napa");
   expect([napa.units_per_strip, napa.strips_per_box, napa.selling_price]).toEqual([10, 1, "1.20"]);
   expect(found.data.every((m: { is_online: boolean }) => m.is_online === false)).toBe(true);

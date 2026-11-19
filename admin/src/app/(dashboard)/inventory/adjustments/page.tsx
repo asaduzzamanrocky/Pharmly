@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pagination, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
 import PackConfirmDialog, { type PackAnswer, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
+import { effectiveUnit } from "@/lib/packSummary";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Paginated } from "@/lib/api";
 import { UNIT_LABEL, unitSizes, type PurchaseUnit } from "@/lib/purchasing";
@@ -39,7 +40,6 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
   const [error, setError] = useState<string | null>(null);
   // Adding stock to a medicine marked "may be a box of strips" / "pack sizes not worked out" asks the pack-size question first.
   const [question, setQuestion] = useState<PackQuestion | null>(null);
-  const [pending, setPending] = useState<PackAnswer | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +54,6 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
       setDetail("");
       setError(null);
       setQuestion(null);
-      setPending(null);
     }, 0);
     return () => clearTimeout(t);
   }, [open]);
@@ -76,13 +75,13 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
   const base = (parseInt(qty, 10) || 0) * (sizes[unit] ?? 1);
   const after = batch ? batch.qty_available + (direction === "increase" ? base : -base) : 0;
 
-  const post = async (answer?: PackAnswer) => {
+  const post = async (answer?: PackAnswer, useUnit: PurchaseUnit = unit) => {
     if (!batch) return;
     setSaving(true);
     setError(null);
     try {
       await api.post("/api/stock-adjustments", {
-        batch_id: batch.id, direction, purchase_unit: unit, quantity: parseInt(qty, 10) || 0,
+        batch_id: batch.id, direction, purchase_unit: useUnit, quantity: parseInt(qty, 10) || 0,
         reason: detail.trim() ? `${reason}: ${detail.trim()}` : reason,
         ...(answer ? { pack_confirm: answer } : {}),
       });
@@ -97,7 +96,7 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
 
   const save = async () => {
     if (!batch) return;
-    if (direction === "increase" && !pending) {
+    if (direction === "increase") {
       setSaving(true);
       try {
         const check = await api.post<{ needs_confirmation: PackQuestion[] }>("/api/batches/pack-check", { medicine_ids: [batch.medicine.id] });
@@ -112,22 +111,19 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
         return;
       }
     }
-    await post(pending ?? undefined);
+    await post();
   };
 
+  /** The receiver confirmed the answer (and, for a correction, the summary line): the typed count is kept and counted with the confirmed sizes. */
   const answered = (answers: Record<number, PackAnswer>) => {
     if (!batch) return;
     const a = answers[batch.medicine.id];
     setQuestion(null);
     const medicine = { ...batch.medicine, units_per_strip: a.units_per_strip, strips_per_box: a.strips_per_box };
+    const useUnit = effectiveUnit(unit, a) as PurchaseUnit;
     setBatch({ ...batch, medicine });
-    if (unitSizes(medicine)[unit] === undefined) {
-      setPending(a);
-      setUnit("unit");
-      setError("The pack size was confirmed, but the pack you chose no longer exists. Check the unit and quantity, then press Save again (you will not be asked again).");
-      return;
-    }
-    void post(a);
+    setUnit(useUnit);
+    void post(a, useUnit);
   };
 
   return (
@@ -185,7 +181,9 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
         </div>
       </DialogContent>
     </Dialog>
-    {question && <PackConfirmDialog questions={[question]} onConfirm={answered} onCancel={() => setQuestion(null)} />}
+    {question && batch && (
+      <PackConfirmDialog questions={[question]} lines={{ [batch.medicine.id]: [{ unit, quantity: parseInt(qty, 10) || 0 }] }} verb="adding" onConfirm={answered} onCancel={() => setQuestion(null)} />
+    )}
     </>
   );
 }

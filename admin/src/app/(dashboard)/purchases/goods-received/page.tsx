@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { selectClass } from "@/components/ui/data-table-parts";
 import MedicinePicker from "@/components/purchasing/MedicinePicker";
-import PackConfirmDialog, { type PackAnswer, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
+import PackConfirmDialog, { type PackAnswer, type PackLines, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
+import { effectiveUnit } from "@/lib/packSummary";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { UNIT_LABEL, today, unitSizes, type PoDetail, type PurchaseUnit } from "@/lib/purchasing";
@@ -51,7 +52,6 @@ function ReceiveForm() {
   const [done, setDone] = useState<Receipt | null>(null);
   // First time a medicine marked "may be a box of strips" / "pack sizes not worked out" is received: ask before saving.
   const [questions, setQuestions] = useState<PackQuestion[] | null>(null);
-  const [pending, setPending] = useState<Record<number, PackAnswer> | null>(null);   // answers kept while the receiver checks a changed line
 
   // Receiving against a purchase order: fill the lines with what is still outstanding.
   useEffect(() => {
@@ -91,15 +91,15 @@ function ReceiveForm() {
     supplierId !== "" && lines.length > 0 &&
     lines.every((l) => l.batch_no.trim() !== "" && l.expiry_date !== "" && (parseInt(l.quantity, 10) || 0) > 0 && l.pack_cost !== "");
 
+  /** What the receiver already typed for each medicine that is asked about: the dialog shows what a correction means for these lines. */
+  const packLines = (qs: PackQuestion[]): PackLines =>
+    Object.fromEntries(qs.map((q) => [q.medicine_id, lines.filter((l) => l.medicine.id === q.medicine_id).map((l) => ({ unit: l.purchase_unit, quantity: parseInt(l.quantity, 10) || 0 }))]));
+
   /** Step 1 of receiving: ask the API which medicines need their pack size confirmed. None: save at once. */
   const save = async () => {
     setSaving(true);
     setError(null);
     try {
-      if (pending) {
-        await submit(pending);
-        return;
-      }
       const ids = Array.from(new Set(lines.map((l) => l.medicine.id)));
       const check = await api.post<{ needs_confirmation: PackQuestion[] }>("/api/goods-receipts/pack-check", { medicine_ids: ids });
       if (check.needs_confirmation.length > 0) {
@@ -112,11 +112,11 @@ function ReceiveForm() {
       setSaving(false);
       return;
     }
-    await submit(pending ?? {});
+    await submit({}, lines);
   };
 
   /** Step 2: save the receipt, with the receiver's answers for the medicines that were asked about. */
-  const submit = async (answers: Record<number, PackAnswer>) => {
+  const submit = async (answers: Record<number, PackAnswer>, use: Line[]) => {
     setSaving(true);
     setError(null);
     try {
@@ -126,7 +126,7 @@ function ReceiveForm() {
         received_date: receivedDate,
         supplier_invoice_no: invoiceNo || null,
         notes: notes || null,
-        items: lines.map((l) => ({
+        items: use.map((l) => ({
           medicine_id: l.medicine.id,
           purchase_order_item_id: l.purchase_order_item_id,
           batch_no: l.batch_no.trim(),
@@ -147,24 +147,20 @@ function ReceiveForm() {
     }
   };
 
-  /** The receiver answered. The lines now use the confirmed sizes; if a line's unit no longer exists (a box that is no longer a box) the receiver checks the line first. */
+  /**
+   * The receiver confirmed the answer (and, for a correction, the summary line). The lines now use the confirmed sizes. The count the receiver typed is
+   * kept; a unit that no longer exists (a box that is no longer bigger than a strip) steps down to the next pack. Then the receipt is saved.
+   */
   const answered = (answers: Record<number, PackAnswer>) => {
     setQuestions(null);
     const next = lines.map((l) => {
       const a = answers[l.medicine.id];
       if (!a) return l;
       const medicine = { ...l.medicine, units_per_strip: a.units_per_strip, strips_per_box: a.strips_per_box };
-      const sizes = unitSizes(medicine);
-      return sizes[l.purchase_unit] !== undefined ? { ...l, medicine } : { ...l, medicine, purchase_unit: "unit" as PurchaseUnit, quantity: "" };
+      return { ...l, medicine, purchase_unit: effectiveUnit(l.purchase_unit, a) as PurchaseUnit };
     });
     setLines(next);
-    const broken = next.some((l, i) => l.purchase_unit !== lines[i].purchase_unit);
-    if (broken) {
-      setError("The pack size was confirmed, but a line used a pack that no longer exists. Check the unit and quantity of that line, then press Receive goods again (you will not be asked about the pack size again).");
-      setPending(answers);
-      return;
-    }
-    submit(answers);
+    void submit(answers, next);
   };
 
   const reset = () => {
@@ -260,7 +256,7 @@ function ReceiveForm() {
 
       <textarea className={cn(selectClass, "w-full")} rows={2} placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-      {questions && <PackConfirmDialog questions={questions} onConfirm={answered} onCancel={() => setQuestions(null)} />}
+      {questions && <PackConfirmDialog questions={questions} lines={packLines(questions)} verb="receiving" onConfirm={answered} onCancel={() => setQuestions(null)} />}
       <div className="flex items-center justify-between">
         <p className="font-semibold">Total {formatCurrency(total)}</p>
         <Button disabled={!valid || saving} onClick={save}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Receive goods</Button>
