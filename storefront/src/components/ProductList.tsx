@@ -86,7 +86,7 @@ export default function ProductList() {
       api
         .get<Page<Product>>("products", { search, category_id: category, brand_id: brand, generic_id: generic, stock, rx, page: pageNo })
         .then((d) => current && setData(d))
-        .catch((e) => current && setError(e instanceof ApiError ? e.message : "Failed to load."))
+        .catch((e) => current && setError(e instanceof ApiError ? e.message : t("common.loadFailed")))
         .finally(() => current && setLoading(false));
     }, 0);
     return () => {
@@ -114,7 +114,7 @@ export default function ProductList() {
           className="field sm:max-w-sm"
           onKeyDown={(e) => e.key === "Enter" && go({ search: e.currentTarget.value.trim() })}
         />
-        <select className="field sm:max-w-xs" value={category} onChange={(e) => go({ category: e.target.value })} aria-label="Category">
+        <select className="field sm:max-w-xs" value={category} onChange={(e) => go({ category: e.target.value })} aria-label={t("filter.category")}>
           <option value="">{t("list.all")}</option>
           {cats.map((c) => (
             <option key={c.id} value={c.id}>

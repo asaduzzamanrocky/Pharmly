@@ -24,7 +24,7 @@ function Verify() {
     return (
       <div className="card p-5 max-w-md mx-auto space-y-3">
         <p className="text-success font-medium">{t("verify.done")}</p>
-        <button className="btn" onClick={() => router.push(next)}>OK</button>
+        <button className="btn" onClick={() => router.push(next)}>{t("common.ok")}</button>
       </div>
     );
   }
@@ -38,7 +38,7 @@ function Verify() {
       await refresh();
       router.push(next);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      setError(err instanceof ApiError ? err.message : t("common.wrong"));
     } finally {
       setBusy(false);
     }
@@ -51,7 +51,7 @@ function Verify() {
       await api.post("auth/otp/send");
       setInfo(t("verify.sent"));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      setError(err instanceof ApiError ? err.message : t("common.wrong"));
     }
   };
 

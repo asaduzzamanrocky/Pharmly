@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { api, getToken } from "./api";
 
 export type Lang = "en" | "bn";
 
@@ -206,11 +207,21 @@ const en = {
   "common.loading": "Loading...",
   "common.retry": "Try again",
   "common.taka": "BDT",
+  "common.failed": "Failed.",
+  "common.wrong": "Something went wrong.",
+  "common.loadFailed": "Failed to load.",
+  "common.ok": "OK",
+  "checkout.cartCheckFailed": "Could not check your cart.",
+  "orders.invoiceUnavailable": "The invoice is not available.",
+  "filter.category": "Category",
+  "nav.switchLang": "Switch language",
+  "nav.menu": "Menu",
 } as const;
 
 export type Key = keyof typeof en;
 
-const bn: Record<Key, string> = {
+// Bangla is added only after a Bangla speaker has reviewed it (docs/bangla-review.csv). A key without Bangla shows the English text.
+const bn: Partial<Record<Key, string>> = {
   "nav.home": "হোম",
   "nav.products": "ঔষধ",
   "nav.orders": "আমার অর্ডার",
@@ -414,28 +425,76 @@ const bn: Record<Key, string> = {
   "common.taka": "টাকা",
 };
 
-const dict: Record<Lang, Record<Key, string>> = { en, bn };
+const dict: Record<Lang, Partial<Record<Key, string>>> = { en, bn };
 
 interface I18n {
   lang: Lang;
   setLang: (l: Lang) => void;
-  t: (key: Key) => string;
+  /** `{name}` placeholders are filled from vars (numbers, medicine names and strengths are never translated). */
+  t: (key: Key, vars?: Record<string, string | number>) => string;
+  /** A number as it should be shown: 0-9 by default, ০-৯ in Bangla when the shop turned that on. */
+  n: (value: string | number) => string;
 }
 
 const Ctx = createContext<I18n | null>(null);
 
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+/** 0-9 -> ০-৯; only the digits change. */
+export function banglaDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+/** Set by the provider: true only when the language is Bangla AND the shop turned "Bangla numerals" on. Default: digits as today. */
+let digitsOn = false;
+function setDigitsFlag(on: boolean) {
+  digitsOn = on;
+}
+
+export function fill(text: string, vars?: Record<string, string | number>): string {
+  return vars ? text.replace(/\{([A-Za-z_]\w*)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text;
+}
+
 export function I18nProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initial);
+  const [digits, setDigits] = useState(false);
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.lang = l;
+    // A signed-in customer's choice is saved on the account, so the SMS and messages the shop sends follow it. Best effort.
+    if (getToken()) api.put("me/language", { language: l }).catch(() => {});
   }, []);
 
-  const t = useCallback((key: Key) => dict[lang][key] ?? en[key], [lang]);
+  // "Bangla numerals" is a shop setting; only looked up in Bangla.
+  useEffect(() => {
+    if (lang !== "bn") return;
+    let alive = true;
+    api
+      .get<{ bangla_digits?: boolean }>("settings")
+      .then((s) => alive && setDigits(!!s.bangla_digits))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
 
-  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+  const on = lang === "bn" && digits;
+  setDigitsFlag(on);
+
+  const n = useCallback((v: string | number) => (on ? banglaDigits(String(v)) : String(v)), [on]);
+  const t = useCallback(
+    (key: Key, vars?: Record<string, string | number>) => {
+      const template = dict[lang][key] ?? en[key];
+      if (!on) return fill(template, vars);
+      // Digits become ০-৯ in the fixed words and in numbers; names, strengths and other text passed in `vars` are never changed.
+      const shown = vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === "number" ? banglaDigits(String(v)) : v])) : vars;
+      return fill(banglaDigits(template), shown);
+    },
+    [lang, on],
+  );
+
+  return <Ctx.Provider value={{ lang, setLang, t, n }}>{children}</Ctx.Provider>;
 }
 
 export function useI18n(): I18n {
@@ -444,8 +503,9 @@ export function useI18n(): I18n {
   return v;
 }
 
-/** Prices are shown with the taka sign. Digits stay 0-9 in both languages. */
+/** Prices are shown with the taka sign. Digits stay 0-9 unless the shop turned on Bangla numerals and the language is Bangla. */
 export function taka(amount: string | number): string {
   const n = typeof amount === "string" ? Number(amount) : amount;
-  return `৳${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const text = `৳${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return digitsOn ? banglaDigits(text) : text;
 }

@@ -41,6 +41,9 @@ async function call<T>(method: string, path: string, body?: unknown, query?: Que
   const url = `/api/store/${path}${params.toString() ? `?${params}` : ""}`;
 
   const headers: Record<string, string> = { Accept: "application/json" };
+  // The language of the texts the API sends back (guests; a signed-in customer's saved language wins on the server).
+  const lang = typeof document !== "undefined" ? /(?:^|; )lang=(bn|en)/.exec(document.cookie)?.[1] : undefined;
+  if (lang) headers["X-Language"] = lang;
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;

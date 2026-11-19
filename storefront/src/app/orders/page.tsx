@@ -19,7 +19,7 @@ function Orders() {
       api
         .get<Page<Order>>("orders", { page })
         .then((d) => current && setData(d))
-        .catch((e) => current && setError(e instanceof ApiError ? e.message : "Failed to load."));
+        .catch((e) => current && setError(e instanceof ApiError ? e.message : t("common.loadFailed")));
     }, 0);
     return () => {
       current = false;

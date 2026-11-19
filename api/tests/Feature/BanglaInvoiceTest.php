@@ -114,4 +114,26 @@ class BanglaInvoiceTest extends TestCase
         $res = $this->as($this->token)->get("/api/store/orders/{$order->order_no}/invoice")->assertOk();
         $this->assertStringContainsString('HindSiliguri', $res->getContent());
     }
+
+    public function test_bangla_numerals_only_when_the_shop_setting_asks_for_them(): void
+    {
+        $order = $this->order();
+        $inv = app(OrderInvoice::class);
+
+        $this->assertStringContainsString('40.00', $inv->html($order, 'bn'), 'default: the digits we use today');
+        $this->assertStringNotContainsString('৪', $inv->html($order, 'bn'));
+
+        $this->asStaff($this->staff('Admin'))->putJson('/api/settings/business', [
+            'shop_name' => 'Rahman Pharmacy', 'vat_rate' => 0, 'bangla_digits' => true,
+        ])->assertOk()->assertJsonPath('bangla_digits', '1');
+        $bn = $inv->html($order, 'bn');
+        $this->assertStringContainsString('৪০.০০', $bn);
+        $this->assertStringNotContainsString('40.00', $bn);
+        foreach (['Napa Extra 500 mg', $order->order_no, 'DGDA-777'] as $keep) {
+            $this->assertStringContainsString($keep, $bn, "$keep keeps its digits even with Bangla numerals on");
+        }
+        $this->assertStringContainsString('font-size: 10px', $bn, 'numbers inside the style block are not touched');
+        $this->assertStringContainsString('40.00', $inv->html($order, 'en'), 'English invoices keep 0-9');
+        $this->assertTrue($this->getJson('/api/store/settings')->json('bangla_digits'));
+    }
 }

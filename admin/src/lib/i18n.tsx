@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
+import { banglaDigits, setBanglaDigits } from "@/lib/utils";
 
 export type Lang = "en" | "bn";
 
@@ -125,16 +127,27 @@ const bn: Record<string, string> = {
 interface LangContext {
   lang: Lang;
   setLang: (l: Lang) => void;
-  /** Translates an English text; unknown texts stay in English. */
-  t: (text: string) => string;
+  /**
+   * Translates an English text; unknown texts stay in English. `{name}` placeholders are filled from `vars` (numbers, medicine names and
+   * strengths are passed in as vars and are never translated). Digits become ০-৯ only when the shop turned that on.
+   */
+  t: (text: string, vars?: Record<string, string | number | null | undefined>) => string;
+  /** A number (or any text with digits) as it should be shown: 0-9 by default, ০-৯ when the language is Bangla and the setting is on. */
+  n: (value: string | number) => string;
 }
 
-const Ctx = createContext<LangContext>({ lang: "en", setLang: () => {}, t: (s) => s });
+const Ctx = createContext<LangContext>({ lang: "en", setLang: () => {}, t: (s, v) => fill(s, v), n: (v) => String(v) });
+
+/** Fills {name} placeholders. A placeholder with no value stays as written. */
+export function fill(text: string, vars?: Record<string, string | number | null | undefined>): string {
+  return vars ? text.replace(/\{([A-Za-z_]\w*)\}/g, (m, k) => (k in vars ? String(vars[k] ?? "") : m)) : text;
+}
 
 const KEY = "pharmaflow.admin.lang";
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  const [digits, setDigits] = useState(false);
 
   // The choice is remembered per browser (this counter's PC). Read after mount to avoid a hydration mismatch.
   useEffect(() => {
@@ -155,11 +168,45 @@ export function LangProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    // Remember it on the server too, so the SMS, messages and error texts the API sends this user follow it. Best effort; not on the login page.
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) api.put("/api/user/language", { language: l }).catch(() => {});
   }, []);
 
-  const t = useCallback((text: string) => (lang === "bn" ? (bn[text] ?? text) : text), [lang]);
+  // "Bangla numerals" is a shop setting (Settings > Business). Only looked up when the language is Bangla.
+  useEffect(() => {
+    if (lang !== "bn" || window.location.pathname.startsWith("/login")) return;
+    let alive = true;
+    import("@/lib/settings").then(({ getBusinessSettings }) =>
+      getBusinessSettings()
+        .then((s) => alive && setDigits(s.bangla_digits === "1"))
+        .catch(() => {}),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
 
-  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+  const on = lang === "bn" && digits;
+  setBanglaDigits(on);
+
+  const n = useCallback((v: string | number) => (on ? banglaDigits(String(v)) : String(v)), [on]);
+  const t = useCallback(
+    (text: string, vars?: Record<string, string | number | null | undefined>) => {
+      const template = lang === "bn" ? (bn[text] ?? text) : text;
+      if (!on) return fill(template, vars);
+      // Digits become ০-৯ in the fixed words and in numbers; names, strengths and other text passed in `vars` are never changed.
+      const shown = vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === "number" ? banglaDigits(String(v)) : v])) : vars;
+      return fill(banglaDigits(template), shown);
+    },
+    [lang, on],
+  );
+
+  // Switching the language remounts the screen, so every number and text is drawn again in the new language.
+  return (
+    <Ctx.Provider value={{ lang, setLang, t, n }}>
+      <Fragment key={`${lang}-${on}`}>{children}</Fragment>
+    </Ctx.Provider>
+  );
 }
 
 export function useLang() {

@@ -16,6 +16,8 @@ export interface BusinessSettings {
   prices_include_vat: string;
   /** "1" = receipts are titled TAX INVOICE; otherwise just Receipt. */
   tax_invoice_enabled: string;
+  /** "1" = Bangla numerals (০-৯) when the language is Bangla; "0" (default) = 0-9. */
+  bangla_digits: string;
   /** Largest bill discount (%) without a Manager / Admin. */
   max_discount_percent: string;
   /** Prefilled reorder level for a new medicine. */
@@ -83,6 +85,7 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   vat_rate: "0.00",
   prices_include_vat: "1",
   tax_invoice_enabled: "0",
+  bangla_digits: "0",
   max_discount_percent: "10",
   default_reorder_level: "10",
   session_timeout_minutes: "120",

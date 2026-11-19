@@ -45,7 +45,7 @@ function Account() {
       setForm(EMPTY);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed.");
+      setError(err instanceof ApiError ? err.message : t("common.failed"));
     } finally {
       setBusy(false);
     }

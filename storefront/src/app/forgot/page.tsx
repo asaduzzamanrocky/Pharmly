@@ -20,7 +20,7 @@ export default function ForgotPage() {
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      setError(err instanceof ApiError ? err.message : t("common.wrong"));
     } finally {
       setBusy(false);
     }

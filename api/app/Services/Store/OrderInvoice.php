@@ -112,7 +112,23 @@ class OrderInvoice
     {
         $lang = $this->languageFor($order, $lang);
 
-        return Lang::in((object) ['language' => $lang], fn () => $this->render($order, $lang));
+        $html = Lang::in((object) ['language' => $lang], fn () => $this->render($order, $lang));
+
+        // Bangla numerals only when the shop turned them on (Settings > Business) and the invoice is in Bangla. Only text between tags changes.
+        return $lang === 'bn' && $this->settings->all()['bangla_digits'] === '1' ? $this->banglaDigits($html) : $html;
+    }
+
+    /** 0-9 -> ০-৯ in the visible text (never inside tags or the style block). */
+    public function banglaDigits(string $html): string
+    {
+        $parts = preg_split('/(<style.*?<\/style>|<span class="keep">.*?<\/span>|<[^>]*>)/s', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) {
+                $parts[$i] = strtr($part, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
+            }
+        }
+
+        return implode('', $parts);
     }
 
     private function render(Order $order, string $lang): string
@@ -120,17 +136,19 @@ class OrderInvoice
         $d = $this->data($order);
         $e = fn ($s) => $this->e($s);
         $m = fn ($v) => $this->money($v);
+        // Names, phone numbers, BIN, licence and order numbers keep their digits (0-9) even when Bangla numerals are on.
+        $k = fn ($s) => '<span class="keep">'.$this->e($s).'</span>';
 
         $rows = '';
         foreach ($d['lines'] as $l) {
-            $rows .= '<tr><td>'.$e($l['name']).'</td><td class="r">'.$l['qty'].' '.$e($this->word($l['unit'])).'</td><td class="r">'.$m($l['pack_price']).'</td><td class="r">'.$e($l['vat_rate']).'%</td><td class="r">'.$m($l['vat']).'</td><td class="r">'.$m($l['total']).'</td></tr>';
+            $rows .= '<tr><td>'.$k($l['name']).'</td><td class="r">'.$l['qty'].' '.$e($this->word($l['unit'])).'</td><td class="r">'.$m($l['pack_price']).'</td><td class="r">'.$e($l['vat_rate']).'%</td><td class="r">'.$m($l['vat']).'</td><td class="r">'.$m($l['total']).'</td></tr>';
         }
         $vat = '';
         foreach ($d['vat_by_rate'] as $rate => $x) {
             $vat .= '<tr><td>'.$e(__('VAT :rate% on :amount', ['rate' => (string) (float) $rate, 'amount' => $m($x['net'])])).'</td><td class="r">'.$m($x['vat']).'</td></tr>';
         }
         $seller = $d['seller'];
-        $addr = $d['address'] ? $e(implode(', ', $d['address'])) : $e(__('Store pickup'));
+        $addr = $d['address'] ? $k(implode(', ', $d['address'])) : $e(__('Store pickup'));
         $title = $d['title'] === 'TAX INVOICE' ? __('TAX INVOICE') : __('RECEIPT');
         $status = $this->word(str_replace('_', ' ', $d['payment']['status']));
 
@@ -141,11 +159,11 @@ class OrderInvoice
             th, td { border-bottom: 1px solid #ccc; padding: 4px 5px; vertical-align: top; } .r { text-align: right; }
             .b td { font-weight: bold; background: #f6f6f6; } .m { color: #555; font-size: 9px; } .box { margin: 8px 0; }
         </style></head><body data-language="'.$lang.'">
-            <table><tr><td style="border:0"><h1>'.$e($seller['name']).'</h1>
-                <div class="m">'.$e($seller['address']).($seller['phone'] ? ' &middot; '.$e(__('Phone')).' '.$e($seller['phone']) : '').'</div>
-                <div class="m">'.($seller['bin'] ? $e(__('BIN')).' '.$e($seller['bin']) : '').($seller['licence'] ? ' &middot; '.$e(__('Drug licence')).' '.$e($seller['licence']) : '').'</div></td>
-                <td style="border:0" class="t">'.$e($title).'<div class="m" style="font-weight:normal">'.$e(__('Order')).' '.$e($d['order_no']).'<br>'.$e($d['date']).' (Asia/Dhaka)</div></td></tr></table>
-            <div class="box"><b>'.$e(__('Customer')).':</b> '.$e((string) $d['customer']['name']).' '.$e((string) $d['customer']['phone']).'<br><b>'.$e(__('Deliver to')).':</b> '.$addr
+            <table><tr><td style="border:0"><h1>'.$k($seller['name']).'</h1>
+                <div class="m">'.$k($seller['address']).($seller['phone'] ? ' &middot; '.$e(__('Phone')).' '.$k($seller['phone']) : '').'</div>
+                <div class="m">'.($seller['bin'] ? $e(__('BIN')).' '.$k($seller['bin']) : '').($seller['licence'] ? ' &middot; '.$e(__('Drug licence')).' '.$k($seller['licence']) : '').'</div></td>
+                <td style="border:0" class="t">'.$e($title).'<div class="m" style="font-weight:normal">'.$e(__('Order')).' '.$k($d['order_no']).'<br>'.$e($d['date']).' (Asia/Dhaka)</div></td></tr></table>
+            <div class="box"><b>'.$e(__('Customer')).':</b> '.$k((string) $d['customer']['name']).' '.$k((string) $d['customer']['phone']).'<br><b>'.$e(__('Deliver to')).':</b> '.$addr
             .($d['zone'] ? '<br><b>'.$e(__('Delivery zone')).':</b> '.$e($d['zone']['name']).($d['zone']['eta'] ? ' ('.$e($d['zone']['eta']).')' : '') : '').'</div>
             <table><thead><tr><th>'.$e(__('Item')).'</th><th class="r">'.$e(__('Qty')).'</th><th class="r">'.$e(__('Price per pack')).'</th><th class="r">'.$e(__('VAT %')).'</th><th class="r">'.$e(__('VAT')).'</th><th class="r">'.$e(__('Total')).'</th></tr></thead><tbody>'.$rows.'</tbody></table>
             <table style="width:55%;margin-left:45%;margin-top:8px">
@@ -154,7 +172,7 @@ class OrderInvoice
                 <tr><td>'.$e(__('Delivery charge')).' <span class="m">'.$e(__('(separate line, not part of the goods VAT)')).'</span></td><td class="r">'.$m($d['delivery_charge']).'</td></tr>
                 <tr class="b"><td>'.$e(__('TOTAL (BDT)')).'</td><td class="r">'.$m($d['total']).'</td></tr>
             </table>
-            <p class="m">'.$e(__('Payment')).': '.$e(strtoupper($d['payment']['method'])).' &middot; '.$e($status).($d['payment']['reference'] ? ' ('.$e($d['payment']['reference']).')' : '')
+            <p class="m">'.$e(__('Payment')).': '.$e(strtoupper($d['payment']['method'])).' &middot; '.$e($status).($d['payment']['reference'] ? ' ('.$k($d['payment']['reference']).')' : '')
             .($d['cash_to_collect'] > 0 ? '<br><b>'.$e(__('Cash to collect on delivery')).': BDT '.$m($d['cash_to_collect']).'</b>' : '').'</p>
             <p class="m">'.$e(__('All amounts are in BDT.')).'</p>
         </body></html>';

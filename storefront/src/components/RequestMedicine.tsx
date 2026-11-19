@@ -62,7 +62,7 @@ export default function RequestMedicine({ medicine }: { medicine?: { id: number;
     } catch (err) {
       if (err instanceof ApiError && err.code === "phone_not_verified") router.push(`/verify?next=${encodeURIComponent(path)}`);
       else if (err instanceof ApiError && err.status === 429) setError(t("req.slow"));
-      else setError(err instanceof ApiError ? (Object.values(err.errors)[0]?.[0] ?? err.message) : "Failed.");
+      else setError(err instanceof ApiError ? (Object.values(err.errors)[0]?.[0] ?? err.message) : t("common.failed"));
     } finally {
       setBusy(false);
     }

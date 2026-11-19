@@ -35,6 +35,7 @@ class BusinessSettings
         'task_note_retention_days' => '90',  // closed agent tasks older than this (counted from closing) lose notes and personal text; minimum 30
         'audit_retention_days' => '365',     // audit rows older than this lose personal free text (never deleted); minimum 90
         'delivery_zones_enabled' => '0',     // 1 = online delivery uses zones, partners and rates (an order needs a deliverable area or pickup); 0 = the flat delivery_fee below
+        'bangla_digits' => '0',              // 1 = Bangla numerals (০-৯) are shown when the language is Bangla; 0 (default) = 0-9 as today
         'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders
     ];
 

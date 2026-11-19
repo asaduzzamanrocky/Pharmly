@@ -5,7 +5,24 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+/** 0-9 -> ০-৯ (only the digits; letters, signs and separators stay). */
+export function banglaDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+/** Set by the language provider: true when the language is Bangla AND the shop turned "Bangla numerals" on. Default: digits as today. */
+let useBanglaDigits = false;
+export function setBanglaDigits(on: boolean) {
+  useBanglaDigits = on;
+}
+
 export function formatCurrency(amount: number | string): string {
+  const text = formatCurrencyPlain(amount);
+  return useBanglaDigits ? banglaDigits(text) : text;
+}
+
+function formatCurrencyPlain(amount: number | string): string {
   const value = typeof amount === "string" ? parseFloat(amount) : amount;
   // Bangladeshi Taka, with South Asian digit grouping (e.g. ৳1,23,456.00)
   return "৳" + (Number.isFinite(value) ? value : 0).toLocaleString("en-IN", {

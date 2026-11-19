@@ -6,7 +6,7 @@
 // seller name, address and BIN, invoice number, date and time, item, quantity, price, VAT, total).
 
 import { toast } from "sonner";
-import { formatCurrency } from "@/lib/utils";
+import { banglaDigits, formatCurrency } from "@/lib/utils";
 import { METHOD_LABEL, type SaleMethod, type SaleUnitKey } from "@/lib/pos";
 import { FALLBACK_SETTINGS, getBusinessSettings, type BusinessSettings } from "@/lib/settings";
 
@@ -119,6 +119,8 @@ const BANGLA_FONT_CSS = `
 const toPaisa = (v: string | number) => Math.round(Number(v) * 100);
 const fromPaisa = (p: number) => p / 100;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Names, phone numbers, BIN, licence and invoice numbers keep their digits (0-9) even when Bangla numerals are on. */
+const keep = (s: string) => `<span class="keep">${esc(s)}</span>`;
 const rateText = (rate: string) => `${Number(rate)}%`;
 
 /** The receipt as a complete HTML document. Pure: the same sale always gives the same page. */
@@ -152,7 +154,7 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
   const itemRows = [...lines.values()]
     .map(
       (r) => `<div class="item">
-        <div class="name">${esc(r.name)}</div>
+        <div class="name">${keep(r.name)}</div>
         <div class="row"><span>${r.qty} ${t.unit[r.unit]} &times; ${formatCurrency(fromPaisa(r.unitPrice))}${Number(r.rate) > 0 ? ` &middot; ${t.vat} ${rateText(r.rate)}` : ""}</span><span>${formatCurrency(fromPaisa(r.total))}</span></div>
       </div>`,
     )
@@ -176,7 +178,7 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
   const payRows = sale.payments
     .map(
       (p) =>
-        `<div class="row"><span>${esc(t.method[p.method])}${p.reference ? ` (${esc(p.reference)})` : ""}</span><span>${formatCurrency(p.amount)}</span></div>`,
+        `<div class="row"><span>${esc(t.method[p.method])}${p.reference ? ` (${keep(p.reference)})` : ""}</span><span>${formatCurrency(p.amount)}</span></div>`,
     )
     .join("");
   const changeRows =
@@ -186,15 +188,15 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
       : "";
 
   const header = [
-    settings.shop_address && `<div class="small">${esc(settings.shop_address)}</div>`,
-    settings.shop_phone && `<div class="small">${t.phone}: ${esc(settings.shop_phone)}</div>`,
-    settings.bin && `<div class="small bold">${t.bin}: ${esc(settings.bin)}</div>`,
-    settings.licence_no && `<div class="small">${t.licence}: ${esc(settings.licence_no)}</div>`,
+    settings.shop_address && `<div class="small">${keep(settings.shop_address)}</div>`,
+    settings.shop_phone && `<div class="small">${t.phone}: ${keep(settings.shop_phone)}</div>`,
+    settings.bin && `<div class="small bold">${t.bin}: ${keep(settings.bin)}</div>`,
+    settings.licence_no && `<div class="small">${t.licence}: ${keep(settings.licence_no)}</div>`,
   ]
     .filter(Boolean)
     .join("");
 
-  return `<!DOCTYPE html><html lang="${options.lang}"><head><meta charset="utf-8"><title>${esc(sale.invoice_no)}</title><style>${options.lang === "bn" ? BANGLA_FONT_CSS : ""}
+  const html = `<!DOCTYPE html><html lang="${options.lang}"><head><meta charset="utf-8"><title>${esc(sale.invoice_no)}</title><style>${options.lang === "bn" ? BANGLA_FONT_CSS : ""}
     @page { size: ${options.width}mm auto; margin: 0; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { width: ${narrow ? 54 : 76}mm; margin: 0 auto; padding: 2mm 0; font-family: ${options.lang === "bn" ? `'${BANGLA_FONT_FAMILY}', ` : ""}'Nirmala UI', 'Segoe UI', Arial, sans-serif;
@@ -209,13 +211,13 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
     .total { font-size: ${narrow ? 12 : 14}px; font-weight: 800; }
     .foot { margin-top: 4px; }
   </style></head><body>
-    <div class="c shop">${esc(settings.shop_name)}</div>
+    <div class="c shop">${keep(settings.shop_name)}</div>
     <div class="c">${header}</div>
     <div class="c title">${title}</div><hr>
-    <div class="row"><span>${t.invoice}</span><span class="bold">${esc(sale.invoice_no)}</span></div>
+    <div class="row"><span>${t.invoice}</span><span class="bold">${keep(sale.invoice_no)}</span></div>
     <div class="row"><span>${t.date}</span><span>${esc(when)}</span></div>
-    ${cashier ? `<div class="row"><span>${t.cashier}</span><span>${esc(cashier)}</span></div>` : ""}
-    ${sale.customer ? `<div class="row"><span>${t.customer}</span><span>${esc(sale.customer.name)}</span></div>` : ""}
+    ${cashier ? `<div class="row"><span>${t.cashier}</span><span>${keep(cashier)}</span></div>` : ""}
+    ${sale.customer ? `<div class="row"><span>${t.customer}</span><span>${keep(sale.customer.name)}</span></div>` : ""}
     <hr>
     <div class="row bold"><span>${t.item}</span><span>${t.total}</span></div>
     ${itemRows}<hr>
@@ -229,6 +231,8 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
     <hr>
     <div class="c foot">${esc(settings.receipt_footer)}</div>
   </body></html>`;
+  // Bangla numerals only when the shop asked for them; only the visible text changes (never tags or the style block).
+  return options.lang === "bn" && settings.bangla_digits === "1" ? html.split(/(<style[\s\S]*?<\/style>|<span class="keep">[\s\S]*?<\/span>|<[^>]*>)/).map((part, i) => (i % 2 === 0 ? banglaDigits(part) : part)).join("") : html;
 }
 
 /**

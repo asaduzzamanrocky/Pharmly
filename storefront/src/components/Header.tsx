@@ -65,7 +65,7 @@ export default function Header({ shopName }: { shopName: string }) {
           <button
             onClick={() => setLang(lang === "en" ? "bn" : "en")}
             className="rounded-md border border-white/30 px-2 py-1 text-xs"
-            aria-label="Switch language"
+            aria-label={t("nav.switchLang")}
           >
             {lang === "en" ? "বাংলা" : "English"}
           </button>
@@ -73,7 +73,7 @@ export default function Header({ shopName }: { shopName: string }) {
             {t("nav.cart")}
             {count > 0 && <span className="ml-1.5 rounded-full bg-primary text-primary-foreground px-1.5 text-xs">{count}</span>}
           </Link>
-          <button className="md:hidden rounded-md border border-white/30 px-2 py-1 text-sm" onClick={() => setMenu((m) => !m)} aria-label="Menu">
+          <button className="md:hidden rounded-md border border-white/30 px-2 py-1 text-sm" onClick={() => setMenu((m) => !m)} aria-label={t("nav.menu")}>
             {menu ? "✕" : "☰"}
           </button>
         </div>

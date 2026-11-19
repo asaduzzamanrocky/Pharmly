@@ -240,6 +240,7 @@ class BusinessSettingsApiTest extends TestCase
             'request_retention_days' => '90',
             'task_note_retention_days' => '90',
             'delivery_zones_enabled' => '0',
+            'bangla_digits' => '0',
             'delivery_fee' => '60.00',
         ]);
     }

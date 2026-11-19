@@ -31,7 +31,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       // A new account must prove its phone number first.
       router.push(mode === "register" ? `/verify?next=${encodeURIComponent(next)}` : next);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      setError(err instanceof ApiError ? err.message : t("common.wrong"));
     } finally {
       setBusy(false);
     }

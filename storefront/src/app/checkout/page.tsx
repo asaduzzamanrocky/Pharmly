@@ -106,7 +106,7 @@ function Checkout() {
             return;
           }
           setNoArea(null);
-          setError(e instanceof ApiError ? e.message : "Could not check your cart.");
+          setError(e instanceof ApiError ? e.message : t("checkout.cartCheckFailed"));
         });
     }, 0);
     return () => {
@@ -171,7 +171,7 @@ function Checkout() {
         router.push("/verify?next=%2Fcheckout");
         return;
       }
-      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      setError(err instanceof ApiError ? err.message : t("common.wrong"));
       setBusy(false);
     }
   };

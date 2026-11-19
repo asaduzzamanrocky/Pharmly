@@ -31,7 +31,7 @@ function OrderPage() {
       api
         .get<Order>(`orders/${orderNo}`)
         .then(setOrder)
-        .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load.")),
+        .catch((e) => setError(e instanceof ApiError ? e.message : t("common.loadFailed"))),
     [orderNo],
   );
 
@@ -47,7 +47,7 @@ function OrderPage() {
       await fn();
       await load();
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : "Something went wrong.");
+      setMsg(e instanceof ApiError ? e.message : t("common.wrong"));
     } finally {
       setBusy(false);
     }
@@ -171,7 +171,7 @@ function OrderPage() {
           </button>
         )}
         {!cancelled && (
-          <button className="btn btn-outline" onClick={() => openInvoice(order.order_no).catch(() => setMsg("The invoice is not available."))}>
+          <button className="btn btn-outline" onClick={() => openInvoice(order.order_no).catch(() => setMsg(t("orders.invoiceUnavailable")))}>
             {t("ord.invoice")}
           </button>
         )}

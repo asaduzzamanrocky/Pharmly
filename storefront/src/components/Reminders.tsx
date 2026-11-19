@@ -49,7 +49,7 @@ export default function Reminders() {
       await fn();
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Something went wrong.");
+      setError(e instanceof ApiError ? e.message : t("common.wrong"));
     }
   };
 

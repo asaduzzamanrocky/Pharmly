@@ -32,6 +32,7 @@ class CatalogueController extends Controller
             'delivery_zones_enabled' => $s['delivery_zones_enabled'] === '1',
             'prices_include_vat' => $s['prices_include_vat'] === '1',
             'online_rx_enabled' => $s['online_rx_enabled'] === '1',
+            'bangla_digits' => $s['bangla_digits'] === '1',
             'payment_methods' => $payments->keys(),
         ]);
     }
