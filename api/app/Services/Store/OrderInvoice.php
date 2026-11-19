@@ -4,17 +4,21 @@ namespace App\Services\Store;
 
 use App\Models\Order;
 use App\Services\BusinessSettings;
+use App\Support\Lang;
 use App\Support\Money;
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 
 /**
  * The invoice of an online order as a PDF (A4), following the receipt rules of the POS:
  * the title is "TAX INVOICE" only when the shop turned `tax_invoice_enabled` on (otherwise "RECEIPT"), the seller's name, address,
  * BIN and drug licence are printed, VAT is shown per line and per rate, and the order remembers its own VAT mode.
  * The delivery charge is its OWN line below the goods, outside the goods VAT (it is not part of the VAT breakdown).
- * The PDF font has no taka sign, so money is labelled BDT, and Bangla text needs a Bangla font that the PDF does not embed:
- * the invoice is printed in English.
+ * Language: English or Bangla (the customer's saved language, or ?lang= when staff print it). The PDF is made with mPDF, which shapes Bangla
+ * conjuncts correctly, and embeds Hind Siliguri (Latin + Bangla, SIL Open Font License, resources/fonts) for Bangla invoices; English invoices use DejaVu Sans.
+ * Medicine names, numbers, order numbers, phone numbers and amounts are never translated. Money is labelled BDT (the same in both languages).
  */
 class OrderInvoice
 {
@@ -84,7 +88,34 @@ class OrderInvoice
         ];
     }
 
-    public function html(Order $order): string
+    /** The language of the invoice: the one asked for, else the customer's saved online-account language, else English. */
+    public function languageFor(Order $order, ?string $asked = null): string
+    {
+        if ($asked !== null && $asked !== '') {
+            return Lang::normalize($asked);
+        }
+
+        return Lang::normalize($order->customer?->language);
+    }
+
+    /** Fixed words of the invoice that come from codes (units, payment status), as translatable texts. */
+    private function word(string $code): string
+    {
+        return match ($code) {
+            'unit' => __('pc'), 'strip' => __('strip'), 'box' => __('box'),
+            'paid' => __('paid'), 'unpaid' => __('unpaid'), 'pending' => __('pending'), 'refund due' => __('refund due'), 'refunded' => __('refunded'),
+            default => $code,
+        };
+    }
+
+    public function html(Order $order, ?string $lang = null): string
+    {
+        $lang = $this->languageFor($order, $lang);
+
+        return Lang::in((object) ['language' => $lang], fn () => $this->render($order, $lang));
+    }
+
+    private function render(Order $order, string $lang): string
     {
         $d = $this->data($order);
         $e = fn ($s) => $this->e($s);
@@ -92,53 +123,67 @@ class OrderInvoice
 
         $rows = '';
         foreach ($d['lines'] as $l) {
-            $rows .= '<tr><td>'.$e($l['name']).'</td><td class="r">'.$l['qty'].' '.$e($l['unit']).'</td><td class="r">'.$m($l['pack_price']).'</td><td class="r">'.$e($l['vat_rate']).'%</td><td class="r">'.$m($l['vat']).'</td><td class="r">'.$m($l['total']).'</td></tr>';
+            $rows .= '<tr><td>'.$e($l['name']).'</td><td class="r">'.$l['qty'].' '.$e($this->word($l['unit'])).'</td><td class="r">'.$m($l['pack_price']).'</td><td class="r">'.$e($l['vat_rate']).'%</td><td class="r">'.$m($l['vat']).'</td><td class="r">'.$m($l['total']).'</td></tr>';
         }
         $vat = '';
         foreach ($d['vat_by_rate'] as $rate => $x) {
-            $vat .= '<tr><td>VAT '.$e((string) (float) $rate).'% on '.$m($x['net']).'</td><td class="r">'.$m($x['vat']).'</td></tr>';
+            $vat .= '<tr><td>'.$e(__('VAT :rate% on :amount', ['rate' => (string) (float) $rate, 'amount' => $m($x['net'])])).'</td><td class="r">'.$m($x['vat']).'</td></tr>';
         }
         $seller = $d['seller'];
-        $addr = $d['address'] ? $e(implode(', ', $d['address'])) : 'Store pickup';
+        $addr = $d['address'] ? $e(implode(', ', $d['address'])) : $e(__('Store pickup'));
+        $title = $d['title'] === 'TAX INVOICE' ? __('TAX INVOICE') : __('RECEIPT');
+        $status = $this->word(str_replace('_', ' ', $d['payment']['status']));
 
         return '<html><head><meta charset="utf-8"><style>
-            body { font-family: "DejaVu Sans", sans-serif; font-size: 10px; color: #111; }
+            body { font-family: '.($lang === 'bn' ? 'hindsiliguri' : 'dejavusans').', sans-serif; font-size: 10px; color: #111; }
             h1 { font-size: 17px; margin: 0 0 2px; } .t { font-size: 14px; font-weight: bold; text-align: right; }
             table { width: 100%; border-collapse: collapse; } th { background: #eee; font-size: 9px; text-align: left; }
             th, td { border-bottom: 1px solid #ccc; padding: 4px 5px; vertical-align: top; } .r { text-align: right; }
             .b td { font-weight: bold; background: #f6f6f6; } .m { color: #555; font-size: 9px; } .box { margin: 8px 0; }
-        </style></head><body>
+        </style></head><body data-language="'.$lang.'">
             <table><tr><td style="border:0"><h1>'.$e($seller['name']).'</h1>
-                <div class="m">'.$e($seller['address']).($seller['phone'] ? ' &middot; Phone '.$e($seller['phone']) : '').'</div>
-                <div class="m">'.($seller['bin'] ? 'BIN '.$e($seller['bin']) : '').($seller['licence'] ? ' &middot; Drug licence '.$e($seller['licence']) : '').'</div></td>
-                <td style="border:0" class="t">'.$e($d['title']).'<div class="m" style="font-weight:normal">Order '.$e($d['order_no']).'<br>'.$e($d['date']).' (Asia/Dhaka)</div></td></tr></table>
-            <div class="box"><b>Customer:</b> '.$e((string) $d['customer']['name']).' '.$e((string) $d['customer']['phone']).'<br><b>Deliver to:</b> '.$addr
-            .($d['zone'] ? '<br><b>Delivery zone:</b> '.$e($d['zone']['name']).($d['zone']['eta'] ? ' ('.$e($d['zone']['eta']).')' : '') : '').'</div>
-            <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price per pack</th><th class="r">VAT %</th><th class="r">VAT</th><th class="r">Total</th></tr></thead><tbody>'.$rows.'</tbody></table>
+                <div class="m">'.$e($seller['address']).($seller['phone'] ? ' &middot; '.$e(__('Phone')).' '.$e($seller['phone']) : '').'</div>
+                <div class="m">'.($seller['bin'] ? $e(__('BIN')).' '.$e($seller['bin']) : '').($seller['licence'] ? ' &middot; '.$e(__('Drug licence')).' '.$e($seller['licence']) : '').'</div></td>
+                <td style="border:0" class="t">'.$e($title).'<div class="m" style="font-weight:normal">'.$e(__('Order')).' '.$e($d['order_no']).'<br>'.$e($d['date']).' (Asia/Dhaka)</div></td></tr></table>
+            <div class="box"><b>'.$e(__('Customer')).':</b> '.$e((string) $d['customer']['name']).' '.$e((string) $d['customer']['phone']).'<br><b>'.$e(__('Deliver to')).':</b> '.$addr
+            .($d['zone'] ? '<br><b>'.$e(__('Delivery zone')).':</b> '.$e($d['zone']['name']).($d['zone']['eta'] ? ' ('.$e($d['zone']['eta']).')' : '') : '').'</div>
+            <table><thead><tr><th>'.$e(__('Item')).'</th><th class="r">'.$e(__('Qty')).'</th><th class="r">'.$e(__('Price per pack')).'</th><th class="r">'.$e(__('VAT %')).'</th><th class="r">'.$e(__('VAT')).'</th><th class="r">'.$e(__('Total')).'</th></tr></thead><tbody>'.$rows.'</tbody></table>
             <table style="width:55%;margin-left:45%;margin-top:8px">
-                <tr><td>Goods (excl. VAT)</td><td class="r">'.$m($d['goods_net']).'</td></tr>'.$vat.'
-                <tr><td>Goods total'.($d['prices_include_vat'] ? ' (prices include VAT)' : ' (VAT added to the prices)').'</td><td class="r">'.$m($d['goods_total']).'</td></tr>
-                <tr><td>Delivery charge <span class="m">(separate line, not part of the goods VAT)</span></td><td class="r">'.$m($d['delivery_charge']).'</td></tr>
-                <tr class="b"><td>TOTAL (BDT)</td><td class="r">'.$m($d['total']).'</td></tr>
+                <tr><td>'.$e(__('Goods (excl. VAT)')).'</td><td class="r">'.$m($d['goods_net']).'</td></tr>'.$vat.'
+                <tr><td>'.$e($d['prices_include_vat'] ? __('Goods total (prices include VAT)') : __('Goods total (VAT added to the prices)')).'</td><td class="r">'.$m($d['goods_total']).'</td></tr>
+                <tr><td>'.$e(__('Delivery charge')).' <span class="m">'.$e(__('(separate line, not part of the goods VAT)')).'</span></td><td class="r">'.$m($d['delivery_charge']).'</td></tr>
+                <tr class="b"><td>'.$e(__('TOTAL (BDT)')).'</td><td class="r">'.$m($d['total']).'</td></tr>
             </table>
-            <p class="m">Payment: '.$e(strtoupper($d['payment']['method'])).' &middot; '.$e(str_replace('_', ' ', $d['payment']['status'])).($d['payment']['reference'] ? ' ('.$e($d['payment']['reference']).')' : '')
-            .($d['cash_to_collect'] > 0 ? '<br><b>Cash to collect on delivery: BDT '.$m($d['cash_to_collect']).'</b>' : '').'</p>
-            <p class="m">All amounts are in BDT.</p>
+            <p class="m">'.$e(__('Payment')).': '.$e(strtoupper($d['payment']['method'])).' &middot; '.$e($status).($d['payment']['reference'] ? ' ('.$e($d['payment']['reference']).')' : '')
+            .($d['cash_to_collect'] > 0 ? '<br><b>'.$e(__('Cash to collect on delivery')).': BDT '.$m($d['cash_to_collect']).'</b>' : '').'</p>
+            <p class="m">'.$e(__('All amounts are in BDT.')).'</p>
         </body></html>';
     }
 
     /** The PDF as a binary string. */
-    public function pdf(Order $order): string
+    public function pdf(Order $order, ?string $lang = null): string
     {
-        $options = new Options;
-        $options->set('defaultFont', 'DejaVu Sans');
-        $options->set('isRemoteEnabled', false);
+        $lang = $this->languageFor($order, $lang);
+        $defaults = (new ConfigVariables)->getDefaults();
+        $fonts = (new FontVariables)->getDefaults();
+        $tmp = storage_path('app/mpdf');
+        if (! is_dir($tmp)) {
+            mkdir($tmp, 0775, true);
+        }
 
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($this->html($order));
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'tempDir' => $tmp,
+            'fontDir' => array_merge($defaults['fontDir'], [resource_path('fonts')]),
+            // Hind Siliguri has Latin and Bangla letters and mPDF shapes it correctly (conjuncts, vowel signs, bold). Noto Sans Bengali was tried
+            // first: mPDF cannot read its glyph tables. useOTL turns on the shaping that Bangla needs.
+            'fontdata' => ['hindsiliguri' => ['R' => 'HindSiliguri-Regular.ttf', 'B' => 'HindSiliguri-Bold.ttf', 'useOTL' => 0xFF]] + $fonts['fontdata'],
+            'default_font' => 'dejavusans',
+        ]);
+        $mpdf->SetTitle($order->order_no);
+        $mpdf->WriteHTML($this->html($order, $lang));
 
-        return $dompdf->output();
+        return $mpdf->Output('', Destination::STRING_RETURN);
     }
 }

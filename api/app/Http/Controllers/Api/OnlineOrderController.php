@@ -91,16 +91,16 @@ class OnlineOrderController extends Controller
     }
 
     /** GET /api/online-orders/{order}/invoice - the PDF invoice (Admin, Manager, Pharmacist). */
-    public function invoice(Order $order, OrderInvoice $invoice): Response
+    public function invoice(Request $request, Order $order, OrderInvoice $invoice): Response
     {
         $this->authorize('invoice', $order);
 
-        return $this->pdfResponse($order, $invoice);
+        return $this->pdfResponse($order, $invoice, $request->query('lang'));
     }
 
-    private function pdfResponse(Order $order, OrderInvoice $invoice): Response
+    private function pdfResponse(Order $order, OrderInvoice $invoice, ?string $lang = null): Response
     {
-        return response($invoice->pdf($order), 200, [
+        return response($invoice->pdf($order, $lang), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="invoice-'.$order->order_no.'.pdf"',
             'Cache-Control' => 'private, no-store',

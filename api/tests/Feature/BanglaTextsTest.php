@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Tests\Concerns\FakesBangla;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class BanglaTextsTest extends TestCase
 {
+    use FakesBangla;
     use MakesStoreData;
     use RefreshDatabase;
 
@@ -41,14 +43,14 @@ class BanglaTextsTest extends TestCase
                 $this->t->sent[] = [$phone, $message];
             }
         });
-        app('translator')->addLines([
+        $this->bangla([
             'Your PharmaFlow verification code is :code. It expires in :minutes minutes. Do not share it.' => '[bn] code :code, :minutes min',
             'Your PharmaFlow password reset code is :code. It expires in :minutes minutes. Do not share it.' => '[bn] reset :code, :minutes min',
             ':shop: :medicine is now available. Please visit us or order online.' => '[bn] :shop / :medicine',
             ':shop: it may be time to refill :medicines. Visit us or order online or call :phone. Switch these reminders off any time in your online account.' => '[bn] refill :medicines :phone',
             ':shop: it may be time to refill :medicines. Visit us or order online. Switch these reminders off any time in your online account.' => '[bn] refill :medicines',
             'Only a request marked available can be messaged.' => '[bn] only an available request',
-        ], 'bn');
+        ]);
     }
 
     private function lastText(): string
@@ -158,7 +160,7 @@ class BanglaTextsTest extends TestCase
     public function test_the_chat_replies_in_bangla_when_the_customer_writes_bangla_or_saved_bangla_and_still_hands_health_questions_over(): void
     {
         config(['agents.driver' => 'fake', 'agents.channels.driver' => 'fake']);
-        app('translator')->addLines([CustomerChatAgent::HANDOFF_REPLY => '[bn] a pharmacist will contact you'], 'bn');
+        $this->bangla([CustomerChatAgent::HANDOFF_REPLY => '[bn] a pharmacist will contact you']);
         $agent = app(CustomerChatAgent::class);
 
         $this->assertSame('[bn] a pharmacist will contact you', $agent->handle('whatsapp', '8801700000001', "\u{09A1}\u{09CB}\u{099C} \u{0995}\u{09A4}?"));   // asks "dose?" in Bangla

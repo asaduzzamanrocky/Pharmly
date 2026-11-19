@@ -107,6 +107,15 @@ const LABELS = {
   },
 } as const;
 
+/**
+ * Bangla receipts embed Hind Siliguri (Latin + Bangla, SIL Open Font License, served from /fonts) so the conjuncts print correctly even on a
+ * counter PC that has no Bangla font. A root-relative URL works in the print window and in the settings preview (both inherit the page's origin).
+ */
+export const BANGLA_FONT_FAMILY = "Hind Siliguri";
+const BANGLA_FONT_CSS = `
+    @font-face { font-family: '${BANGLA_FONT_FAMILY}'; font-weight: 400; src: url('/fonts/HindSiliguri-Regular.ttf') format('truetype'); }
+    @font-face { font-family: '${BANGLA_FONT_FAMILY}'; font-weight: 700 800; src: url('/fonts/HindSiliguri-Bold.ttf') format('truetype'); }`;
+
 const toPaisa = (v: string | number) => Math.round(Number(v) * 100);
 const fromPaisa = (p: number) => p / 100;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -185,10 +194,10 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
     .filter(Boolean)
     .join("");
 
-  return `<!DOCTYPE html><html lang="${options.lang}"><head><meta charset="utf-8"><title>${esc(sale.invoice_no)}</title><style>
+  return `<!DOCTYPE html><html lang="${options.lang}"><head><meta charset="utf-8"><title>${esc(sale.invoice_no)}</title><style>${options.lang === "bn" ? BANGLA_FONT_CSS : ""}
     @page { size: ${options.width}mm auto; margin: 0; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { width: ${narrow ? 54 : 76}mm; margin: 0 auto; padding: 2mm 0; font-family: 'Nirmala UI', 'Noto Sans Bengali', 'Segoe UI', Arial, sans-serif;
+    body { width: ${narrow ? 54 : 76}mm; margin: 0 auto; padding: 2mm 0; font-family: ${options.lang === "bn" ? `'${BANGLA_FONT_FAMILY}', ` : ""}'Nirmala UI', 'Segoe UI', Arial, sans-serif;
            font-size: ${narrow ? 10 : 11.5}px; line-height: 1.35; color: #111; }
     .c { text-align: center; } .bold { font-weight: 700; } .small { font-size: ${narrow ? 9 : 10}px; }
     .shop { font-size: ${narrow ? 14 : 17}px; font-weight: 800; }
@@ -245,5 +254,7 @@ export async function printReceipt(sale: ReceiptSale, options: ReceiptOptions = 
   w.document.write(buildReceiptHtml(sale, settings, options));
   w.document.close();
   w.focus();
-  setTimeout(() => w.print(), 300);
+  // Print once the embedded Bangla font is loaded (or after a short wait if the browser cannot tell).
+  const ready = w.document.fonts?.ready ?? Promise.resolve();
+  Promise.race([ready, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(() => w.print(), 100));
 }
