@@ -226,6 +226,17 @@ class CatalogueImporterTest extends TestCase
         $this->assertSame(5, Medicine::count());
     }
 
+    public function test_the_pack_size_column_that_repeats_the_packs_of_the_price_text_does_not_corrupt_a_split_row(): void
+    {
+        $rows = ["1,Caldolin,allopathic,c,Tablet,Calcium,500 mg,Maker,\"Unit Price: ৳ 5.67,(30's pack: ৳ 170.00),,Unit Price: ৳ 5.00,(20's pack: ৳ 100.00),\",\"(30's pack: ৳ 170.00),(20's pack: ৳ 100.00)\""];
+        $this->import($this->file($rows), apply: true);
+
+        $a = Medicine::where('name', "Caldolin (30's pack)")->firstOrFail();
+        $b = Medicine::where('name', "Caldolin (20's pack)")->firstOrFail();
+        $this->assertSame([30, 1, '5.67'], [$a->units_per_strip, $a->strips_per_box, $a->selling_price]);
+        $this->assertSame([20, 1, '5.00'], [$b->units_per_strip, $b->strips_per_box, $b->selling_price]);   // not 1 and 1 with a pack-gap
+    }
+
     // ---- price limits ----
 
     public function test_prices_zero_missing_and_over_the_limit_are_skipped_and_high_ones_are_listed_for_review(): void

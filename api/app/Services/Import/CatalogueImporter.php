@@ -258,7 +258,12 @@ class CatalogueImporter
                 $sell = $sellCol !== '' ? (int) round((float) str_replace(',', '', $sellCol) * 100) : null;
                 $variants[] = ['label' => null, 'identity' => '', 'container' => null, 'price' => $sell ?? $mrp, 'mrp' => $mrp ?? $sell, 'units' => 1, 'strips' => 1, 'gap' => null, 'warnings' => []];
             } else {
-                $parsed = PackParser::parse(trim($get($row, 'price_text').' '.$get($row, 'pack_text')));
+                // The pack text usually repeats the packs that the price text already has: it is only added when the price text has none.
+                $text = $get($row, 'price_text');
+                if (! preg_match('/pack\s*:/i', $text)) {
+                    $text = trim($text.' '.$get($row, 'pack_text'));
+                }
+                $parsed = PackParser::parse($text);
                 if ($parsed['status'] !== 'ok') {
                     $addError(['zero' => 'zero_price', 'unclear' => 'price_unclear', 'no_price' => 'no_price'][$parsed['status']], $parsed['reason']);
 
@@ -379,9 +384,10 @@ class CatalogueImporter
         $plan = $this->plan($records, $defaults);
         $report = [
             'rows_read' => $rowsRead,
-            'rows_ok' => count($records),
+            'rows_ok' => $rowsRead - array_sum(array_column($errors, 'count')),
+            'medicines' => count($records),               // one row can become several medicines (split rows)
             'would_create' => $plan['create'], 'would_update' => $plan['update'], 'unchanged' => $plan['unchanged'],
-            'skipped' => $rowsRead - count($records),
+            'skipped' => array_sum(array_column($errors, 'count')),
             'errors' => $errors,
             'new_generics' => $plan['new_generics'], 'new_manufacturers' => $plan['new_brands'], 'new_categories' => $plan['new_categories'], 'new_units' => $plan['new_units'],
             'dosage_forms' => count($forms),

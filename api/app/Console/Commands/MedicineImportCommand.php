@@ -88,10 +88,12 @@ class MedicineImportCommand extends Command
     {
         $this->table(['Result', 'Rows'], [
             ['rows read', $r['rows_read']],
+            ['rows that can be imported', $r['rows_ok']],
+            ['medicines they make (split rows make several)', $r['medicines']],
             [$apply ? 'created' : 'would create', $apply ? $r['created'] : $r['would_create']],
             [$apply ? 'updated' : 'would update', $apply ? $r['updated'] : $r['would_update']],
             ['unchanged', $r['unchanged']],
-            ['skipped (bad rows)', $r['skipped']],
+            ['rows not imported (bad rows)', $r['skipped']],
             ['new generics', $r['new_generics']],
             ['new manufacturers', $r['new_manufacturers']],
             ['new categories', $r['new_categories']],
