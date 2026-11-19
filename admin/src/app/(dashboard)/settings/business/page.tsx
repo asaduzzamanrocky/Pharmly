@@ -280,6 +280,22 @@ export default function BusinessSettingsPage() {
           <input
             type="checkbox"
             className="mt-1"
+            aria-label="Use delivery zones"
+            disabled={!canEdit}
+            checked={form.delivery_zones_enabled === "1"}
+            onChange={(e) => setForm((f) => ({ ...f, delivery_zones_enabled: e.target.checked ? "1" : "0" }))}
+          />
+          <span>
+            <span className="font-medium text-foreground">Use delivery zones</span>
+            <span className="block text-muted-foreground">
+              On: the customer picks division, district and area; the charge, time and cash-on-delivery rule come from the zone (Settings &gt; Delivery), and an order with no deliverable area must use store pickup. Off: the flat fee above is used. Admin only, audited.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
             disabled={!canEdit}
             checked={form.online_rx_enabled === "1"}
             onChange={(e) => setForm((f) => ({ ...f, online_rx_enabled: e.target.checked ? "1" : "0" }))}

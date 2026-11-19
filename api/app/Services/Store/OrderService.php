@@ -5,6 +5,8 @@ namespace App\Services\Store;
 use App\Agents\AgentTriggers;
 use App\Models\Customer;
 use App\Models\Delivery;
+use App\Models\DeliveryPartner;
+use App\Models\Location;
 use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -16,6 +18,7 @@ use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
 use App\Services\Couriers\CourierManager;
+use App\Services\DeliveryCharges;
 use App\Services\StockService;
 use App\Support\BranchContext;
 use App\Support\Money;
@@ -42,7 +45,7 @@ class OrderService
      * @param  array<int,array{medicine_id:int,sale_unit:string,quantity:int}>  $items
      * @return array{lines:array<int,array<string,mixed>>,subtotal:int,tax:int,delivery_fee:int,total:int,requires_prescription:bool,prices_include_vat:bool}
      */
-    public function quote(array $items, string $deliveryOption): array
+    public function quote(array $items, string $deliveryOption, array $where = []): array
     {
         $medicines = Medicine::with('generic')->whereIn('id', collect($items)->pluck('medicine_id'))->get()->keyBy('id');
         $stock = $this->catalogue->stockFor($medicines->keys());
@@ -111,13 +114,25 @@ class OrderService
             throw ValidationException::withMessages($errors);
         }
 
-        $fee = $deliveryOption === 'delivery' ? Money::toPaisa($this->settings->all()['delivery_fee']) : 0;
+        // Delivery: with zones switched on the charge comes from the zone and rate of the address (or the order is refused); otherwise the flat fee.
+        $delivery = null;
+        $charges = app(DeliveryCharges::class);
+        if ($deliveryOption === 'delivery' && $charges->enabled()) {
+            $delivery = $charges->quote($where['district_id'] ?? null, $where['area_id'] ?? null, (int) array_sum(array_column($lines, 'quantity')), $subtotal + $tax);
+            if (! $delivery['deliverable']) {
+                throw ValidationException::withMessages(['delivery_area' => $delivery['message']]);
+            }
+            $fee = $delivery['charge'];
+        } else {
+            $fee = $deliveryOption === 'delivery' ? Money::toPaisa($this->settings->all()['delivery_fee']) : 0;
+        }
 
         return [
             'lines' => $lines,
             'subtotal' => $subtotal,
             'tax' => $tax,
             'delivery_fee' => $fee,
+            'delivery' => $delivery,
             'total' => $subtotal + $tax + $fee,
             'requires_prescription' => $rx,
             'prices_include_vat' => $includeVat,
@@ -128,8 +143,15 @@ class OrderService
     public function place(StoreAccount $account, array $data): Order
     {
         return DB::transaction(function () use ($account, $data) {
-            $quote = $this->quote($data['items'], $data['delivery_option']);
+            $quote = $this->quote($data['items'], $data['delivery_option'], $data['delivery_option'] === 'delivery' ? (array) ($data['address'] ?? []) : []);
             $ship = $data['delivery_option'] === 'delivery' ? $data['address'] : [];
+            $zone = $quote['delivery'];
+            if ($zone && ! $zone['cod_allowed'] && $data['payment_method'] === 'cod') {
+                throw ValidationException::withMessages(['payment_method' => 'Cash on delivery is not available for this area. Please pay online or choose store pickup.']);
+            }
+            // The place the customer picked (zones on): the names come from the locations, not from typed text.
+            [$shipDistrict, $shipArea] = $zone ? app(DeliveryCharges::class)->locations($ship['district_id'] ?? null, $ship['area_id'] ?? null) : [null, null];
+            $shipDivision = $shipDistrict ? Location::query()->whereKey($shipDistrict->parent_id)->value('name') : null;
 
             $order = Order::create([
                 'order_no' => 'TMP-'.bin2hex(random_bytes(8)),
@@ -148,8 +170,14 @@ class OrderService
                 'ship_name' => $ship['recipient_name'] ?? null,
                 'ship_phone' => isset($ship['recipient_phone']) ? Customer::normalizePhone($ship['recipient_phone']) : null,
                 'ship_address' => $ship['address_line'] ?? null,
-                'ship_area' => $ship['area'] ?? null,
-                'ship_city' => $ship['city'] ?? null,
+                'ship_area' => $shipArea?->name ?? ($ship['area'] ?? null),
+                'ship_city' => $shipDistrict?->name ?? ($ship['city'] ?? null),
+                'ship_division' => $shipDivision,
+                'ship_district' => $shipDistrict?->name,
+                'delivery_zone_id' => $zone['zone_id'] ?? null,
+                'delivery_partner_id' => $zone['partner_id'] ?? null,
+                'delivery_zone_name' => $zone['zone_name'] ?? null,
+                'delivery_eta' => $zone['estimated_time'] ?? null,
                 'note' => $data['note'] ?? null,
                 'requires_prescription' => $quote['requires_prescription'],
             ]);
@@ -241,6 +269,8 @@ class OrderService
                 $this->fail('Pickup orders are not shipped: mark them delivered when the customer collects them.');
             }
 
+            // No courier chosen: use the one of the delivery partner of the zone the order was placed in (own riders = manual).
+            $courier ??= $order->delivery_partner_id ? DeliveryPartner::query()->find($order->delivery_partner_id)?->courierKey() : null;
             $booking = $this->couriers->for($courier)->book($order->loadMissing('customer'), $trackingNo);
 
             Delivery::create([

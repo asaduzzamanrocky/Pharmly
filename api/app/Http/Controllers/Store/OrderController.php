@@ -34,6 +34,9 @@ class OrderController extends Controller
             'items.*.sale_unit' => ['required', 'in:unit,strip,box'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'delivery_option' => ['required', 'in:delivery,pickup'],
+            // Delivery zones: the district (and area) the customer picked.
+            'district_id' => ['nullable', 'integer'],
+            'area_id' => ['nullable', 'integer'],
         ];
 
         if ($full) {
@@ -47,6 +50,8 @@ class OrderController extends Controller
                 'address.address_line' => ['required_if:delivery_option,delivery', 'nullable', 'string', 'max:255'],
                 'address.area' => ['required_if:delivery_option,delivery', 'nullable', 'string', 'max:80'],
                 'address.city' => ['required_if:delivery_option,delivery', 'nullable', 'string', 'max:80'],
+                'address.district_id' => ['nullable', 'integer'],
+                'address.area_id' => ['nullable', 'integer'],
                 'note' => ['nullable', 'string', 'max:500'],
             ];
         }
@@ -63,7 +68,7 @@ class OrderController extends Controller
                 throw ValidationException::withMessages(['address_id' => 'That address was not found.']);
             }
 
-            return $saved->only(['recipient_name', 'recipient_phone', 'address_line', 'area', 'city']);
+            return $saved->only(['recipient_name', 'recipient_phone', 'address_line', 'area', 'city', 'district_id', 'area_id']);
         }
 
         $a = (array) $request->input('address', []);
@@ -78,7 +83,7 @@ class OrderController extends Controller
     public function quote(Request $request): JsonResponse
     {
         $data = $this->checkoutData($request, full: false);
-        $q = $this->orders->quote($data['items'], $data['delivery_option']);
+        $q = $this->orders->quote($data['items'], $data['delivery_option'], ['district_id' => $data['district_id'] ?? null, 'area_id' => $data['area_id'] ?? null]);
 
         return response()->json([
             'subtotal' => Money::fromPaisa($q['subtotal']),
@@ -87,6 +92,7 @@ class OrderController extends Controller
             'total' => Money::fromPaisa($q['total']),
             'requires_prescription' => $q['requires_prescription'],
             'prices_include_vat' => $q['prices_include_vat'],
+            'delivery' => $q['delivery'],
         ]);
     }
 

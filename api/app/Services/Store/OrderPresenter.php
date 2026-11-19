@@ -126,6 +126,7 @@ class OrderPresenter
             'subtotal' => $order->subtotal,
             'tax_total' => $order->tax_total,
             'delivery_fee' => $order->delivery_fee,
+            'delivery_zone' => $order->delivery_zone_name ? ['name' => $order->delivery_zone_name, 'estimated_time' => $order->delivery_eta] : null,
             'total' => $order->total,
             'payment' => [
                 'method' => $order->payment_method,
@@ -139,6 +140,8 @@ class OrderPresenter
                 'address_line' => $order->ship_address,
                 'area' => $order->ship_area,
                 'city' => $order->ship_city,
+                'division' => $order->ship_division,
+                'district' => $order->ship_district,
             ] : null,
             'note' => $order->note,
             'requires_prescription' => $order->requires_prescription,

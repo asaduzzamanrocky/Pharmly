@@ -42,6 +42,8 @@ export interface BusinessSettings {
   /** Closed medicine requests lose name, phone and note this many days after closing (rows kept); at least 30. */
   request_retention_days: string;
   /** Flat home-delivery fee (BDT) for online orders. */
+  /** 1 = online delivery uses zones, partners and rates (an order needs a deliverable area or pickup); 0 = the flat fee. */
+  delivery_zones_enabled: string;
   delivery_fee: string;
 }
 
@@ -94,5 +96,6 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   chat_retention_days: "90",
   task_note_retention_days: "90",
   request_retention_days: "90",
+  delivery_zones_enabled: "0",
   delivery_fee: "60.00",
 };

@@ -137,6 +137,12 @@ function OrderPage() {
         <hr className="border-border my-2" />
         <p className="flex justify-between"><span>{t(order.prices_include_vat ? "co.vatIncl" : "co.vat")}</span><span>{taka(order.tax_total)}</span></p>
         <p className="flex justify-between"><span>{t("co.fee")}</span><span>{taka(order.delivery_fee)}</span></p>
+        {order.delivery_zone && (
+          <p className="text-xs text-muted-foreground">
+            {t("co.zone")}: {order.delivery_zone.name}
+            {order.delivery_zone.estimated_time ? ` · ${t("co.eta")}: ${order.delivery_zone.estimated_time}` : ""}
+          </p>
+        )}
         <p className="flex justify-between font-bold text-base"><span>{t("co.total")}</span><span>{taka(order.total)}</span></p>
         <p className="text-muted-foreground">
           {t(`pay.${order.payment.method}` as Key)} · {order.payment.status.replace("_", " ")}

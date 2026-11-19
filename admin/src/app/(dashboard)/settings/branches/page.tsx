@@ -21,10 +21,17 @@ interface Branch {
   is_active: boolean;
   is_online: boolean;
   staff: number;
+  district_id?: number | null;
+  district?: string | null;
 }
 
 function BranchDialog({ branch, open, onClose, onSaved }: { branch: Branch | null; open: boolean; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState({ name: "", code: "", address: "", phone: "", is_active: true });
+  const [form, setForm] = useState({ name: "", code: "", address: "", phone: "", is_active: true, district_id: "" });
+  const [districts, setDistricts] = useState<{ id: number; name: string }[]>([]);
+  useEffect(() => {
+    if (!open || !branch) return;
+    api.get<{ data: { id: number; name: string }[] }>("/api/delivery/locations", { type: "district", per_page: 100 }).then((r) => setDistricts(r.data)).catch(() => {});
+  }, [open, branch]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +39,7 @@ function BranchDialog({ branch, open, onClose, onSaved }: { branch: Branch | nul
     if (!open) return;
     const t = setTimeout(() => {
       setError(null);
-      setForm({ name: branch?.name ?? "", code: branch?.code ?? "", address: branch?.address ?? "", phone: branch?.phone ?? "", is_active: branch?.is_active ?? true });
+      setForm({ name: branch?.name ?? "", code: branch?.code ?? "", address: branch?.address ?? "", phone: branch?.phone ?? "", is_active: branch?.is_active ?? true, district_id: branch?.district_id ? String(branch.district_id) : "" });
     }, 0);
     return () => clearTimeout(t);
   }, [open, branch]);
@@ -41,7 +48,7 @@ function BranchDialog({ branch, open, onClose, onSaved }: { branch: Branch | nul
     setSaving(true);
     setError(null);
     try {
-      const body = { ...form, address: form.address || null, phone: form.phone || null };
+      const body = { ...form, address: form.address || null, phone: form.phone || null, district_id: form.district_id ? Number(form.district_id) : null };
       if (branch) await api.put(`/api/branches/${branch.id}`, body);
       else await api.post("/api/branches", body);
       toast.success("Branch saved");
@@ -67,6 +74,14 @@ function BranchDialog({ branch, open, onClose, onSaved }: { branch: Branch | nul
           <label className="block">Short code (letters and digits, e.g. GUL)<input className={cn(selectClass, "mt-1 w-full uppercase")} value={form.code} onChange={set("code")} maxLength={10} /></label>
           <label className="block">Address<input className={cn(selectClass, "mt-1 w-full")} value={form.address} onChange={set("address")} maxLength={255} /></label>
           <label className="block">Phone<input className={cn(selectClass, "mt-1 w-full")} value={form.phone} onChange={set("phone")} maxLength={40} /></label>
+          {branch && (
+            <label className="block">Shop district (for delivery zones: your own district is &quot;inside city&quot;)
+              <select className={cn(selectClass, "mt-1 w-full")} aria-label="Shop district" value={form.district_id} onChange={(e) => setForm((f) => ({ ...f, district_id: e.target.value }))}>
+                <option value="">Not set</option>
+                {districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </label>
+          )}
           {branch && !branch.is_main && (
             <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} />Branch is active</label>
           )}

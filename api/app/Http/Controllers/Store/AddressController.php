@@ -21,6 +21,8 @@ class AddressController extends Controller
             'address_line' => ['required', 'string', 'max:255'],
             'area' => ['required', 'string', 'max:80'],
             'city' => ['required', 'string', 'max:80'],
+            'district_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'area_id' => ['nullable', 'integer', 'exists:locations,id'],
             'is_default' => ['sometimes', 'boolean'],
         ];
     }

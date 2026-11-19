@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\Branch;
+use App\Models\Location;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
@@ -32,6 +33,7 @@ class BranchController extends Controller
         return [
             'id' => $b->id, 'name' => $b->name, 'code' => $b->code, 'address' => $b->address, 'phone' => $b->phone,
             'is_main' => $b->is_main, 'is_active' => $b->is_active, 'is_online' => $b->id === $onlineId,
+            'district_id' => $b->district_id, 'district' => $b->district_id ? Location::query()->whereKey($b->district_id)->value('name') : null,
             'staff' => User::where('branch_id', $b->id)->count(),
         ];
     }
@@ -75,6 +77,8 @@ class BranchController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
             'is_active' => ['required', 'boolean'],
+            // The shop's own district: "inside city" for delivery zones.
+            'district_id' => ['nullable', 'integer', Rule::exists('locations', 'id')->where('type', 'district')],
         ]);
         $data['code'] = strtoupper($data['code']);
 

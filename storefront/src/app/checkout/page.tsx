@@ -8,7 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { taka, useI18n, type Key } from "@/lib/i18n";
-import type { Address, PlacedOrder, ShopSettings } from "@/lib/types";
+import type { Address, DeliveryQuote, PlacedOrder, Place, ShopSettings } from "@/lib/types";
 
 const NEW = "new";
 
@@ -29,7 +29,15 @@ function Checkout() {
   const [doctor, setDoctor] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [quote, setQuote] = useState<{ subtotal: string; tax_total: string; delivery_fee: string; total: string; prices_include_vat: boolean } | null>(null);
+  const [quote, setQuote] = useState<{ subtotal: string; tax_total: string; delivery_fee: string; total: string; prices_include_vat: boolean; delivery?: DeliveryQuote | null } | null>(null);
+  // Delivery zones (when the shop switched them on): the customer picks division, district and area; the server prices the delivery.
+  const [divisions, setDivisions] = useState<Place[]>([]);
+  const [districts, setDistricts] = useState<Place[]>([]);
+  const [areas, setAreas] = useState<Place[]>([]);
+  const [divisionId, setDivisionId] = useState("");
+  const [districtId, setDistrictId] = useState("");
+  const [areaId, setAreaId] = useState("");
+  const [noArea, setNoArea] = useState<string | null>(null);
 
   useEffect(() => {
     api.get<ShopSettings>("settings").then(setShop).catch(() => {});
@@ -43,30 +51,70 @@ function Checkout() {
       .catch(() => {});
   }, []);
 
+  const zones = shop?.delivery_zones_enabled === true;
+  const savedAddr = addressId !== NEW ? addresses.find((a) => String(a.id) === addressId) : undefined;
+  // The place used for the delivery quote: from the saved address, or from the selects.
+  const placeDistrict = savedAddr ? String(savedAddr.district_id ?? "") : districtId;
+  const placeArea = savedAddr ? String(savedAddr.area_id ?? "") : areaId;
+
+  useEffect(() => {
+    if (!zones) return;
+    api.get<Place[]>("locations").then(setDivisions).catch(() => {});
+  }, [zones]);
+  useEffect(() => {
+    if (!divisionId) return;
+    api.get<Place[]>("locations", { parent_id: divisionId }).then(setDistricts).catch(() => {});
+  }, [divisionId]);
+  useEffect(() => {
+    if (!districtId) return;
+    api.get<Place[]>("locations", { parent_id: districtId }).then(setAreas).catch(() => {});
+  }, [districtId]);
+
   const items = cart.lines.map((l) => ({ medicine_id: l.medicine_id, sale_unit: l.sale_unit, quantity: l.quantity }));
   const itemsKey = JSON.stringify(items);
 
   // Ask the server for the real totals (VAT, delivery fee). Problems such as stock are shown here too.
   useEffect(() => {
     if (items.length === 0) return;
+    // Zones on: the delivery charge needs the place. Until it is chosen there is no price (and no order).
+    if (zones && delivery === "delivery" && !placeDistrict) {
+      const t1 = setTimeout(() => {
+        setQuote(null);
+        setNoArea(null);
+      }, 0);
+      return () => clearTimeout(t1);
+    }
     let current = true;
     const t0 = setTimeout(() => {
       api
-        .post<{ subtotal: string; tax_total: string; delivery_fee: string; total: string; prices_include_vat: boolean }>("checkout/quote", { items, delivery_option: delivery })
+        .post<{ subtotal: string; tax_total: string; delivery_fee: string; total: string; prices_include_vat: boolean; delivery?: DeliveryQuote | null }>("checkout/quote", {
+          items, delivery_option: delivery, district_id: zones && delivery === "delivery" ? placeDistrict : undefined, area_id: zones && delivery === "delivery" ? placeArea : undefined,
+        })
         .then((q) => {
           if (current) {
             setQuote(q);
             setError(null);
+            setNoArea(null);
+            if (q.delivery && !q.delivery.cod_allowed) setPayment((p) => (p === "cod" ? "bkash" : p));
           }
         })
-        .catch((e) => current && setError(e instanceof ApiError ? e.message : "Could not check your cart."));
+        .catch((e) => {
+          if (!current) return;
+          if (e instanceof ApiError && e.errors.delivery_area) {
+            setQuote(null);
+            setNoArea(e.errors.delivery_area[0]);   // "We can't deliver to this area yet" + the pickup choice
+            return;
+          }
+          setNoArea(null);
+          setError(e instanceof ApiError ? e.message : "Could not check your cart.");
+        });
     }, 0);
     return () => {
       current = false;
       clearTimeout(t0);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, delivery]);
+  }, [itemsKey, delivery, zones, placeDistrict, placeArea]);
 
   if (cart.lines.length === 0) {
     return (
@@ -78,7 +126,8 @@ function Checkout() {
   }
 
   const set = (k: keyof typeof addr) => (e: React.ChangeEvent<HTMLInputElement>) => setAddr((a) => ({ ...a, [k]: e.target.value }));
-  const methods = shop?.payment_methods ?? ["cod"];
+  const codOff = quote?.delivery ? !quote.delivery.cod_allowed : false;
+  const methods = (shop?.payment_methods ?? ["cod"]).filter((m) => !(m === "cod" && codOff));
 
   const place = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,7 +141,11 @@ function Checkout() {
       const body: Record<string, unknown> = { items, delivery_option: delivery, payment_method: payment, note: note || null };
       if (delivery === "delivery") {
         if (addressId !== NEW) body.address_id = Number(addressId);
-        else body.address = addr;
+        else if (zones) {
+          const d = districts.find((x) => String(x.id) === districtId);
+          const a = areas.find((x) => String(x.id) === areaId);
+          body.address = { ...addr, city: d?.name ?? "", area: a?.name ?? d?.name ?? "", district_id: Number(districtId), area_id: areaId ? Number(areaId) : null };
+        } else body.address = addr;
       }
       const res = await api.post<PlacedOrder>("orders", body);
       cart.clear();
@@ -150,7 +203,7 @@ function Checkout() {
             <h2 className="font-bold">{t("co.address")}</h2>
             {addresses.length > 0 && (
               <select className="field" value={addressId} onChange={(e) => setAddressId(e.target.value)} aria-label={t("co.saved")}>
-                {addresses.map((a) => (
+                {addresses.filter((a) => !zones || a.district_id).map((a) => (
                   <option key={a.id} value={a.id}>
                     {(a.label || a.recipient_name)} - {a.address_line}, {a.area}
                   </option>
@@ -163,8 +216,36 @@ function Checkout() {
                 <input className="field" placeholder={t("co.name")} value={addr.recipient_name} onChange={set("recipient_name")} required />
                 <input className="field" placeholder={t("co.phone")} value={addr.recipient_phone} onChange={set("recipient_phone")} required inputMode="tel" />
                 <input className="field sm:col-span-2" placeholder={t("co.line")} value={addr.address_line} onChange={set("address_line")} required />
-                <input className="field" placeholder={t("co.area")} value={addr.area} onChange={set("area")} required />
-                <input className="field" placeholder={t("co.city")} value={addr.city} onChange={set("city")} required />
+                {zones ? (
+                  <>
+                    <select className="field" aria-label={t("co.division")} value={divisionId} required onChange={(e) => { setDivisionId(e.target.value); setDistrictId(""); setAreaId(""); setDistricts([]); setAreas([]); }}>
+                      <option value="">{t("co.division")}</option>
+                      {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                    <select className="field" aria-label={t("co.district")} value={districtId} required disabled={!divisionId} onChange={(e) => { setDistrictId(e.target.value); setAreaId(""); setAreas([]); }}>
+                      <option value="">{t("co.district")}</option>
+                      {districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                    {areas.length > 0 && (
+                      <select className="field sm:col-span-2" aria-label={t("co.areaPick")} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+                        <option value="">{t("co.areaPick")}</option>
+                        {areas.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                      </select>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <input className="field" placeholder={t("co.area")} value={addr.area} onChange={set("area")} required />
+                    <input className="field" placeholder={t("co.city")} value={addr.city} onChange={set("city")} required />
+                  </>
+                )}
+              </div>
+            )}
+            {zones && !placeDistrict && !noArea && <p className="text-sm text-muted-foreground">{t("co.pickPlace")}</p>}
+            {noArea && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm space-y-2" role="alert" data-testid="no-zone">
+                <p>{noArea}</p>
+                <button type="button" className="btn btn-outline" onClick={() => { setDelivery("pickup"); setNoArea(null); }}>{t("co.usePickup")}</button>
               </div>
             )}
           </section>
@@ -217,6 +298,15 @@ function Checkout() {
               </>
             )}
             <p className="flex justify-between"><span>{t("co.fee")}</span><span>{taka(quote.delivery_fee)}</span></p>
+            {quote.delivery && (
+              <div className="text-xs text-muted-foreground space-y-0.5" data-testid="delivery-info">
+                <p>{t("co.zone")}: {quote.delivery.zone_name}</p>
+                {quote.delivery.estimated_time && <p>{t("co.eta")}: {quote.delivery.estimated_time}</p>}
+                {quote.delivery.free && <p className="text-success">{t("co.freeDel")}</p>}
+                {!quote.delivery.free && quote.delivery.free_delivery_threshold && <p>{t("co.freeFrom")} {taka(quote.delivery.free_delivery_threshold)}</p>}
+                {!quote.delivery.cod_allowed && <p>{t("co.codOff")}</p>}
+              </div>
+            )}
             <p className="flex justify-between font-bold text-base"><span>{t("co.total")}</span><span>{taka(quote.total)}</span></p>
           </div>
         )}

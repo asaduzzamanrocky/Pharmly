@@ -178,6 +178,7 @@ export const navigation: NavItem[] = [
     children: [
       { title: "Business", href: "/settings/business", icon: Landmark },
       { title: "Branches", href: "/settings/branches", icon: Building2 },
+      { title: "Delivery", href: "/settings/delivery", icon: Truck, roles: ["Admin"] },
       { title: "Audit Log", href: "/settings/audit-log", icon: History },
     ],
   },

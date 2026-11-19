@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ControlledRegisterController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerDueController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DeliverySettingsController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\DrugClassController;
 use App\Http\Controllers\Api\ExpenseController;
@@ -168,6 +169,23 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('prescriptions', [PrescriptionController::class, 'index']);
     Route::get('prescriptions/{prescription}', [PrescriptionController::class, 'show']);
     Route::get('prescriptions/{prescription}/file', [PrescriptionController::class, 'file']);
+    Route::prefix('delivery')->group(function () {
+        Route::get('status', [DeliverySettingsController::class, 'status']);
+        Route::get('partners', [DeliverySettingsController::class, 'partners']);
+        Route::post('partners', [DeliverySettingsController::class, 'storePartner']);
+        Route::put('partners/{partner}', [DeliverySettingsController::class, 'updatePartner']);
+        Route::get('zones', [DeliverySettingsController::class, 'zones']);
+        Route::post('zones', [DeliverySettingsController::class, 'storeZone']);
+        Route::put('zones/{zone}', [DeliverySettingsController::class, 'updateZone']);
+        Route::delete('zones/{zone}', [DeliverySettingsController::class, 'destroyZone']);
+        Route::get('zones/{zone}/rates', [DeliverySettingsController::class, 'rates']);
+        Route::post('zones/{zone}/rates', [DeliverySettingsController::class, 'setRate']);
+        Route::get('rates/export', [DeliverySettingsController::class, 'exportRates']);
+        Route::post('rates/import', [DeliverySettingsController::class, 'importRates']);
+        Route::get('locations', [DeliverySettingsController::class, 'locations']);
+        Route::post('locations/import-areas', [DeliverySettingsController::class, 'importAreas']);
+        Route::put('locations/{location}', [DeliverySettingsController::class, 'updateLocation']);
+    });
     Route::get('medicine-requests', [MedicineRequestController::class, 'index']);
     Route::get('medicine-requests/summary', [MedicineRequestController::class, 'summary']);
     Route::put('medicine-requests/{medicineRequest}', [MedicineRequestController::class, 'update']);
@@ -184,6 +202,7 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);
     Route::get('{type}', [Store\CatalogueController::class, 'lookup'])->whereIn('type', ['brands', 'generics']);
+    Route::get('locations', [Store\LocationController::class, 'index']);
     Route::get('products', [Store\CatalogueController::class, 'index']);
     Route::get('products/{id}', [Store\CatalogueController::class, 'show'])->whereNumber('id');
 

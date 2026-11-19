@@ -58,6 +58,7 @@ export interface ShopSettings {
   shop_phone: string;
   licence_no: string;
   delivery_fee: string;
+  delivery_zones_enabled?: boolean;
   prices_include_vat: boolean;
   online_rx_enabled: boolean;
   payment_methods: string[];
@@ -81,7 +82,27 @@ export interface Address {
   address_line: string;
   area: string;
   city: string;
+  district_id?: number | null;
+  area_id?: number | null;
   is_default: boolean;
+}
+
+export interface Place {
+  id: number;
+  type: "division" | "district" | "area";
+  name: string;
+  name_bn: string | null;
+}
+
+/** What the server worked out for the delivery address (delivery zones switched on). */
+export interface DeliveryQuote {
+  zone_name: string;
+  kind: "inside" | "outside";
+  partner_name: string;
+  estimated_time: string | null;
+  cod_allowed: boolean;
+  free: boolean;
+  free_delivery_threshold: string | null;
 }
 
 export type OrderStatus = "pending" | "on_hold" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled";
@@ -95,6 +116,7 @@ export interface Order {
   subtotal: string;
   tax_total: string;
   delivery_fee: string;
+  delivery_zone?: { name: string; estimated_time: string | null } | null;
   total: string;
   payment: { method: string; status: string; reference: string | null };
   delivery_option: "delivery" | "pickup";
