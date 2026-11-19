@@ -26,7 +26,7 @@ class RetentionScrubber
 
     /**
      * Closed (fulfilled or cancelled) medicine requests older than the setting, counted from the closing time, lose the customer's
-     * name, phone, note, the staff note and the IP address. Rows, ids, the medicine link, the free-text medicine name, status and all
+     * name, phone, note, the staff note, the IP address and the link to the customer's store account. Rows, ids, the medicine link, the free-text medicine name, status and all
      * timestamps stay. Open requests (new, contacted, available) are never touched.
      *
      * @return array{cutoff:string,checked:int,scrubbed:int,skipped:int,examples:array<int,array<string,mixed>>}
@@ -55,7 +55,7 @@ class RetentionScrubber
                         'customer_name' => '[removed]', 'phone' => '[removed]',
                         'note' => $row->note === null ? null : '[removed]',
                         'staff_note' => $row->staff_note === null ? null : '[removed]',
-                        'ip' => null, 'scrubbed_at' => now(),
+                        'ip' => null, 'store_account_id' => null, 'scrubbed_at' => now(),
                     ]);
                 }
             });

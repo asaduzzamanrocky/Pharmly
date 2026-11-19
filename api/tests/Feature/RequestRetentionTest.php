@@ -64,10 +64,12 @@ class RequestRetentionTest extends TestCase
             $this->assertSame('[removed]', $row->note);
             $this->assertSame('[removed]', $row->staff_note);
             $this->assertNull($row->ip);
+            $this->assertNull($row->store_account_id);                              // no link back to the customer's account
             $this->assertNotNull($row->scrubbed_at);
         }
-        $after = $old->fresh()->only(array_keys($before));
-        $this->assertEquals($before, $after);                                       // ids, medicine link, status, times stay
+        $kept = array_diff_key($before, ['store_account_id' => 1]);
+        $this->assertEquals($kept, $old->fresh()->only(array_keys($kept)));          // ids, medicine link, status, quantity, times stay
+        $this->assertNull($old->fresh()->store_account_id);
         $this->assertSame(2, MedicineRequest::count());                              // rows are never deleted
         $this->assertSame(1, AuditLog::where('action', 'privacy.scrubbed')->count());
     }
@@ -100,6 +102,7 @@ class RequestRetentionTest extends TestCase
             $this->assertSame('Rahim Uddin', $row->customer_name);
             $this->assertSame('for my mother, call me', $row->note);
             $this->assertNull($row->scrubbed_at);
+            $this->assertNotNull($row->store_account_id);                           // open requests keep their link
         }
     }
 
