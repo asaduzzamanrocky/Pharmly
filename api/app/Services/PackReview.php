@@ -43,6 +43,94 @@ class PackReview
         return implode(', ', $parts);
     }
 
+    /** Medicines that must be asked about their pack size when they are received: marked by an import and not reviewed yet. */
+    public static function needsConfirmation(Medicine $m): bool
+    {
+        return $m->pack_review !== null;
+    }
+
+    /**
+     * THE audited way to change a medicine's strip / box size (used by the pack-size tool and by goods receipt): updates the two sizes,
+     * writes one `medicine.pack_changed` entry with the old and new values, the stock in the smallest unit and how it reads before and
+     * after. The stock quantity itself is never touched.
+     *
+     * @return array{id:int,name:string,old_units:int,old_strips:int,units:int,strips:int,has_movements:bool,stock:int,stock_before:string,stock_after:string}
+     */
+    public function changePack(Medicine $m, int $units, int $strips, ?User $by, string $via, ?int $stock = null, ?bool $hasMovements = null): array
+    {
+        $old = ['units' => (int) $m->units_per_strip, 'strips' => (int) $m->strips_per_box];
+        $stock ??= (int) DB::table('batches')->where('medicine_id', $m->id)->sum('qty_available');
+        $hasMovements ??= isset($this->movementIds([$m->id])[$m->id]);
+        $row = [
+            'id' => $m->id, 'name' => trim($m->name.' '.$m->strength), 'old_units' => $old['units'], 'old_strips' => $old['strips'], 'units' => $units, 'strips' => $strips,
+            'has_movements' => $hasMovements, 'stock' => $stock,
+            'stock_before' => self::display($stock, $old['units'], $old['strips']), 'stock_after' => self::display($stock, $units, $strips),
+        ];
+
+        Medicine::query()->whereKey($m->id)->update(['units_per_strip' => $units, 'strips_per_box' => $strips, 'updated_at' => now()]);
+        $ok = $this->audit->record('medicine.pack_changed', $by, $m, "Pack size of {$row['name']} corrected: {$old['units']} x {$old['strips']} -> $units x $strips", [
+            'changes' => ['units_per_strip' => ['old' => $old['units'], 'new' => $units], 'strips_per_box' => ['old' => $old['strips'], 'new' => $strips]],
+            'had_stock_movements' => $hasMovements, 'stock_in_smallest_unit' => $stock, 'stock_display_before' => $row['stock_before'], 'stock_display_after' => $row['stock_after'], 'via' => $via,
+        ]);
+        if (! $ok) {
+            throw new \RuntimeException('The audit entry could not be written, so nothing was changed.');
+        }
+
+        return $row;
+    }
+
+    /** The question asked at goods receipt: what the medicine is now, for the dialog. */
+    public function questionFor(Medicine $m): array
+    {
+        $stock = (int) DB::table('batches')->where('medicine_id', $m->id)->sum('qty_available');
+        $moved = isset($this->movementIds([$m->id])[$m->id]);
+
+        return [
+            'medicine_id' => $m->id, 'name' => trim($m->name.' '.$m->strength), 'dosage_form' => $m->dosage_form, 'review' => $m->pack_review,
+            'review_label' => self::KINDS[$m->pack_review] ?? null,
+            'units_per_strip' => (int) $m->units_per_strip, 'strips_per_box' => (int) $m->strips_per_box,
+            'has_stock_movements' => $moved, 'stock_in_smallest_unit' => $stock, 'stock_display_now' => self::display($stock, (int) $m->units_per_strip, (int) $m->strips_per_box),
+            'question' => 'How many tablets (units) in a strip? How many strips in a box?',
+        ];
+    }
+
+    /**
+     * Goods receipt, first time a marked medicine is received: the receiver must confirm or correct its pack sizes BEFORE the batch is saved.
+     * No confirmation: 422 `pack_confirmation_required`. The same value as now is a confirmation (nothing changes, it is audited); another value
+     * goes through changePack(), and for a medicine that already has stock movements it also needs `confirm_stock_change`. Then the marker is
+     * cleared, so the next receipt is never asked again.
+     *
+     * @param  array{units_per_strip?:mixed,strips_per_box?:mixed,confirm_stock_change?:mixed}|null  $confirm
+     */
+    public function resolveAtReceipt(Medicine $m, ?array $confirm, ?User $by, string $field): void
+    {
+        if (! self::needsConfirmation($m)) {
+            return;
+        }
+        if ($confirm === null || ! isset($confirm['units_per_strip'], $confirm['strips_per_box'])) {
+            throw ValidationException::withMessages(["$field.pack_confirm" => "Confirm the pack size of {$m->name} first: how many units in a strip and how many strips in a box. It is marked \"{$m->pack_review}\" and has never been checked."]);
+        }
+        $units = (int) $confirm['units_per_strip'];
+        $strips = (int) $confirm['strips_per_box'];
+        if ($units < 1 || $units > 100000 || $strips < 1 || $strips > 100000) {
+            throw ValidationException::withMessages(["$field.pack_confirm" => 'Units per strip and strips per box must be whole numbers from 1 to 100000.']);
+        }
+
+        $changed = (int) $m->units_per_strip !== $units || (int) $m->strips_per_box !== $strips;
+        if ($changed) {
+            $q = $this->questionFor($m);
+            if ($q['has_stock_movements'] && empty($confirm['confirm_stock_change'])) {
+                throw ValidationException::withMessages(["$field.pack_confirm" => "{$m->name} already has stock movements. Its stock ({$q['stock_in_smallest_unit']} in the smallest unit) stays the same but would read \"".self::display($q['stock_in_smallest_unit'], $units, $strips)."\" instead of \"{$q['stock_display_now']}\". Confirm that change."]);
+            }
+            $this->changePack($m, $units, $strips, $by, 'goods receipt', $q['stock_in_smallest_unit'], $q['has_stock_movements']);
+        } else {
+            $this->audit->record('medicine.pack_confirmed', $by, $m, "Pack size of {$m->name} confirmed at goods receipt: $units x $strips", ['units_per_strip' => $units, 'strips_per_box' => $strips, 'review' => $m->pack_review, 'via' => 'goods receipt']);
+        }
+
+        Medicine::query()->whereKey($m->id)->update(['pack_review' => null, 'pack_reviewed_at' => now()]);
+        $m->refresh();
+    }
+
     /** @return array<string,int> kind => medicines still waiting for review */
     public function counts(): array
     {
@@ -212,14 +300,7 @@ class PackReview
             $now = now();
             foreach ($changes as $c) {
                 if (! $c['same']) {
-                    Medicine::query()->whereKey($c['id'])->update(['units_per_strip' => $c['units'], 'strips_per_box' => $c['strips'], 'updated_at' => $now]);
-                    $ok = $this->audit->record('medicine.pack_changed', $by, Medicine::query()->find($c['id']), "Pack size of {$c['name']} corrected: {$c['old_units']} x {$c['old_strips']} -> {$c['units']} x {$c['strips']}", [
-                        'changes' => ['units_per_strip' => ['old' => $c['old_units'], 'new' => $c['units']], 'strips_per_box' => ['old' => $c['old_strips'], 'new' => $c['strips']]],
-                        'had_stock_movements' => $c['has_movements'], 'stock_in_smallest_unit' => $c['stock'], 'stock_display_before' => $c['stock_before'], 'stock_display_after' => $c['stock_after'], 'via' => 'pack-size review',
-                    ]);
-                    if (! $ok) {
-                        throw new \RuntimeException('The audit entry could not be written, so nothing was changed.');
-                    }
+                    $this->changePack(Medicine::query()->findOrFail($c['id']), $c['units'], $c['strips'], $by, 'pack-size review', $c['stock'], $c['has_movements']);
                 }
             }
             // Every medicine in the file is now reviewed (changed or confirmed as right): it leaves the review list and is never flagged again.

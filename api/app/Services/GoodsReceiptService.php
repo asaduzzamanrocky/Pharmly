@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class GoodsReceiptService
 {
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private PackReview $packs) {}
 
     /**
      * @param  array{supplier_id:int,purchase_order_id?:?int,received_date:string,supplier_invoice_no?:?string,notes?:?string,items:array<int,array<string,mixed>>}  $data
@@ -59,6 +59,9 @@ class GoodsReceiptService
             foreach ($data['items'] as $i => $line) {
                 $field = "items.$i";
                 $medicine = Medicine::findOrFail($line['medicine_id']);
+                // A medicine an import marked "may be a box of strips" / "pack sizes not worked out" is confirmed or corrected here, before its batch
+                // is saved (and before the pack size below is used). The same audited code path as the pack-size tool.
+                $this->packs->resolveAtReceipt($medicine, $line['pack_confirm'] ?? null, $user, $field);
                 $size = $medicine->saleUnitSizes()[$line['purchase_unit']] ?? null;
                 if ($size === null) {
                     $this->fail("$field.purchase_unit", "{$medicine->name} is not packed by the {$line['purchase_unit']}.");

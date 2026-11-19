@@ -1,0 +1,95 @@
+import { expect, test } from "@playwright/test";
+import { api, login } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const inAYear = () => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+// Runs after 09-import-catalogue: "E2E Box200" and "E2E Stocked300" were imported with a single big pack, so they are marked "may be a box of strips".
+
+async function addLine(page: import("@playwright/test").Page, name: string, batch: string) {
+  await page.goto("/purchases/goods-received");
+  await page.locator("select").first().selectOption({ label: "E2E Distributors" });
+  await page.getByPlaceholder(/Search medicine by name/).fill(name);
+  await page.getByRole("button", { name: new RegExp(name) }).first().click();
+  await page.getByLabel("Batch no").fill(batch);
+  await page.getByLabel("Expiry date").fill(inAYear());
+  await page.getByLabel("Cost per pack").fill("100");
+}
+
+const medicine = async (page: import("@playwright/test").Page, name: string) => (await api(page, "GET", `/api/medicines?search=${encodeURIComponent(name)}&per_page=5`)).body.data[0];
+
+test("cancel the pack-size question: nothing is received and the medicine stays marked", async ({ page }) => {
+  await login(page);
+  const m = await medicine(page, "E2E Box200");
+  expect([m.units_per_strip, m.strips_per_box]).toEqual([200, 1]);
+
+  await addLine(page, "E2E Box200", "E2E-BOX-1");
+  await page.getByRole("button", { name: "Receive goods" }).click();
+  const dialog = page.getByTestId("pack-confirm");
+  await expect(dialog).toContainText("How many tablets (units) in a strip? How many strips in a box?");
+  await expect(page.getByLabel("Units in a strip, E2E Box200")).toHaveValue("200");   // prefilled with the current values
+  await expect(page.getByLabel("Strips in a box, E2E Box200")).toHaveValue("1");
+
+  await dialog.getByRole("button", { name: /Cancel/ }).click();
+  await expect(dialog).toHaveCount(0);
+  const batches = (await api(page, "GET", "/api/batches?search=E2E-BOX-1")).body;
+  expect(batches.total).toBe(0);                                                       // no batch was saved
+  const after = await medicine(page, "E2E Box200");
+  expect([after.units_per_strip, after.strips_per_box]).toEqual([200, 1]);
+});
+
+test("correct the pack size and receive: the sizes change once, the batch is saved, and nobody is asked again", async ({ page }) => {
+  await login(page);
+  const m = await medicine(page, "E2E Box200");
+
+  await addLine(page, "E2E Box200", "E2E-BOX-2");
+  await page.getByRole("button", { name: "Receive goods" }).click();
+  await page.getByLabel("Units in a strip, E2E Box200").fill("10");
+  await page.getByLabel("Strips in a box, E2E Box200").fill("20");
+  await page.getByRole("button", { name: "Confirm and receive" }).click();
+  await expect(page.getByText(/GRN-.* received/)).toBeVisible();
+
+  const fixed = await medicine(page, "E2E Box200");
+  expect([fixed.units_per_strip, fixed.strips_per_box]).toEqual([10, 20]);
+  const check = (await api(page, "POST", "/api/goods-receipts/pack-check", { medicine_ids: [m.id] })).body;
+  expect(check.needs_confirmation).toHaveLength(0);                                      // the marker is cleared
+
+  // the next receipt of the same medicine does not ask
+  await addLine(page, "E2E Box200", "E2E-BOX-3");
+  await page.getByRole("button", { name: "Receive goods" }).click();
+  await expect(page.getByText(/GRN-.* received/)).toBeVisible();
+  await expect(page.getByTestId("pack-confirm")).toHaveCount(0);
+});
+
+test("a medicine that already has stock shows the warning and the recalculated display, and a change needs a tick", async ({ page }) => {
+  await login(page);
+  const m = await medicine(page, "E2E Stocked300");
+  // existing stock through the Receive Stock endpoint (it has its own stock movement)
+  const stock = await api(page, "POST", "/api/batches", { medicine_id: m.id, batch_no: "E2E-STK-0", expiry_date: inAYear(), purchase_price: 2, qty: 650 });
+  expect(stock.status).toBe(201);
+
+  await addLine(page, "E2E Stocked300", "E2E-STK-1");
+  await page.getByRole("button", { name: "Receive goods" }).click();
+
+  const warning = page.getByTestId(`pack-warning-${m.id}`);
+  await expect(warning).toContainText("already has stock");
+  await expect(warning).toContainText("650");
+  await expect(warning).toContainText("2 strips, 50 units");                            // 650 = 2 x 300 + 50 with the current sizes
+  await page.getByLabel("Units in a strip, E2E Stocked300").fill("10");
+  await page.getByLabel("Strips in a box, E2E Stocked300").fill("10");
+  await expect(page.getByTestId(`pack-after-${m.id}`)).toHaveText("6 boxes, 5 strips");   // 650 = 6 x 100 + 5 x 10
+  await expect(page.getByRole("button", { name: "Confirm and receive" })).toBeDisabled();   // a change needs the tick
+  await warning.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Confirm and receive" }).click();
+  await expect(page.getByText(/GRN-.* received/)).toBeVisible();
+
+  const fixed = await medicine(page, "E2E Stocked300");
+  expect([fixed.units_per_strip, fixed.strips_per_box]).toEqual([10, 10]);
+  const total = (await api(page, "GET", `/api/batches?search=E2E-STK&per_page=20`)).body.data.reduce((n: number, b: { qty_available: number }) => n + b.qty_available, 0);
+  expect(total).toBe(650 + 10);   // the old stock is untouched (650); the new line is 1 strip of the CONFIRMED size (10 units)
+});

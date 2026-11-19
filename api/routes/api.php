@@ -127,6 +127,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::post('purchase-orders/{purchaseOrder}/send', [PurchaseOrderController::class, 'send']);
     Route::post('purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel']);
 
+    Route::post('goods-receipts/pack-check', [GoodsReceiptController::class, 'packCheck']);
     Route::get('goods-receipts', [GoodsReceiptController::class, 'index']);
     Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);
     Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show']);

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
+use App\Models\Medicine;
 use App\Services\GoodsReceiptService;
+use App\Services\PackReview;
 use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -92,6 +94,20 @@ class GoodsReceiptController extends Controller
         return response()->json(self::present($goodsReceipt));
     }
 
+    /**
+     * POST /api/goods-receipts/pack-check {medicine_ids: []} - which of these medicines must have their pack size confirmed before they are
+     * received: units per strip and strips per box as they are now, and whether stock already exists (with how it reads now).
+     */
+    public function packCheck(Request $request, PackReview $packs): JsonResponse
+    {
+        $this->authorize('manage', GoodsReceipt::class);
+        $data = $request->validate(['medicine_ids' => ['required', 'array', 'min:1', 'max:200'], 'medicine_ids.*' => ['integer']]);
+
+        $rows = Medicine::query()->whereIn('id', $data['medicine_ids'])->whereNotNull('pack_review')->get()->map(fn (Medicine $m) => $packs->questionFor($m))->values();
+
+        return response()->json(['needs_confirmation' => $rows]);
+    }
+
     /** POST /api/goods-receipts - receive a delivery (creates the batches). */
     public function store(Request $request): JsonResponse
     {
@@ -113,6 +129,11 @@ class GoodsReceiptController extends Controller
             'items.*.purchase_unit' => ['required', 'in:unit,strip,box'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.pack_cost' => ['required', 'numeric', 'min:0', 'max:10000000'],
+            // The answer to "how many units in a strip, how many strips in a box?" for a medicine whose pack size was never checked.
+            'items.*.pack_confirm' => ['nullable', 'array'],
+            'items.*.pack_confirm.units_per_strip' => ['required_with:items.*.pack_confirm', 'integer', 'min:1', 'max:100000'],
+            'items.*.pack_confirm.strips_per_box' => ['required_with:items.*.pack_confirm', 'integer', 'min:1', 'max:100000'],
+            'items.*.pack_confirm.confirm_stock_change' => ['nullable', 'boolean'],
         ]);
 
         return response()->json(self::present($this->receipts->receive($request->user(), $data)->fresh()), 201);

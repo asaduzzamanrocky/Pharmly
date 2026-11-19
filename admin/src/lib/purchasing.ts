@@ -67,3 +67,19 @@ export function unitSizes(m: { units_per_strip: number; strips_per_box: number }
 }
 
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+
+/** How a stock quantity (in the smallest unit) reads with the given pack sizes: "5 boxes, 4 strips". Same wording as the API. */
+export function stockDisplay(qty: number, unitsPerStrip: number, stripsPerBox: number): string {
+  const u = Math.max(1, unitsPerStrip || 1);
+  const s = Math.max(1, stripsPerBox || 1);
+  const perBox = u * s;
+  const boxes = s > 1 ? Math.floor(qty / perBox) : 0;
+  const rest = qty - boxes * perBox;
+  const strips = u > 1 ? Math.floor(rest / u) : 0;
+  const units = rest - strips * u;
+  const parts: string[] = [];
+  if (boxes) parts.push(`${boxes} ${boxes === 1 ? "box" : "boxes"}`);
+  if (strips) parts.push(`${strips} ${strips === 1 ? "strip" : "strips"}`);
+  if (units || parts.length === 0) parts.push(`${units} ${units === 1 ? "unit" : "units"}`);
+  return parts.join(", ");
+}
