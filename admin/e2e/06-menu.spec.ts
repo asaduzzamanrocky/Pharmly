@@ -34,3 +34,25 @@ test("every menu item opens without a 404", async ({ page }) => {
   await page.goto("/profile");
   await expect(page.getByText("Change password").first()).toBeVisible();
 });
+
+test("the theme switch changes the page and is remembered after a reload", async ({ page }) => {
+  await login(page);
+  const html = page.locator("html");
+  await expect(html).not.toHaveClass(/dark/);
+  await page.getByLabel("Toggle theme").click();
+  await expect(html).toHaveClass(/dark/);
+  await page.reload();
+  await expect(html).toHaveClass(/dark/);
+  await page.getByLabel("Toggle theme").click();
+  await expect(html).not.toHaveClass(/dark/);
+});
+
+test("the sidebar opens the group of the current page and lets you open another group", async ({ page }) => {
+  await login(page);
+  await page.goto("/sales/pos");
+  await expect(page.locator("aside a[href='/sales/all']")).toBeVisible();          // Sales group open for this page
+  await page.locator("aside nav button", { hasText: "Inventory" }).click();
+  await expect(page.locator("aside a[href='/inventory/medicines']")).toBeVisible();
+  await page.goto("/purchases/orders");
+  await expect(page.locator("aside a[href='/purchases/suppliers']")).toBeVisible(); // follows the new page
+});
