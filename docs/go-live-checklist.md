@@ -97,7 +97,7 @@ Tester: ______________ Date: ______________ Result: passed / failed (what failed
 
 Each step has its own test and its own "undo" in `docs/deploy.md`, section 14. Tick a step only after a full normal day without problems.
 
-- [ ] 1. **SMS** (needed so customers can verify their phone). A real SMS driver is still to be built and tested: **ask the server person / developer.** Until it exists, the computer FAILS the SMS check, because verification codes would only be written to a log.
+- [ ] 1. **SMS** (needed so customers can verify their phone). The sending machinery is built and tested (queue, retries, limits, daily cost cap, no phone numbers or codes in logs). **What is still needed:** the SMS provider chosen, its official API documentation given to the developer (the provider's own connector is written from it), a sender ID approved, and the balance topped up. Then the server person runs `php artisan sms:estimate` (cost per message, English and Bangla: Bangla messages cost about 2.5 times more parts) and **you** say when to send ONE real test message to your own phone (`php artisan sms:test <your number> --confirm`). Until then the computer FAILS the SMS check, because verification codes would only be written to a log.
 - [ ] 2. **bKash / SSLCommerz in the provider's test mode** (no real money).
 - [ ] 3. **Live payments.** Only after the provider contract, the accountant's answer in A, and a code review. First a real 10 BDT order with your own wallet.
 - [ ] 4. **Each courier** (Pathao, then Steadfast, then RedX) in test mode, then live, one at a time.
