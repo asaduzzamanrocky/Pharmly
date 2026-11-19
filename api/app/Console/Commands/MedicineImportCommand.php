@@ -76,6 +76,12 @@ class MedicineImportCommand extends Command
             return self::FAILURE;
         }
 
+        if ($apply) {
+            app(\App\Services\AuditLogger::class)->record('medicine_import.applied', null, null, 'Catalogue imported from the command line: '.basename($file).", {$r['created']} created, {$r['updated']} updated", [
+                'file' => basename($file), 'file_hash' => hash_file('sha256', $file), 'rows_read' => $r['rows_read'], 'created' => $r['created'], 'updated' => $r['updated'],
+                'skipped' => $r['skipped'], 'flagged_not_in_latest_list' => $r['flagged_not_in_latest_list'], 'via' => 'artisan medicine:import --apply',
+            ], 'system', 'artisan');
+        }
         $this->report($r, $apply);
         $this->line("Errors file (rows NOT imported): {$opts['errors_file']}");
         $this->line("Review file (imported, but check them): {$opts['review_file']}");
