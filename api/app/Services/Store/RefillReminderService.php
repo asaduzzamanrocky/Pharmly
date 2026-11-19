@@ -25,7 +25,7 @@ class RefillReminderService
 
         $due = RefillReminder::query()->with(['account', 'medicine'])->where('active', true)->whereDate('next_due_date', '<=', $today)
             ->whereHas('account', fn ($q) => $q->where('reminders_opt_in', true)->whereNotNull('phone_verified_at'))
-            ->whereHas('medicine', fn ($q) => app(ControlledList::class)->whereNotControlled($q->where('is_active', true)))
+            ->whereHas('medicine', fn ($q) => app(ControlledList::class)->whereVisibleOnline($q->where('is_active', true)))
             ->get()->groupBy('store_account_id');
 
         $sent = 0;

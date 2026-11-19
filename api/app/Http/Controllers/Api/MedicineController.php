@@ -8,6 +8,7 @@ use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\AuditLogger;
 use App\Services\BulkOnlineSale;
+use App\Services\ControlledList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,6 +41,14 @@ class MedicineController extends Controller
                 fn ($q) => $q->where('is_active', $request->boolean('is_active')));
 
         return $this->listResponse($query, $request, ['name', 'generic_name', 'barcode', 'strength']);
+    }
+
+    /** GET /api/catalogue/review-status - for the "catalogue under review" banner (any staff who sees medicines). */
+    public function reviewStatus(): JsonResponse
+    {
+        $this->authorize('viewAny', Medicine::class);
+
+        return response()->json(app(ControlledList::class)->reviewStatus());
     }
 
     /**

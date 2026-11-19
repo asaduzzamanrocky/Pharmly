@@ -81,6 +81,11 @@ class PreflightCommand extends Command
             ? $add('OK', 'controlled list', "The controlled list has {$list['official_entries']} entries from an official source.")
             : $add('WARN', 'controlled list', 'Controlled list not loaded from an official source. Load it (Admin > Inventory > Controlled List) before go-live.');
 
+        $review = app(ControlledList::class)->reviewStatus();
+        $review['active']
+            ? $add('FAIL', 'catalogue review', $review['message'].' Import the official list (Admin > Inventory > Controlled List, marked official) to lift the gate.')
+            : $add('OK', 'catalogue review', 'No imported medicine is held back.');
+
         $settings = app(BusinessSettings::class)->all();
         if ($settings['online_rx_enabled'] === '1') {
             $add('WARN', 'online prescriptions', 'online_rx_enabled is ON: confirm the DGDA rules first.');

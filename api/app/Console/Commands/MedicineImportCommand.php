@@ -104,7 +104,7 @@ class MedicineImportCommand extends Command
         foreach ($r['errors'] as $reason => $info) {
             $this->line(sprintf('  not imported, %d: %s (e.g. lines %s)', $info['count'], $reason, implode(', ', $info['lines'])));
         }
-        $this->line(sprintf('  imported but to check: %d pack sizes not worked out, %d pack prices that do not match, %d rows without a strength, %d needing controlled review',
-            $r['review']['pack_gap'], $r['review']['price_warning'], $r['review']['no_strength'], $r['review']['controlled_review']));
+        $this->line(sprintf('  imported but to check: %d rows split into several medicines, %d prices of 50,000 BDT or more, %d pack sizes not worked out, %d pack prices that do not match, %d rows without a strength, %d needing controlled review',
+            $r['review']['split_row'], $r['review']['high_price'], $r['review']['pack_gap'], $r['review']['price_warning'], $r['review']['no_strength'], $r['review']['controlled_review']));
     }
 }

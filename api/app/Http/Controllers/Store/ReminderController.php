@@ -67,7 +67,7 @@ class ReminderController extends Controller
         }
 
         $medicine = Medicine::findOrFail($data['medicine_id']);
-        if (! $medicine->is_active || app(ControlledList::class)->isControlledMedicine($medicine)) {
+        if (! $medicine->is_active || app(ControlledList::class)->isBlockedOnline($medicine)) {
             throw ValidationException::withMessages(['medicine_id' => 'Reminders are not available for this medicine.']);
         }
 

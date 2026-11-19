@@ -63,11 +63,19 @@ class MedicineRequestService
                 $this->refuse('name', 'Type the medicine name.');
             }
             // A typed name that is a catalogue medicine is linked to it (so demand adds up under one name).
-            $medicine = $this->controlled->whereNotControlled(Medicine::query()->where('is_active', true))->whereRaw('LOWER(name) = ?', [self::norm($free)])->first();
+            $medicine = $this->controlled->whereVisibleOnline(Medicine::query()->where('is_active', true))->whereRaw('LOWER(name) = ?', [self::norm($free)])->first();
+            // A typed name that is a medicine the catalogue-review gate holds back cannot be requested either.
+            if (! $medicine && $this->controlled->gateActive() && Medicine::query()->where('is_active', true)->where('imported_unreviewed', true)->whereRaw('LOWER(name) = ?', [self::norm($free)])->exists()) {
+                $this->refuse('name', 'This medicine is not available online yet: the catalogue is under review.');
+            }
         }
 
         if (($medicine && $this->controlled->isControlledMedicine($medicine)) || ($free !== null && $this->looksControlled($free))) {
             $this->refuse('medicine_id', 'Available in store only, with prescription. It cannot be requested online.');
+        }
+
+        if ($medicine && ! $this->controlled->isControlledMedicine($medicine) && $this->controlled->isBlockedOnline($medicine)) {
+            $this->refuse('medicine_id', 'This medicine is not available online yet: the catalogue is under review.');
         }
 
         if ($medicine && $this->stockOf($medicine->id) > 0) {

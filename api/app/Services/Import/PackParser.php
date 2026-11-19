@@ -6,87 +6,118 @@ namespace App\Services\Import;
  * Reads the price / pack text of a medicine catalogue, for example
  *   "Unit Price: ৳ 10.00,(30's pack: ৳ 300.00),"      one price per unit, a pack of 30 sold at 300.00
  *   "100 ml bottle: ৳ 40.12"                          one price for the container
- *   "500 mg vial: ৳ 28.43,(5's pack: ৳ 142.15),"      one price per vial, a pack of 5
+ *   "250 mg vial: ৳ 55.00,500 mg vial: ৳ 95.00"       two different containers: two medicines
  *
- * It only reads what is written. It never invents a price or a pack structure:
- *  - several different unit / container prices in one text: price unclear (the row is not imported);
- *  - one pack size N: units_per_strip = N, strips_per_box = 1 (the pack is the strip);
- *  - two pack sizes A < B with B divisible by A: units_per_strip = A, strips_per_box = B / A;
- *  - anything else (three sizes, sizes that do not divide): pack size cannot be worked out: 1 and 1, listed as a gap.
+ * It only reads what is written. It never invents a price, a label or a pack structure.
+ *
+ * The text is cut into GROUPS: a "Unit Price" or a container price, with the "(N's pack: price)" entries that follow it.
+ * Groups with the same label and price are one group (their pack sizes are merged). When several different groups remain, the row
+ * is SPLIT into one medicine per group, but only if every group has its own label (the container text, or "N's pack" taken from its
+ * smallest pack); otherwise the row cannot be split safely and is not imported.
+ *
+ * Per group: one pack size N gives units_per_strip = N and strips_per_box = 1 (the pack is the strip); two sizes A < B with B divisible
+ * by A give A and B / A; any other set of sizes is a pack gap (1 and 1, listed for a person to fix).
  */
 final class PackParser
 {
     private const PRICE = '(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)';
 
     /**
-     * @return array{status:string,reason:?string,unit_price:?int,units_per_strip:int,strips_per_box:int,container:?string,pack_gap:?string,warnings:list<string>}
-     *                                                                                                                                                             status: ok | no_price | unclear | zero
+     * @return array{status:string,reason:?string,split:bool,variants:list<array{label:?string,identity:string,container:?string,unit_price:int,units_per_strip:int,strips_per_box:int,pack_gap:?string,warnings:list<string>,packs:array<int,int>}>}
+     *                                                                                                                                                                                                                                                status: ok | no_price | unclear | zero
      */
     public static function parse(string $text): array
     {
-        $out = ['status' => 'ok', 'reason' => null, 'unit_price' => null, 'units_per_strip' => 1, 'strips_per_box' => 1, 'container' => null, 'pack_gap' => null, 'warnings' => []];
+        $fail = fn (string $status, string $reason) => ['status' => $status, 'reason' => $reason, 'split' => false, 'variants' => []];
         $text = trim(str_replace(["\xC2\xA0", '৳৳'], [' ', '৳'], $text));
         if ($text === '' || ! str_contains($text, '৳')) {
-            return ['status' => 'no_price', 'reason' => 'No price in the file'] + $out;
+            return $fail('no_price', 'No price in the file');
         }
 
-        // Packs: "(30's pack: ৳ 300.00)" (also several, and a thousands comma in the price)
-        $packs = [];
-        $rest = preg_replace_callback("/\\(\\s*(\\d+)\\s*'?s\\s*pack\\s*:\\s*৳\\s*".self::PRICE.'\\s*\\)/iu', function ($m) use (&$packs) {
-            $packs[(int) $m[1]] = self::paisa($m[2]);
-
-            return ' ';
-        }, $text);
-
-        // "Unit Price: ৳ 10.00"
-        $units = [];
-        $rest = preg_replace_callback('/Unit\s*Price\s*:\s*৳\s*'.self::PRICE.'/iu', function ($m) use (&$units) {
-            $units[] = self::paisa($m[1]);
-
-            return ' ';
-        }, $rest);
-
-        // "100 ml bottle: ৳ 40.12" (a container with its own price)
-        $containers = [];
-        $rest = preg_replace_callback('/([0-9][^:,]*?)\s*:\s*৳\s*'.self::PRICE.'/u', function ($m) use (&$containers) {
-            $containers[] = ['label' => trim($m[1]), 'price' => self::paisa($m[2])];
-
-            return ' ';
-        }, $rest);
-
-        $prices = array_merge($units, array_column($containers, 'price'));
-        if (! $prices) {
-            return ['status' => 'no_price', 'reason' => 'No price could be read from the price text'] + $out;
+        $price = self::PRICE;
+        $re = "/\\(\\s*(\\d+)\\s*'?s\\s*pack\\s*:\\s*৳\\s*$price\\s*\\)|Unit\\s*Price\\s*:\\s*৳\\s*$price|([A-Za-z0-9][^:()৳]*?)\\s*:\\s*৳\\s*$price/iu";
+        if (! preg_match_all($re, $text, $all, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL)) {
+            return $fail('no_price', 'No price could be read from the price text');
         }
-        if (count(array_unique($prices)) > 1) {
-            return ['status' => 'unclear', 'reason' => 'Several different prices in one row (more than one pack size or price): the price is not clear'] + $out;
-        }
-        if ($prices[0] <= 0) {
-            return ['status' => 'zero', 'reason' => 'The price is zero'] + $out;
-        }
-        $out['unit_price'] = $prices[0];
-        $out['container'] = $containers[0]['label'] ?? null;
 
-        ksort($packs);
-        $sizes = array_keys($packs);
-        foreach ($packs as $n => $p) {
-            // A pack should cost about unit price x size; a big difference is only a warning (the unit price is what is stored).
-            $expected = $prices[0] * $n;
-            if ($expected > 0 && abs($p - $expected) / $expected > 0.02) {
-                $out['warnings'][] = "pack of $n costs ".number_format($p / 100, 2).' but unit price x '.$n.' is '.number_format($expected / 100, 2);
+        $groups = [];
+        foreach ($all as $m) {
+            if ($m[1] !== null) {                                   // a pack entry belongs to the group before it
+                if (! $groups) {
+                    return $fail('unclear', 'A pack price comes before any unit or container price');
+                }
+                $groups[array_key_last($groups)]['packs'][(int) $m[1]] = self::paisa($m[2]);
+            } elseif ($m[3] !== null) {                             // "Unit Price: ৳ x"
+                $groups[] = ['label' => null, 'price' => self::paisa($m[3]), 'packs' => []];
+            } else {                                                // "100 ml bottle: ৳ x"
+                $groups[] = ['label' => trim(preg_replace('/\s+/u', ' ', (string) $m[4])), 'price' => self::paisa($m[5]), 'packs' => []];
             }
         }
 
-        if (count($sizes) === 1) {
-            $out['units_per_strip'] = max(1, $sizes[0]);
-        } elseif (count($sizes) === 2 && $sizes[0] > 0 && $sizes[1] % $sizes[0] === 0) {
-            $out['units_per_strip'] = $sizes[0];
-            $out['strips_per_box'] = intdiv($sizes[1], $sizes[0]);
-        } elseif (count($sizes) >= 2) {
-            $out['pack_gap'] = 'Pack sizes '.implode(', ', $sizes).' do not fit a strip and box: set them by hand';
+        // Same label and price: one group.
+        $merged = [];
+        foreach ($groups as $g) {
+            $k = mb_strtolower((string) $g['label']).'|'.$g['price'];
+            if (isset($merged[$k])) {
+                $merged[$k]['packs'] += $g['packs'];
+            } else {
+                $merged[$k] = $g;
+            }
+        }
+        $groups = array_values($merged);
+
+        foreach ($groups as $g) {
+            if ($g['price'] <= 0) {
+                return $fail('zero', 'The price is zero');
+            }
         }
 
-        return $out;
+        $split = count($groups) > 1;
+        $variants = [];
+        $labels = [];
+        foreach ($groups as $g) {
+            ksort($g['packs']);
+            $sizes = array_keys($g['packs']);
+            $label = $g['label'];
+            if ($split && $label === null) {
+                $label = $sizes ? $sizes[0]."'s pack" : null;          // taken from the file's own pack text
+            }
+            if ($split) {
+                if ($label === null || isset($labels[mb_strtolower($label)])) {
+                    return $fail('unclear', 'The row has several prices that cannot be told apart by a size or pack label: it cannot be split safely');
+                }
+                $labels[mb_strtolower($label)] = true;
+            }
+
+            $units = 1;
+            $strips = 1;
+            $gap = null;
+            $warnings = [];
+            foreach ($g['packs'] as $n => $p) {
+                $expected = $g['price'] * $n;
+                if ($expected > 0 && abs($p - $expected) / $expected > 0.02) {
+                    $warnings[] = "pack of $n costs ".number_format($p / 100, 2).' but unit price x '.$n.' is '.number_format($expected / 100, 2);
+                }
+            }
+            if (count($sizes) === 1) {
+                $units = max(1, $sizes[0]);
+            } elseif (count($sizes) === 2 && $sizes[0] > 0 && $sizes[1] % $sizes[0] === 0) {
+                $units = $sizes[0];
+                $strips = intdiv($sizes[1], $sizes[0]);
+            } elseif (count($sizes) >= 2) {
+                $gap = 'Pack sizes '.implode(', ', $sizes).' do not fit a strip and box: set them by hand';
+            }
+
+            $variants[] = [
+                'label' => $split ? $label : null,
+                // What tells this pack apart from another pack of the same brand: the container text, else the pack sizes.
+                'identity' => $g['label'] !== null ? mb_strtolower($g['label']) : ($split ? mb_strtolower((string) $label) : 'unit:'.implode(',', $sizes)),
+                'container' => $g['label'],
+                'unit_price' => $g['price'], 'units_per_strip' => $units, 'strips_per_box' => $strips, 'pack_gap' => $gap, 'warnings' => $warnings, 'packs' => $g['packs'],
+            ];
+        }
+
+        return ['status' => 'ok', 'reason' => null, 'split' => $split, 'variants' => $variants];
     }
 
     /** "1,234.50" => 123450 paisa */

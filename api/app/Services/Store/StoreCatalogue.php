@@ -55,7 +55,7 @@ class StoreCatalogue
         }
         if (! $withControlled) {
             // Not controlled: the flag is off AND the generic is not on the Admin-managed controlled list.
-            $this->controlled->whereNotControlled($q);
+            $this->controlled->whereVisibleOnline($q);
         }
 
         return $inStockOnly
@@ -123,7 +123,7 @@ class StoreCatalogue
     /** Top-level categories that have at least one listed medicine (with the count). */
     public function categories(): array
     {
-        $counts = $this->controlled->whereNotControlled(Medicine::query()->where('is_active', true))->whereNotNull('category_id')
+        $counts = $this->controlled->whereVisibleOnline(Medicine::query()->where('is_active', true))->whereNotNull('category_id')
             ->selectRaw('category_id, COUNT(*) AS n')->groupBy('category_id')->pluck('n', 'category_id');
         $categories = Category::orderBy('name')->get(['id', 'name', 'parent_id']);
 
@@ -140,7 +140,14 @@ class StoreCatalogue
     /** One product, whether or not it is in stock or sold online (so a shared link still explains itself). A controlled one is found too, to say it is shop-only. */
     public function find(int $id): ?Medicine
     {
-        return $this->query(inStockOnly: false, onlineOnly: false, withControlled: true)->where('medicines.id', $id)->first();
+        $m = $this->query(inStockOnly: false, onlineOnly: false, withControlled: true)->where('medicines.id', $id)->first();
+
+        // A medicine held by the catalogue-review gate does not exist for the online store (a controlled one still gets its shop-only page).
+        if ($m && ! $this->controlled->isControlledMedicine($m) && $this->controlled->isBlockedOnline($m)) {
+            return null;
+        }
+
+        return $m;
     }
 
     /** What the page of a controlled medicine may say: its name, never a price, stock, pack or way to order or request it. */

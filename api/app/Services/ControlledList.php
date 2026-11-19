@@ -40,7 +40,7 @@ class ControlledList
         self::$snapshotRequest = null;
     }
 
-    /** @return array{keys:array<string,int>,ids:array<int,int>} */
+    /** @return array{keys:array<string,int>,ids:array<int,int>,official:bool} */
     private function snap(): array
     {
         $request = spl_object_id(request());
@@ -48,6 +48,7 @@ class ControlledList
             self::$snapshot = [
                 'keys' => ControlledGeneric::query()->pluck('id', 'name_key')->all(),
                 'ids' => ControlledGeneric::query()->whereNotNull('generic_id')->pluck('generic_id')->all(),
+                'official' => ControlledGeneric::query()->where('is_official', true)->exists(),
             ];
             self::$snapshotRequest = $request;
         }
@@ -226,7 +227,54 @@ class ControlledList
 
     public function officialLoaded(): bool
     {
-        return ControlledGeneric::query()->where('is_official', true)->exists();
+        return $this->snap()['official'];
+    }
+
+    // ---- the catalogue-review gate ---------------------------------------------------------------------------------------------
+
+    /**
+     * While no OFFICIAL controlled list is loaded, medicines made by a catalogue import (`imported_unreviewed`) are held back from the
+     * ONLINE store: not listed, not orderable, not requestable, not in refills or chat. The POS is not affected. The gate lifts by itself
+     * when an Admin imports a list marked official.
+     */
+    public function gateActive(): bool
+    {
+        return ! $this->officialLoaded();
+    }
+
+    /** How many imported medicines the gate is holding back (0 when the gate is off). */
+    public function heldCount(): int
+    {
+        return $this->gateActive() ? Medicine::query()->where('imported_unreviewed', true)->count() : 0;
+    }
+
+    /** @return array{active:bool,held:int,message:?string} */
+    public function reviewStatus(): array
+    {
+        $held = $this->heldCount();
+
+        return [
+            'active' => $held > 0,
+            'held' => $held,
+            'message' => $held > 0 ? "Catalogue under review: $held imported medicines are hidden from the online store until an official controlled list is imported." : null,
+        ];
+    }
+
+    /** Not controlled AND not held by the gate: what the online store may show. */
+    public function whereVisibleOnline(Builder $q, string $table = 'medicines'): Builder
+    {
+        $this->whereNotControlled($q, $table);
+        if ($this->gateActive()) {
+            $q->where("$table.imported_unreviewed", false);
+        }
+
+        return $q;
+    }
+
+    /** Controlled, or held by the gate: it must not be sold, ordered or requested online. */
+    public function isBlockedOnline(Medicine $m): bool
+    {
+        return $this->isControlledMedicine($m) || ($this->gateActive() && (bool) $m->imported_unreviewed);
     }
 
     /** @return array{official_loaded:bool,entries:int,official_entries:int,warning:string|null} */

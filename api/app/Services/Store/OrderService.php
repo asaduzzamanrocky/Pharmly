@@ -63,7 +63,7 @@ class OrderService
             $key = "items.$i.medicine_id";
 
             $isControlled = $m && app(ControlledList::class)->isControlledMedicine($m);
-            if (! $m || ! $m->is_active || ! $m->is_online || $isControlled) {
+            if (! $m || ! $m->is_active || ! $m->is_online || $isControlled || app(ControlledList::class)->isBlockedOnline($m)) {
                 $errors[$key] = $m && $isControlled
                     ? 'Controlled medicines cannot be ordered online.'
                     : 'This product is not available online.';
@@ -226,7 +226,7 @@ class OrderService
             }
 
             foreach ($order->items()->with('medicine')->get() as $item) {
-                if (app(ControlledList::class)->isControlledMedicine($item->medicine)) {
+                if (app(ControlledList::class)->isBlockedOnline($item->medicine)) {
                     $this->fail("{$item->medicine_name} is a controlled medicine and cannot be sold online.");
                 }
 

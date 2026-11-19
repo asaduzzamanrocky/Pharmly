@@ -47,12 +47,16 @@ class CatalogueImporter
         'tax_rate' => 'VAT %',
         'unit' => 'Unit name',
         'import_ref' => "The file's own id for the row (kept for reference)",
+        'import_type' => "The file's own type, e.g. allopathic / herbal (kept with the reference, never used as the category)",
     ];
 
     public const CHUNK = 500;
 
-    /** A unit price at or above this (BDT) is treated as a probable typing error and not imported. */
-    public const VERY_HIGH_PRICE = 50000;
+    /** A price at or above this (BDT) is treated as a typing error and not imported. */
+    public const VERY_HIGH_PRICE = 1000000;
+
+    /** Every price at or above this (BDT) is imported but listed in the review file. */
+    public const REVIEW_PRICE = 50000;
 
     /** Header names we recognise, so the screen can suggest a mapping (it is always shown for confirmation). */
     private const SUGGEST = [
@@ -76,6 +80,7 @@ class CatalogueImporter
         'tax_rate' => ['tax rate', 'tax_rate', 'vat'],
         'unit' => ['unit'],
         'import_ref' => ['brand id', 'id', 'product id', 'code'],
+        'import_type' => ['type'],
     ];
 
     public function __construct(private BusinessSettings $settings, private ControlledList $controlled) {}
@@ -99,6 +104,14 @@ class CatalogueImporter
         }
 
         return $map;
+    }
+
+    /** One identity for a medicine AND its pack: brand, strength, form, manufacturer and the container / pack text (case and spacing ignored). */
+    public static function identityKey(string $name, string $strength, string $form, string $manufacturer, string $identity): string
+    {
+        $n = fn (string $x) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($x)));
+
+        return sha1($n($name).'|'.$n($strength).'|'.$n($form).'|'.$n($manufacturer).'|'.$n($identity));
     }
 
     private static function norm(string $s): string
@@ -169,8 +182,8 @@ class CatalogueImporter
         $fileColumns = [];
 
         $errors = [];          // reason => ['count' => n, 'lines' => [first lines]]
-        $review = ['pack_gap' => 0, 'price_warning' => 0, 'controlled_review' => 0, 'no_strength' => 0, 'multi_unit' => 0];
-        $reviewExamples = ['pack_gap' => [], 'price_warning' => [], 'controlled_review' => []];
+        $review = ['pack_gap' => 0, 'price_warning' => 0, 'controlled_review' => 0, 'no_strength' => 0, 'split_row' => 0, 'high_price' => 0];
+        $reviewExamples = ['pack_gap' => [], 'price_warning' => [], 'controlled_review' => [], 'split_row' => [], 'high_price' => []];
         $records = [];
         $seen = [];            // key => line
         $dgdaSeen = [];
@@ -225,18 +238,13 @@ class CatalogueImporter
                 continue;
             }
 
-            // Price and pack: plain numeric columns win; otherwise the price text is read.
-            $parsed = null;
-            $price = null;
+            // Price and pack: plain numeric columns win; otherwise the price text is read (one row can become several medicines).
             $perStrip = $get($row, 'units_per_strip');
             $perBox = $get($row, 'strips_per_box');
             $mrpCol = $get($row, 'mrp');
             $sellCol = $get($row, 'selling_price');
-            $units = 1;
-            $strips = 1;
-            $packGap = null;
-            $warnings = [];
-            $container = null;
+            $variants = [];
+            $split = false;
 
             if ($mrpCol !== '' || $sellCol !== '') {
                 foreach ([$mrpCol, $sellCol] as $v) {
@@ -248,62 +256,68 @@ class CatalogueImporter
                 }
                 $mrp = $mrpCol !== '' ? (int) round((float) str_replace(',', '', $mrpCol) * 100) : null;
                 $sell = $sellCol !== '' ? (int) round((float) str_replace(',', '', $sellCol) * 100) : null;
-                $price = $sell ?? $mrp;
-                $mrpPaisa = $mrp ?? $price;
+                $variants[] = ['label' => null, 'identity' => '', 'container' => null, 'price' => $sell ?? $mrp, 'mrp' => $mrp ?? $sell, 'units' => 1, 'strips' => 1, 'gap' => null, 'warnings' => []];
             } else {
                 $parsed = PackParser::parse(trim($get($row, 'price_text').' '.$get($row, 'pack_text')));
                 if ($parsed['status'] !== 'ok') {
-                    $reason = ['zero' => 'zero_price', 'unclear' => 'price_unclear', 'no_price' => 'no_price'][$parsed['status']];
-                    $addError($reason, $parsed['reason']);
+                    $addError(['zero' => 'zero_price', 'unclear' => 'price_unclear', 'no_price' => 'no_price'][$parsed['status']], $parsed['reason']);
 
                     continue;
                 }
-                $price = $parsed['unit_price'];
-                $mrpPaisa = $price;
-                $units = $parsed['units_per_strip'];
-                $strips = $parsed['strips_per_box'];
-                $packGap = $parsed['pack_gap'];
-                $warnings = $parsed['warnings'];
-                $container = $parsed['container'];
-            }
-            if ($price === null || $price <= 0) {
-                $addError('zero_price', 'The price is zero');
-
-                continue;
-            }
-            if ($price >= self::VERY_HIGH_PRICE * 100) {
-                $addError('very_high_price', 'The price is very high ('.number_format($price / 100, 2).'): check it');
-
-                continue;
-            }
-            if ($perStrip !== '') {
-                if (! ctype_digit($perStrip) || (int) $perStrip < 1 || (int) $perStrip > 100000) {
-                    $addError('pack_invalid', 'Units per strip must be a whole number');
-
-                    continue;
+                $split = $parsed['split'];
+                foreach ($parsed['variants'] as $v) {
+                    $variants[] = ['label' => $v['label'], 'identity' => $v['identity'], 'container' => $v['container'], 'price' => $v['unit_price'], 'mrp' => $v['unit_price'],
+                        'units' => $v['units_per_strip'], 'strips' => $v['strips_per_box'], 'gap' => $v['pack_gap'], 'warnings' => $v['warnings']];
                 }
-                $units = (int) $perStrip;
             }
-            if ($perBox !== '') {
-                if (! ctype_digit($perBox) || (int) $perBox < 1 || (int) $perBox > 100000) {
-                    $addError('pack_invalid', 'Strips per box must be a whole number');
+            foreach ($variants as $v) {
+                if ($v['price'] === null || $v['price'] <= 0) {
+                    $addError('zero_price', 'The price is zero');
 
-                    continue;
+                    continue 2;
                 }
-                $strips = (int) $perBox;
-            }
+                if ($v['price'] >= self::VERY_HIGH_PRICE * 100) {
+                    $addError('very_high_price', 'The price is above '.number_format(self::VERY_HIGH_PRICE).': '.number_format($v['price'] / 100, 2).' (check it)');
 
-            // The same medicine twice in the file: the first row wins, the rest are listed.
+                    continue 2;
+                }
+            }
+            foreach (['units_per_strip' => $perStrip, 'strips_per_box' => $perBox] as $field => $given) {
+                if ($given !== '' && (! ctype_digit($given) || (int) $given < 1 || (int) $given > 100000)) {
+                    $addError('pack_invalid', ($field === 'units_per_strip' ? 'Units per strip' : 'Strips per box').' must be a whole number');
+
+                    continue 2;
+                }
+            }
+            foreach ($variants as &$v) {
+                $perStrip !== '' && $v['units'] = (int) $perStrip;
+                $perBox !== '' && $v['strips'] = (int) $perBox;
+            }
+            unset($v);
+
+            // The same medicine AND pack twice: identical price = duplicate; another price = conflict. Either way the first row wins.
             $dgda = $get($row, 'dgda_reg_no');
             $manufacturer = $get($row, 'manufacturer');
-            $key = MedicineImporter::key($name, $strength, $form, $manufacturer);
-            $dupLine = $seen[$key] ?? ($dgda !== '' ? ($dgdaSeen[mb_strtolower($dgda)] ?? null) : null);
-            if ($dupLine !== null) {
-                $addError('duplicate_in_file', "Same medicine as line $dupLine of this file");
+            $keys = [];
+            foreach ($variants as $vi => $v) {
+                $keys[$vi] = self::identityKey($name, $strength, $form, $manufacturer, $v['identity']);
+                $prior = $seen[$keys[$vi]] ?? null;
+                if ($prior) {
+                    $same = $prior['price'] === $v['price'];
+                    $addError($same ? 'duplicate_in_file' : 'same_pack_other_price',
+                        $same ? "Same medicine, pack and price as line {$prior['line']} of this file" : "Same medicine and pack as line {$prior['line']} but another price: not imported, check which is right");
+
+                    continue 2;
+                }
+            }
+            if ($dgda !== '' && isset($dgdaSeen[mb_strtolower($dgda)])) {
+                $addError('duplicate_in_file', 'Same DGDA registration number as line '.$dgdaSeen[mb_strtolower($dgda)]);
 
                 continue;
             }
-            $seen[$key] = $line;
+            foreach ($variants as $vi => $v) {
+                $seen[$keys[$vi]] = ['line' => $line, 'price' => $v['price']];
+            }
             if ($dgda !== '') {
                 $dgdaSeen[mb_strtolower($dgda)] = $line;
             }
@@ -313,34 +327,48 @@ class CatalogueImporter
             $needsReview = $controlledFlag !== true && $generic !== '' && $this->controlled->hasGeneric($generic);
             $forms[$form] = ($forms[$form] ?? 0) + 1;
 
+            $labels = ['pack_gap' => 'pack size not worked out', 'price_warning' => 'pack price check', 'controlled_review' => 'controlled: needs your review',
+                'split_row' => 'row split into several medicines', 'high_price' => 'high price (50,000 BDT or more)'];
+            $note = function (string $kind, string $detail) use (&$review, &$reviewExamples, $line, $name, $row, $revFh, &$rh, $writeCsv, $labels) {
+                $review[$kind]++;
+                if (count($reviewExamples[$kind]) < 10) {
+                    $reviewExamples[$kind][] = ['line' => $line, 'name' => $name, 'why' => $detail];
+                }
+                $writeCsv($revFh, $rh, $row, ['line' => $line, 'kind' => $labels[$kind], 'detail' => $detail]);
+            };
             if ($strength === '') {
                 $review['no_strength']++;
             }
-            if ($packGap) {
-                $review['pack_gap']++;
-                count($reviewExamples['pack_gap']) < 10 && $reviewExamples['pack_gap'][] = ['line' => $line, 'name' => $name, 'why' => $packGap];
-                $writeCsv($revFh, $rh, $row, ['line' => $line, 'kind' => 'pack size not worked out', 'detail' => $packGap]);
+            if ($split) {
+                $note('split_row', 'Split into '.count($variants).': '.implode('; ', array_map(fn ($v) => $name.' ('.$v['label'].') '.number_format($v['price'] / 100, 2), $variants)));
             }
-            foreach ($warnings as $w) {
-                $review['price_warning']++;
-                count($reviewExamples['price_warning']) < 10 && $reviewExamples['price_warning'][] = ['line' => $line, 'name' => $name, 'why' => $w];
-                $writeCsv($revFh, $rh, $row, ['line' => $line, 'kind' => 'pack price check', 'detail' => $w]);
-
-                break;
+            foreach ($variants as $v) {
+                if ($v['gap']) {
+                    $note('pack_gap', $v['gap']);
+                }
+                if ($v['warnings']) {
+                    $note('price_warning', $v['warnings'][0]);
+                }
+                if ($v['price'] >= self::REVIEW_PRICE * 100) {
+                    $note('high_price', number_format($v['price'] / 100, 2).' BDT per '.($v['container'] ?? 'unit'));
+                }
             }
             if ($needsReview) {
-                $review['controlled_review']++;
-                count($reviewExamples['controlled_review']) < 20 && $reviewExamples['controlled_review'][] = ['line' => $line, 'name' => $name, 'why' => "Generic \"$generic\" is on the controlled list"];
-                $writeCsv($revFh, $rh, $row, ['line' => $line, 'kind' => 'controlled: needs your review', 'detail' => "Generic \"$generic\" is on the controlled list"]);
+                $note('controlled_review', "Generic \"$generic\" is on the controlled list");
             }
 
-            $records[] = [
-                'line' => $line, 'key' => $key, 'name' => $name, 'form' => $form, 'strength' => $strength, 'generic' => $generic, 'manufacturer' => $manufacturer,
-                'category' => $get($row, 'category'), 'drug_class' => $get($row, 'drug_class'), 'price' => $price, 'mrp' => $mrpPaisa ?? $price, 'units' => $units, 'strips' => $strips,
-                'dgda' => $dgda, 'barcode' => $get($row, 'barcode'), 'controlled' => $controlledFlag, 'rx' => self::bool($get($row, 'requires_prescription')),
-                'tax' => $get($row, 'tax_rate'), 'unit' => $get($row, 'unit') !== '' ? $get($row, 'unit') : self::unitName($container, $form), 'ref' => $get($row, 'import_ref'),
-                'review' => $needsReview ? "Generic \"$generic\" is on the controlled list" : null,
-            ];
+            foreach ($variants as $vi => $v) {
+                $records[] = [
+                    'line' => $line, 'key' => $keys[$vi], 'key4' => MedicineImporter::key($name, $strength, $form, $manufacturer), 'base_name' => $name,
+                    'name' => $split ? $name.' ('.$v['label'].')' : $name, 'identity' => $v['identity'],
+                    'form' => $form, 'strength' => $strength, 'generic' => $generic, 'manufacturer' => $manufacturer,
+                    'category' => $get($row, 'category'), 'drug_class' => $get($row, 'drug_class'), 'price' => $v['price'], 'mrp' => $v['mrp'], 'units' => $v['units'], 'strips' => $v['strips'],
+                    'dgda' => $dgda, 'barcode' => $get($row, 'barcode'), 'controlled' => $controlledFlag, 'rx' => self::bool($get($row, 'requires_prescription')),
+                    'tax' => $get($row, 'tax_rate'), 'unit' => $get($row, 'unit') !== '' ? $get($row, 'unit') : self::unitName($v['container'], $form), 'ref' => $get($row, 'import_ref'),
+                    'type' => $get($row, 'import_type'),
+                    'review' => $needsReview ? "Generic \"$generic\" is on the controlled list" : null,
+                ];
+            }
             if (isset($opts['progress']) && $rowsRead % 2000 === 0) {
                 ($opts['progress'])($rowsRead);
             }
@@ -384,12 +412,17 @@ class CatalogueImporter
     {
         $existing = DB::table('medicines')->leftJoin('brands', 'brands.id', '=', 'medicines.brand_id')
             ->select('medicines.id', 'medicines.name', 'medicines.strength', 'medicines.dosage_form', 'medicines.dgda_reg_no', 'medicines.selling_price', 'medicines.mrp',
-                'medicines.units_per_strip', 'medicines.strips_per_box', 'medicines.generic_name', 'medicines.import_ref', 'medicines.not_in_latest_list', 'brands.name as brand')
+                'medicines.units_per_strip', 'medicines.strips_per_box', 'medicines.generic_name', 'medicines.import_ref', 'medicines.import_key', 'medicines.not_in_latest_list', 'brands.name as brand')
             ->get();
-        $byKey = [];
+        $byImportKey = [];   // medicines an earlier import made: matched on the identity key (brand, strength, form, manufacturer AND pack)
+        $byKey = [];         // medicines made by hand: matched on brand, strength, form and manufacturer
         $byDgda = [];
         foreach ($existing as $m) {
-            $byKey[MedicineImporter::key($m->name, $m->strength, $m->dosage_form, (string) $m->brand)] = $m;
+            if ($m->import_key) {
+                $byImportKey[$m->import_key] = $m;
+            } else {
+                $byKey[MedicineImporter::key($m->name, $m->strength, $m->dosage_form, (string) $m->brand)] ??= $m;
+            }
             if ($m->dgda_reg_no) {
                 $byDgda[mb_strtolower($m->dgda_reg_no)] = $m;
             }
@@ -404,8 +437,13 @@ class CatalogueImporter
         $create = $update = $unchanged = $priceChanges = 0;
         $newGenerics = $newBrands = $newCategories = $newUnits = [];
         $matches = [];
+        $claimed = [];
         foreach ($records as $i => $r) {
-            $m = ($r['dgda'] !== '' ? ($byDgda[mb_strtolower($r['dgda'])] ?? null) : null) ?? ($byKey[$r['key']] ?? null);
+            $m = ($r['dgda'] !== '' ? ($byDgda[mb_strtolower($r['dgda'])] ?? null) : null) ?? ($byImportKey[$r['key']] ?? null) ?? ($byKey[$r['key4']] ?? null);
+            if ($m && isset($claimed[$m->id])) {
+                $m = null;   // one existing medicine takes one row: another pack of the same brand is a new medicine
+            }
+            $m && $claimed[$m->id] = true;
             if ($r['generic'] !== '' && ! isset($genericNames[mb_strtolower($r['generic'])])) {
                 $newGenerics[mb_strtolower($r['generic'])] = $r['generic'];
             }
@@ -436,7 +474,8 @@ class CatalogueImporter
             }
         }
         $matchedIds = array_flip($matches);
-        $notInList = $existing->filter(fn ($m) => ! isset($matchedIds[$m->id]))->count();
+        // Only medicines an earlier import made can be "not in the latest list". Medicines made by hand (the demo ones) are never flagged.
+        $notInList = $existing->filter(fn ($m) => $m->import_key && ! isset($matchedIds[$m->id]))->count();
 
         return [
             'create' => $create, 'update' => $update, 'unchanged' => $unchanged, 'matches' => $matches,
@@ -462,6 +501,9 @@ class CatalogueImporter
             return $ids[$kind][$k] ??= $model::create(['name' => $name] + $extra)->id;
         };
         $classIds = DB::table('drug_classes')->pluck('id', DB::raw('LOWER(name)'))->all();
+
+        // Medicines an earlier import made are flagged "not in latest list" first; each one this file touches is cleared again below.
+        DB::table('medicines')->whereNotNull('import_key')->update(['not_in_latest_list' => true]);
 
         $created = $updated = 0;
         $touched = [];
@@ -493,12 +535,13 @@ class CatalogueImporter
                         'brand_id' => $brandId ?? DB::raw('brand_id'), 'category_id' => $categoryId ?? DB::raw('category_id'),
                         'mrp' => $mrp, 'selling_price' => $price, 'units_per_strip' => $r['units'], 'strips_per_box' => $r['strips'],
                         'import_ref' => $r['ref'] !== '' ? $r['ref'] : DB::raw('import_ref'), 'dgda_reg_no' => $r['dgda'] !== '' ? $r['dgda'] : DB::raw('dgda_reg_no'),
-                        'import_key' => $r['key'], 'not_in_latest_list' => false, 'updated_at' => $now,
+                        'import_key' => $r['key'], 'not_in_latest_list' => false, 'imported_unreviewed' => true,
+                        'import_type' => $r['type'] !== '' ? $r['type'] : DB::raw('import_type'), 'updated_at' => $now,
                     ];
-                    $before = (array) DB::table('medicines')->where('id', $id)->first(['selling_price', 'units_per_strip', 'strips_per_box', 'generic_name', 'import_ref', 'not_in_latest_list', 'import_key']);
+                    $before = (array) DB::table('medicines')->where('id', $id)->first(['selling_price', 'units_per_strip', 'strips_per_box', 'generic_name', 'import_ref', 'import_key']);
                     DB::table('medicines')->where('id', $id)->update($set);
                     if ((string) $before['import_key'] !== $r['key'] || (int) round((float) $before['selling_price'] * 100) !== $r['price'] || (int) $before['units_per_strip'] !== $r['units']
-                        || (int) $before['strips_per_box'] !== $r['strips'] || ($r['generic'] !== '' && (string) $before['generic_name'] !== $r['generic']) || $before['not_in_latest_list']) {
+                        || (int) $before['strips_per_box'] !== $r['strips'] || ($r['generic'] !== '' && (string) $before['generic_name'] !== $r['generic'])) {
                         $updated++;
                     }
                     if ($r['controlled'] === true) {
@@ -522,7 +565,8 @@ class CatalogueImporter
                     'mrp' => $mrp, 'selling_price' => $price, 'tax_rate' => $r['tax'] !== '' && is_numeric($r['tax']) ? (float) $r['tax'] : $defaultVat,
                     'units_per_strip' => $r['units'], 'strips_per_box' => $r['strips'], 'reorder_level' => $defaultReorder,
                     'is_online' => false,      // the owner decides what is sold online
-                    'is_active' => true, 'import_key' => $r['key'], 'import_ref' => $r['ref'] !== '' ? $r['ref'] : null,
+                    'is_active' => true, 'import_key' => $r['key'], 'import_ref' => $r['ref'] !== '' ? $r['ref'] : null, 'import_type' => $r['type'] !== '' ? $r['type'] : null,
+                    'imported_unreviewed' => true,   // hidden from the online store until an official controlled list is loaded
                     'controlled_review' => $r['review'] !== null, 'controlled_review_reason' => $r['review'],
                     'created_at' => $now, 'updated_at' => $now,
                 ];
@@ -547,13 +591,7 @@ class CatalogueImporter
             $this->controlled->ensureFromMedicine(new Medicine(['generic_name' => $g, 'is_controlled' => true]));
         }
 
-        // Medicines that are not in this file are flagged, never deleted.
-        $matchedIds = array_keys($touched);
-        DB::table('medicines')->update(['not_in_latest_list' => true]);
-        $seenNew = DB::table('medicines')->whereIn('import_key', array_column($records, 'key'))->pluck('id')->all();
-        foreach (array_chunk(array_unique(array_merge($matchedIds, $seenNew)), 1000) as $part) {
-            DB::table('medicines')->whereIn('id', $part)->update(['not_in_latest_list' => false]);
-        }
+        // Medicines an earlier import made that this file did not touch stay flagged "not in latest list" (never deleted).
         $flagged = DB::table('medicines')->where('not_in_latest_list', true)->count();
 
         return ['created' => $created, 'updated' => $updated, 'flagged' => $flagged];
