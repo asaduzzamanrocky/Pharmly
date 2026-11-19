@@ -115,7 +115,7 @@ class PosDemoSeeder extends Seeder
                     'expiry_date' => now()->addDays($daysToExpiry)->toDateString(),
                     'purchase_price' => number_format((float) $price * 0.75, 2, '.', ''),
                     'qty' => $qty,
-                ], null, 'Demo stock');
+                ], null, 'Demo stock', null, skipPackCheck: true);   // dev-only demo data: never run on a real shop, so it does not ask the pack-size question
             }
         }
     }

@@ -79,6 +79,19 @@ class PackReview
         return $row;
     }
 
+    /**
+     * The safety net in the one place that adds stock: a medicine whose pack size was never checked must not get stock from a path that did not
+     * ask. Every path that asks (goods receipt, Receive Stock, positive adjustments) clears the marker first, so it never trips here; a path that
+     * forgot to ask (new code, a seeder) fails loudly instead of silently adding stock under a doubtful pack size.
+     */
+    public static function assertConfirmedBeforeStock(Medicine $m): void
+    {
+        $marker = Medicine::query()->whereKey($m->id)->value('pack_review');
+        if ($marker !== null) {
+            throw new \LogicException("Stock cannot be added to {$m->name} before its pack size is confirmed (marked \"$marker\"). Ask with PackReview::resolveAtReceipt() first.");
+        }
+    }
+
     /** The question asked at goods receipt: what the medicine is now, for the dialog. */
     public function questionFor(Medicine $m): array
     {
@@ -102,29 +115,30 @@ class PackReview
      *
      * @param  array{units_per_strip?:mixed,strips_per_box?:mixed,confirm_stock_change?:mixed}|null  $confirm
      */
-    public function resolveAtReceipt(Medicine $m, ?array $confirm, ?User $by, string $field): void
+    public function resolveAtReceipt(Medicine $m, ?array $confirm, ?User $by, string $field = '', string $via = 'goods receipt'): void
     {
         if (! self::needsConfirmation($m)) {
             return;
         }
+        $key = $field === '' ? 'pack_confirm' : "$field.pack_confirm";
         if ($confirm === null || ! isset($confirm['units_per_strip'], $confirm['strips_per_box'])) {
-            throw ValidationException::withMessages(["$field.pack_confirm" => "Confirm the pack size of {$m->name} first: how many units in a strip and how many strips in a box. It is marked \"{$m->pack_review}\" and has never been checked."]);
+            throw ValidationException::withMessages([$key => "Confirm the pack size of {$m->name} first: how many units in a strip and how many strips in a box. It is marked \"{$m->pack_review}\" and has never been checked."]);
         }
         $units = (int) $confirm['units_per_strip'];
         $strips = (int) $confirm['strips_per_box'];
         if ($units < 1 || $units > 100000 || $strips < 1 || $strips > 100000) {
-            throw ValidationException::withMessages(["$field.pack_confirm" => 'Units per strip and strips per box must be whole numbers from 1 to 100000.']);
+            throw ValidationException::withMessages([$key => 'Units per strip and strips per box must be whole numbers from 1 to 100000.']);
         }
 
         $changed = (int) $m->units_per_strip !== $units || (int) $m->strips_per_box !== $strips;
         if ($changed) {
             $q = $this->questionFor($m);
             if ($q['has_stock_movements'] && empty($confirm['confirm_stock_change'])) {
-                throw ValidationException::withMessages(["$field.pack_confirm" => "{$m->name} already has stock movements. Its stock ({$q['stock_in_smallest_unit']} in the smallest unit) stays the same but would read \"".self::display($q['stock_in_smallest_unit'], $units, $strips)."\" instead of \"{$q['stock_display_now']}\". Confirm that change."]);
+                throw ValidationException::withMessages([$key => "{$m->name} already has stock movements. Its stock ({$q['stock_in_smallest_unit']} in the smallest unit) stays the same but would read \"".self::display($q['stock_in_smallest_unit'], $units, $strips)."\" instead of \"{$q['stock_display_now']}\". Confirm that change."]);
             }
-            $this->changePack($m, $units, $strips, $by, 'goods receipt', $q['stock_in_smallest_unit'], $q['has_stock_movements']);
+            $this->changePack($m, $units, $strips, $by, $via, $q['stock_in_smallest_unit'], $q['has_stock_movements']);
         } else {
-            $this->audit->record('medicine.pack_confirmed', $by, $m, "Pack size of {$m->name} confirmed at goods receipt: $units x $strips", ['units_per_strip' => $units, 'strips_per_box' => $strips, 'review' => $m->pack_review, 'via' => 'goods receipt']);
+            $this->audit->record('medicine.pack_confirmed', $by, $m, "Pack size of {$m->name} confirmed ($via): $units x $strips", ['units_per_strip' => $units, 'strips_per_box' => $strips, 'review' => $m->pack_review, 'via' => $via]);
         }
 
         Medicine::query()->whereKey($m->id)->update(['pack_review' => null, 'pack_reviewed_at' => now()]);

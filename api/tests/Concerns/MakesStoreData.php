@@ -34,7 +34,7 @@ trait MakesStoreData
             'expiry_date' => Carbon::parse(Batch::today())->addDays($days)->toDateString(),
             'purchase_price' => '1.00',
             'qty' => $qty,
-        ]);
+        ], skipPackCheck: true);   // test helper: not a real stock path, so it does not ask the pack-size question
     }
 
     protected function setting(string $key, string $value): void

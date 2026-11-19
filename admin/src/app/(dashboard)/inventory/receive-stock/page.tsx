@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, selectClass } from "@/components/ui/data-table-parts";
+import PackConfirmDialog, { type PackAnswer, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Medicine, type Paginated } from "@/lib/api";
 import { describeStock, packOptions, plural, receiveBatch, searchMedicines, type SaleUnitKey } from "@/lib/pos";
@@ -68,6 +69,9 @@ export default function ReceiveStockPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [received, setReceived] = useState<Received | null>(null);
+  // First time a medicine marked "may be a box of strips" / "pack sizes not worked out" gets stock: ask before saving (same as goods receipt).
+  const [question, setQuestion] = useState<PackQuestion | null>(null);
+  const [pending, setPending] = useState<PackAnswer | null>(null);   // an answer kept while the receiver re-checks the pack and quantity
 
   const packs = useMemo(() => (medicine ? packOptions(medicine) : []), [medicine]);
   const pack = packs.find((p) => p.key === packKey) ?? packs[0];
@@ -109,35 +113,80 @@ export default function ReceiveStockPage() {
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
+    // Step 1: does this medicine need its pack size confirmed first? (A kept answer from a re-check is used as it is.)
+    if (!pending) {
+      setSaving(true);
+      try {
+        const check = await api.post<{ needs_confirmation: PackQuestion[] }>("/api/batches/pack-check", { medicine_ids: [medicine.id] });
+        if (check.needs_confirmation.length > 0) {
+          setQuestion(check.needs_confirmation[0]);
+          setSaving(false);
+          return;
+        }
+      } catch (err) {
+        toast.error(describeError(err).message);
+        setSaving(false);
+        return;
+      }
+    }
+    await doReceive(pending ?? undefined);
+  };
+
+  /** The receiver answered the pack-size question: the quantity is worked out again with the confirmed sizes. */
+  const answered = (answers: Record<number, PackAnswer>) => {
+    if (!medicine) return;
+    const a = answers[medicine.id];
+    setQuestion(null);
+    const corrected = { ...medicine, units_per_strip: a.units_per_strip, strips_per_box: a.strips_per_box };
+    const options = packOptions(corrected);
+    setMedicine(corrected);
+    if (options.some((o) => o.key === packKey)) {
+      void doReceive(a, corrected, packKey);
+      return;
+    }
+    // The pack the receiver chose (for example a box) no longer exists with the confirmed sizes: check the pack and quantity first.
+    setPending(a);
+    setPackKey(options[options.length - 1].key);
+    setQty("");
+    setErrors({ qty: "The pack size was confirmed, but the pack you chose no longer exists. Choose the pack and enter the quantity again, then press Receive (you will not be asked again)." });
+  };
+
+  const doReceive = async (answer?: PackAnswer, med: Medicine | null = medicine, key: SaleUnitKey = packKey) => {
+    if (!med) return;
+    const size = packOptions(med).find((o) => o.key === key)?.size ?? 1;
+    const qtyBase = Number.isInteger(quantity) && quantity > 0 ? quantity * size : 0;
+    if (qtyBase < 1) return;
     setSaving(true);
     try {
       const batch = await receiveBatch({
-        medicine_id: medicine.id,
+        medicine_id: med.id,
         batch_no: batchNo.trim(),
         mfg_date: mfgDate || null,
         expiry_date: expiryDate,
         purchase_price: Number(price),
-        qty: baseQty, // always the smallest unit
+        qty: qtyBase, // always the smallest unit
+        ...(answer ? { pack_confirm: answer } : {}),
       });
+      setPending(null);
 
       // Look the medicine up the way the POS does, to show what a cashier will now see.
       let stockNow: string | null = null;
       try {
-        const hit = (await searchMedicines(medicine.name)).find((m) => m.id === medicine.id);
+        const hit = (await searchMedicines(med.name)).find((m) => m.id === med.id);
         if (hit) stockNow = describeStock(hit);
       } catch {
         /* the stock was saved; the extra check is only a courtesy */
       }
 
-      toast.success(`Received ${baseQty} ${plural(smallest.label, baseQty)} of ${medicine.name}`);
+      toast.success(`Received ${qtyBase} ${plural(smallest.label, qtyBase)} of ${med.name}`);
       setReceived({
-        medicineName: `${medicine.name} ${medicine.strength}`,
+        medicineName: `${med.name} ${med.strength}`,
         batchNo: batch.batch_no,
         expiry: batch.expiry_date,
-        baseQty,
+        baseQty: qtyBase,
         unitLabel: smallest.label,
         stockNow,
-        searchText: medicine.name,
+        searchText: med.name,
       });
       setMedicine(null);
       setBatchNo("");
@@ -320,6 +369,7 @@ export default function ReceiveStockPage() {
           </Button>
         </div>
       </form>
+      {question && <PackConfirmDialog questions={[question]} onConfirm={answered} onCancel={() => setQuestion(null)} />}
     </div>
   );
 }

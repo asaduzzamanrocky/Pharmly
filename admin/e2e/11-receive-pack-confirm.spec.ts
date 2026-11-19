@@ -68,10 +68,29 @@ test("correct the pack size and receive: the sizes change once, the batch is sav
 
 test("a medicine that already has stock shows the warning and the recalculated display, and a change needs a tick", async ({ page }) => {
   await login(page);
-  const m = await medicine(page, "E2E Stocked300");
-  // existing stock through the Receive Stock endpoint (it has its own stock movement)
-  const stock = await api(page, "POST", "/api/batches", { medicine_id: m.id, batch_no: "E2E-STK-0", expiry_date: inAYear(), purchase_price: 2, qty: 650 });
-  expect(stock.status).toBe(201);
+  // A hand-made medicine that already has stock (a normal receipt) ...
+  const units = (await api(page, "GET", "/api/units?all=1")).body;
+  const brand = (await api(page, "GET", "/api/brands?search=E2E%20Labs&all=1")).body[0];
+  const made = await api(page, "POST", "/api/medicines", {
+    name: "E2E Stocked300", dosage_form: "Tablet", strength: "250 mg", unit_id: units[0].id, brand_id: brand.id, mrp: 2, selling_price: 2, tax_rate: 0, reorder_level: 10, is_active: true,
+  });
+  expect(made.status).toBe(201);
+  const m = made.body;
+  expect((await api(page, "POST", "/api/batches", { medicine_id: m.id, batch_no: "E2E-STK-0", expiry_date: inAYear(), purchase_price: 2, qty: 650 })).status).toBe(201);
+
+  // ... is then matched by a catalogue import with one pack of 300, which marks it "may be a box of strips" while it already has stock.
+  const csv = [
+    "brand id,brand name,type,slug,dosage form,generic,strength,manufacturer,package container,Package Size",
+    "9007,E2E Stocked300,allopathic,e2e-stk,Tablet,Cefradine,250 mg,E2E Labs,\"Unit Price: ৳ 2.00,(300's pack: ৳ 600.00),\",",
+  ].join("\n");
+  await page.goto("/inventory/import");
+  await page.getByLabel("Catalogue file").setInputFiles({ name: "stocked.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
+  await page.getByRole("button", { name: "Dry run (changes nothing)" }).click();
+  await expect(page.getByTestId("import-report")).toContainText("Dry run result");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Apply the import" }).click();
+  await expect(page.getByTestId("import-report")).toContainText("Result (imported)");
+  expect((await api(page, "POST", "/api/goods-receipts/pack-check", { medicine_ids: [m.id] })).body.needs_confirmation).toHaveLength(1);
 
   await addLine(page, "E2E Stocked300", "E2E-STK-1");
   await page.getByRole("button", { name: "Receive goods" }).click();

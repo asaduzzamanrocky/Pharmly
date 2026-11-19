@@ -8,7 +8,7 @@ const CSV = [
   "9003,E2E Split,allopathic,e2e-split,Syrup,Cetirizine,,E2E Labs,\"100 ml bottle: ৳ 60.00,450 ml bottle: ৳ 200.00\",",
   "9004,E2E NoPrice,allopathic,e2e-np,Capsule,Probiotic,2 billion,E2E Labs,Price Unavailable,",
   "9006,E2E Box200,allopathic,e2e-box,Tablet,Cefalexin,250 mg,E2E Labs,\"Unit Price: ৳ 3.00,(200's pack: ৳ 600.00),\",",
-  "9007,E2E Stocked300,allopathic,e2e-stk,Tablet,Cefradine,250 mg,E2E Labs,\"Unit Price: ৳ 2.00,(300's pack: ৳ 600.00),\",",
+  "9008,E2E Recv400,allopathic,e2e-rcv,Capsule,Amoxicillin,125 mg,E2E Labs,\"Unit Price: ৳ 1.50,(400's pack: ৳ 600.00),\",",
   "9005,E2E Big100,allopathic,e2e-big,Capsule,Amoxicillin,500 mg,E2E Labs,\"Unit Price: ৳ 5.00,(100's pack: ৳ 500.00),\",",
 ].join("\n");
 
@@ -35,7 +35,7 @@ test("import a small catalogue file: upload, confirm the mapping, dry run change
 
   const found = (await api(page, "GET", "/api/medicines?search=E2E&per_page=50")).body;
   const names = found.data.map((m: { name: string }) => m.name).sort();
-  expect(names).toEqual(["E2E Big100", "E2E Box200", "E2E Cold", "E2E Napa", "E2E Split (100 ml bottle)", "E2E Split (450 ml bottle)", "E2E Stocked300"]);
+  expect(names).toEqual(["E2E Big100", "E2E Box200", "E2E Cold", "E2E Napa", "E2E Recv400", "E2E Split (100 ml bottle)", "E2E Split (450 ml bottle)"]);
   const napa = found.data.find((m: { name: string }) => m.name === "E2E Napa");
   expect([napa.units_per_strip, napa.strips_per_box, napa.selling_price]).toEqual([10, 1, "1.20"]);
   expect(found.data.every((m: { is_online: boolean }) => m.is_online === false)).toBe(true);

@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\Medicine;
 use App\Models\StockMovement;
+use App\Services\PackReview;
 use App\Services\StockService;
 use App\Support\BranchContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -49,7 +51,7 @@ class StockAdjustmentController extends Controller
     }
 
     /** POST /api/stock-adjustments {batch_id, direction: increase|decrease, purchase_unit, quantity, reason} */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, PackReview $packs): JsonResponse
     {
         $this->allowed($request);
 
@@ -59,16 +61,30 @@ class StockAdjustmentController extends Controller
             'purchase_unit' => ['required', 'in:unit,strip,box'],
             'quantity' => ['required', 'integer', 'min:1', 'max:10000000'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'pack_confirm' => ['nullable', 'array'],
+            'pack_confirm.units_per_strip' => ['required_with:pack_confirm', 'integer', 'min:1', 'max:100000'],
+            'pack_confirm.strips_per_box' => ['required_with:pack_confirm', 'integer', 'min:1', 'max:100000'],
+            'pack_confirm.confirm_stock_change' => ['nullable', 'boolean'],
         ]);
 
         $batch = Batch::findOrFail($data['batch_id']);        // only a batch of the branch being worked in
-        $size = Medicine::findOrFail($batch->medicine_id)->saleUnitSizes()[$data['purchase_unit']] ?? null;
-        if ($size === null) {
-            throw ValidationException::withMessages(['purchase_unit' => 'That medicine is not packed that way.']);
-        }
 
-        $signed = ($data['direction'] === 'decrease' ? -1 : 1) * $size * (int) $data['quantity'];
-        $movement = $this->stock->adjust($batch, $signed, $request->user(), $data['reason']);
+        // Adding stock (an increase) asks the pack-size question first, like goods receipt: the quantity is entered in strips or boxes.
+        // Taking stock away (a decrease) never asks. One transaction with the movement.
+        $movement = DB::transaction(function () use ($batch, $data, $request, $packs) {
+            $medicine = Medicine::findOrFail($batch->medicine_id);
+            if ($data['direction'] === 'increase') {
+                $packs->resolveAtReceipt($medicine, $data['pack_confirm'] ?? null, $request->user(), '', 'stock adjustment');
+            }
+            $size = $medicine->saleUnitSizes()[$data['purchase_unit']] ?? null;
+            if ($size === null) {
+                throw ValidationException::withMessages(['purchase_unit' => 'That medicine is not packed that way.']);
+            }
+
+            $signed = ($data['direction'] === 'decrease' ? -1 : 1) * $size * (int) $data['quantity'];
+
+            return $this->stock->adjust($batch, $signed, $request->user(), $data['reason']);
+        });
 
         return response()->json(['id' => $movement->id, 'quantity' => $movement->quantity, 'batch_qty_available' => $batch->fresh()->qty_available], 201);
     }

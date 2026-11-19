@@ -156,6 +156,8 @@ export interface ReceiveBatchPayload {
   purchase_price: number;
   /** In the smallest unit (tablets), never boxes or strips. */
   qty: number;
+  /** The answer to the pack-size question for a medicine whose pack size was never checked. */
+  pack_confirm?: { units_per_strip: number; strips_per_box: number; confirm_stock_change?: boolean };
 }
 
 export interface ReceivedBatch {

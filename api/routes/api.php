@@ -83,6 +83,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::delete('controlled-generics/{controlledGeneric}', [ControlledGenericController::class, 'destroy']);
     Route::apiResource('medicines', MedicineController::class);
     Route::get('batches', [BatchController::class, 'index']);
+    Route::post('batches/pack-check', [BatchController::class, 'packCheck']);
     Route::post('batches', [BatchController::class, 'store']);
     Route::post('batches/{batch}/write-off', [BatchController::class, 'writeOff']);
     Route::get('stock', [StockController::class, 'index']);

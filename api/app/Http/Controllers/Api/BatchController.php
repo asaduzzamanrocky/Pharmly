@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\Medicine;
+use App\Services\PackReview;
 use App\Services\StockService;
 use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class BatchController extends Controller
@@ -57,7 +59,7 @@ class BatchController extends Controller
      * POST /api/batches - receive stock for a medicine.
      * `qty` is in the smallest unit (tablets); the batch also writes a stock movement.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, PackReview $packs): JsonResponse
     {
         $this->authorize('create', Batch::class);
 
@@ -72,11 +74,34 @@ class BatchController extends Controller
             'expiry_date' => ['required', 'date', 'after:'.Batch::today(), 'after:mfg_date'],
             'purchase_price' => ['nullable', 'numeric', 'min:0'],
             'qty' => ['required', 'integer', 'min:1', 'max:10000000'],
+            // The answer to "how many units in a strip, how many strips in a box?" for a medicine whose pack size was never checked.
+            'pack_confirm' => ['nullable', 'array'],
+            'pack_confirm.units_per_strip' => ['required_with:pack_confirm', 'integer', 'min:1', 'max:100000'],
+            'pack_confirm.strips_per_box' => ['required_with:pack_confirm', 'integer', 'min:1', 'max:100000'],
+            'pack_confirm.confirm_stock_change' => ['nullable', 'boolean'],
         ]);
 
-        $batch = $this->stock->receive(Medicine::findOrFail($data['medicine_id']), $data, $request->user());
+        // Same rule as goods receipt, in one transaction with the batch: confirm or correct the pack size first, then save the batch.
+        $batch = DB::transaction(function () use ($data, $request, $packs) {
+            $medicine = Medicine::findOrFail($data['medicine_id']);
+            $packs->resolveAtReceipt($medicine, $data['pack_confirm'] ?? null, $request->user(), '', 'receive stock');
+
+            return $this->stock->receive($medicine, $data, $request->user());
+        });
 
         return response()->json($batch, 201);
+    }
+
+    /**
+     * POST /api/batches/pack-check {medicine_ids: []} - which of these medicines must have their pack size confirmed before stock is added
+     * (the Receive Stock screen and positive stock adjustments ask this first). Same answer as /goods-receipts/pack-check.
+     */
+    public function packCheck(Request $request, PackReview $packs): JsonResponse
+    {
+        $this->authorize('create', Batch::class);
+        $data = $request->validate(['medicine_ids' => ['required', 'array', 'min:1', 'max:200'], 'medicine_ids.*' => ['integer']]);
+
+        return response()->json(['needs_confirmation' => Medicine::query()->whereIn('id', $data['medicine_ids'])->whereNotNull('pack_review')->get()->map(fn (Medicine $m) => $packs->questionFor($m))->values()]);
     }
 
     /**

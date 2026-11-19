@@ -562,4 +562,27 @@ kept after delivery) needs a decision under the DGDA rules. Failed-login emails 
 - **Same audited path as the pack-size tool:** a changed value goes through `PackReview::changePack` (one `medicine.pack_changed` entry, old and new values, stock in the smallest unit and how it reads before and after, `via: goods receipt`). The same value as now is a **confirmation**: nothing changes, one `medicine.pack_confirmed` entry. Either way the marker is cleared and `pack_reviewed_at` is set, so **the next receipt is never asked or blocked again** and a later import does not flag the medicine again.
 - **A medicine that already has stock** (stock movements) shows a warning in the dialog with its stock in the smallest unit and how it reads now and would read with the new answer (it updates as the receiver types). Changing it needs a tick ("I understand the stock display will change"); the API refuses the change without `pack_confirm.confirm_stock_change` and the message contains the recalculated display. Confirming the **unchanged** sizes needs no tick. The stock quantity never changes.
 - **If a line's unit disappears** (a "box" that is no longer a box after the correction) the screen keeps the confirmed answer, resets that line to "unit" with an empty quantity and asks the receiver to check the line before pressing Receive again.
-- **Not covered (decision for the owner):** the separate **Receive Stock** screen on Batches (`POST /batches`) does not ask the question; it is for the same shop's own stock entries. Say if it should ask too.
+- **Receive Stock on Batches and positive adjustments also ask** (owner decision, see "Every way stock can be added" below for every path and its status).
+
+### Every way stock can be added, and the pack-size question (owner decision)
+**The rule:** a medicine an import marked `maybe_box` / `pack_gap` and nobody has checked must have its pack size confirmed or corrected **before** stock is added to it, in the same transaction as the stock, through `PackReview::resolveAtReceipt` (which uses the shared audited `PackReview::changePack`) and the same dialog (`PackConfirmDialog`). **Safety net:** `StockService::receive()` (the only place that creates a batch) and `StockService::adjust()` for an increase throw a `LogicException` for a marked medicine unless the caller asked first (the marker is cleared by asking) or passed the explicit `skipPackCheck: true`. So a path that forgets to ask fails loudly; it cannot silently add stock. `skipPackCheck` is used only by the test helper and the dev-only demo seeder.
+
+| # | Path (code) | Adds stock? | Status |
+|---|---|---|---|
+| 1 | **Goods Received**, `POST /goods-receipts` (`GoodsReceiptService`) | yes, new batches | **Asks** (`items[].pack_confirm`, before the line's pack size is used) |
+| 2 | **Receive Stock on Batches**, `POST /batches` (`BatchController::store`) | yes, a new batch | **Asks** (`pack_confirm`, one transaction with the batch; `POST /batches/pack-check` for the screen) |
+| 3 | **Positive stock adjustment**, `POST /stock-adjustments` with `direction: increase` | yes, onto an existing batch, entered in strips or boxes | **Asks** (`pack_confirm`). A **decrease never asks** |
+| 4 | **Sales return that restocks** (`ReturnService` -> `StockService::returnToBatch`) | yes, back into the batch it was sold from | **Exempt:** it puts back packs that were already sold from that same batch, in the smallest unit; no pack size is read or entered |
+| 5 | **Online order cancelled** (`OrderService` -> `returnToBatch`) | yes, back into the batches reserved for the order | **Exempt:** same reason as 4 |
+| 6 | **Stock transfer approved** (`StockTransferService`) | yes in the destination branch, minus the same in the source | **Exempt:** moves existing stock between branches in the smallest unit; the total does not grow |
+| 7 | **Supplier return** (`SupplierReturnService`) | no, it removes stock; there is **no reversal** of a supplier return in the code | **Exempt:** nothing is added |
+| 8 | **Sales, online order confirmation, expiry write-off, negative adjustment, expiry agent** | no, they remove stock | **Exempt:** nothing is added |
+| 9 | **`medicine:import`, controlled-list import, pack-size tool, Admin import screen** | no: they create the catalogue only, never a batch or movement (tested) | **Exempt:** no stock |
+| 10 | **AI agents** (reorder, expiry, order assistant, chat, prescription reader, weekly report) | no: the reorder agent only proposes a DRAFT purchase order; the others read or remove stock | **Exempt:** no stock; receiving the purchase order goes through path 1 |
+| 11 | **`PosDemoSeeder` / `pos:demo`** | yes, demo batches | **Exempt, dev only** (uses `skipPackCheck`; never run on a real shop; its medicines are not marked) |
+| 12 | **`medicine:seed-bulk`** (direct inserts) | yes, 10% of fake medicines get one batch | **Exempt, dev only** (refuses to run outside local / testing; its medicines are never marked) |
+| 13 | **Test helpers** (`MakesStoreData::batch`) | yes, in tests only | **Exempt, tests only** (`skipPackCheck`) |
+| 14 | **A future route, command or agent that adds stock** | - | **Must ask or fail**: the safety net throws unless it asks first or uses `skipPackCheck` on purpose (and says why) |
+
+- On the screens: **Receive Stock** and **Adjust stock** (increase) open the same dialog as Goods Received before saving; if the confirmed sizes make the chosen pack (for example a box) disappear, the screen resets the pack, keeps the answer and asks the receiver to re-check the quantity (the receiver is never asked twice).
+- Audit `via` tells which path asked: `goods receipt`, `receive stock`, `stock adjustment` (or `pack-size review` for the Admin tool).

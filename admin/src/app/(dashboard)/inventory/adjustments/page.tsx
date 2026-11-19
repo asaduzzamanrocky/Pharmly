@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pagination, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
+import PackConfirmDialog, { type PackAnswer, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Paginated } from "@/lib/api";
 import { UNIT_LABEL, unitSizes, type PurchaseUnit } from "@/lib/purchasing";
@@ -36,6 +37,9 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
   const [detail, setDetail] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Adding stock to a medicine marked "may be a box of strips" / "pack sizes not worked out" asks the pack-size question first.
+  const [question, setQuestion] = useState<PackQuestion | null>(null);
+  const [pending, setPending] = useState<PackAnswer | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -49,6 +53,8 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
       setReason(REASONS[0]);
       setDetail("");
       setError(null);
+      setQuestion(null);
+      setPending(null);
     }, 0);
     return () => clearTimeout(t);
   }, [open]);
@@ -70,12 +76,16 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
   const base = (parseInt(qty, 10) || 0) * (sizes[unit] ?? 1);
   const after = batch ? batch.qty_available + (direction === "increase" ? base : -base) : 0;
 
-  const save = async () => {
+  const post = async (answer?: PackAnswer) => {
     if (!batch) return;
     setSaving(true);
     setError(null);
     try {
-      await api.post("/api/stock-adjustments", { batch_id: batch.id, direction, purchase_unit: unit, quantity: parseInt(qty, 10) || 0, reason: detail.trim() ? `${reason}: ${detail.trim()}` : reason });
+      await api.post("/api/stock-adjustments", {
+        batch_id: batch.id, direction, purchase_unit: unit, quantity: parseInt(qty, 10) || 0,
+        reason: detail.trim() ? `${reason}: ${detail.trim()}` : reason,
+        ...(answer ? { pack_confirm: answer } : {}),
+      });
       toast.success("Stock adjusted");
       onSaved();
     } catch (e) {
@@ -85,8 +95,44 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
     }
   };
 
+  const save = async () => {
+    if (!batch) return;
+    if (direction === "increase" && !pending) {
+      setSaving(true);
+      try {
+        const check = await api.post<{ needs_confirmation: PackQuestion[] }>("/api/batches/pack-check", { medicine_ids: [batch.medicine.id] });
+        if (check.needs_confirmation.length > 0) {
+          setQuestion(check.needs_confirmation[0]);
+          setSaving(false);
+          return;
+        }
+      } catch (e) {
+        setError(describeError(e).message);
+        setSaving(false);
+        return;
+      }
+    }
+    await post(pending ?? undefined);
+  };
+
+  const answered = (answers: Record<number, PackAnswer>) => {
+    if (!batch) return;
+    const a = answers[batch.medicine.id];
+    setQuestion(null);
+    const medicine = { ...batch.medicine, units_per_strip: a.units_per_strip, strips_per_box: a.strips_per_box };
+    setBatch({ ...batch, medicine });
+    if (unitSizes(medicine)[unit] === undefined) {
+      setPending(a);
+      setUnit("unit");
+      setError("The pack size was confirmed, but the pack you chose no longer exists. Check the unit and quantity, then press Save again (you will not be asked again).");
+      return;
+    }
+    void post(a);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
+    <>
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && !question && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Adjust stock</DialogTitle>
@@ -139,6 +185,8 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
         </div>
       </DialogContent>
     </Dialog>
+    {question && <PackConfirmDialog questions={[question]} onConfirm={answered} onCancel={() => setQuestion(null)} />}
+    </>
   );
 }
 

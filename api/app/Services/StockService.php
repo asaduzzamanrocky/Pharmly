@@ -18,8 +18,10 @@ use Illuminate\Validation\ValidationException;
 class StockService
 {
     /** Receive a new batch into stock (writes a "purchase" movement). */
-    public function receive(Medicine $medicine, array $data, ?User $user = null, ?string $reason = null, ?Model $reference = null): Batch
+    public function receive(Medicine $medicine, array $data, ?User $user = null, ?string $reason = null, ?Model $reference = null, bool $skipPackCheck = false): Batch
     {
+        $skipPackCheck || PackReview::assertConfirmedBeforeStock($medicine);
+
         return DB::transaction(function () use ($medicine, $data, $user, $reason, $reference) {
             $batch = Batch::create([
                 'medicine_id' => $medicine->id,
@@ -125,8 +127,10 @@ class StockService
      * A correction of a batch's quantity (damage, theft, a miscount, stock found). `$signed` is in the smallest unit:
      * negative removes stock, positive adds it. Written as an `adjustment` movement and to the audit log.
      */
-    public function adjust(Batch $batch, int $signed, User $user, string $reason): StockMovement
+    public function adjust(Batch $batch, int $signed, User $user, string $reason, bool $skipPackCheck = false): StockMovement
     {
+        $signed > 0 && ! $skipPackCheck && PackReview::assertConfirmedBeforeStock(Medicine::findOrFail($batch->medicine_id));
+
         return DB::transaction(function () use ($batch, $signed, $user, $reason) {
             $batch = Batch::whereKey($batch->id)->lockForUpdate()->firstOrFail();
             $before = $batch->qty_available;
