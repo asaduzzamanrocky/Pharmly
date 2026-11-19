@@ -8,11 +8,9 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Menu,
-  Search,
   ChevronRight,
   Moon,
   Sun,
-  X,
   User,
   LogOut,
   ChevronDown,
@@ -88,7 +86,6 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const { lang, setLang, t } = useLang();
   const { user, signOut } = useAuth();
-  const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const segments = pathname.split("/").filter(Boolean);
@@ -136,58 +133,6 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
       </nav>
 
       <div className="flex-1" />
-
-      {/* Search */}
-      <div className="relative hidden sm:block flex-1 max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <input
-          type="search"
-          placeholder="Search medicines, sales..."
-          aria-label="Search medicines, sales, and more"
-          className="pl-9 pr-4 py-2 w-full rounded-lg border border-border bg-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all"
-        />
-      </div>
-
-      {/* Mobile search */}
-      <button
-        onClick={() => setSearchOpen(!searchOpen)}
-        className="sm:hidden p-2 rounded-lg hover:bg-muted transition-colors"
-        aria-label="Open search"
-        type="button"
-      >
-        <Search className="h-5 w-5 text-foreground" />
-      </button>
-
-      {/* Mobile search overlay */}
-      {searchOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/50 sm:hidden"
-            onClick={() => setSearchOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="fixed top-0 left-0 right-0 z-50 p-4 bg-card border-b border-border sm:hidden" role="dialog" aria-label="Search">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <input
-                type="search"
-                placeholder="Search medicines, sales..."
-                aria-label="Search medicines, sales, and more"
-                autoFocus
-                className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all"
-              />
-              <button
-                onClick={() => setSearchOpen(false)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label="Close search"
-                type="button"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </>
-      )}
 
       {/* Language toggle */}
       <button
