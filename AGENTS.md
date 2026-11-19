@@ -240,6 +240,8 @@ status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, cust
 
 Bangla (decided): only Bangla a Bangla speaker reviewed is shown (`docs/bangla-review.csv`, `tools/bangla`, docs/decisions.md "Bangla wired into the screens"); machine drafts are for the reviewer only. API texts use `__()` + `api/lang/bn.json` and the saved language of the user / customer; medicine names, strengths and numbers are never translated; digits stay 0-9 unless the `bangla_digits` setting is on.
 
+Deployment preparation (done, nothing deployed): docs/deploy.md (VPS guide), docs/go-live-checklist.md (owner), docs/licences.md, `pharmaflow:preflight` (PASS / FAIL per item), `GET /health`, `pharmaflow:heartbeat` (off unless HEARTBEAT_URL), `tools/deploy/scan-secrets.mjs`, `tools/perf/search-bench.mjs`. mPDF is GPL-2.0: never ship it inside a desktop app (docs/licences.md).
+
 **Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
 **Phase 6 — Hardening**

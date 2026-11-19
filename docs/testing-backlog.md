@@ -225,3 +225,12 @@ covered); the Bangla toggle and phone-width layouts; idle timeout in the browser
 - **Run the upgrade rehearsal on MySQL 8** (docs/deploy.md section 9, step 2): restore a backup of the real database into a scratch MySQL 8 database, run `migrate`, record the restore time, the migration time and the row counts before and after, then run `pharmaflow:preflight`. Done only on MariaDB 10.4.32 so far (22,683 medicines: restore 2.5 s, migrate under 1 s, counts identical, marker backfill 18.6 s); this PC has no MySQL 8 and no Docker. Also repeat the search-speed measurement (POS and storefront, p95 under 300 ms) on MySQL 8.
 - **e2e for the stock adjustment dialog** (Inventory > Stock Adjustments, increase): a marked medicine asks the pack-size question, the summary step shows "You are adding ..." (and the warning colour when the total changes by more than 5 times or less than a fifth), the last Confirm saves, a decrease never asks. The server rules and the shared summary helper are tested; the screen itself has no browser test yet.
 - **Bangla review**: once a reviewer returns the corrected CSV, import it, then check the POS, a receipt and the storefront in Bangla by eye (long Bangla texts can overflow buttons and the 58 mm receipt). Wire the API SMS / error messages to `api/lang/bn.json`, and wire the admin screens to `t()`, as separate tasks.
+
+## Added with the deployment preparation
+- **Run `tools/perf/search-bench.mjs` on the real VPS** and record p50 / p95 / p99 (storefront search was 479 ms p95 on the dev PC).
+- **MySQL 8 rehearsal** (still pending, see above).
+- **Real-browser check of the invoice PDF in Bangla on a phone** (the render was checked by eye in a desktop PDF viewer only).
+- **Firewall and exposure test from outside the server** (`nmap`, `curl` checks in docs/deploy.md section 12): cannot be done from this PC.
+- **Restore test of an off-server encrypted copy**: needs the real backup host.
+- **A test for the heartbeat sending to a real URL** is deliberately not written (nothing here calls a real service); it is tested with `Http::fake`.
+- **Nonce-based CSP** (drop `'unsafe-inline'`) for both Next.js apps.

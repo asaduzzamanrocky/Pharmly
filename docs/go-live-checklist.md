@@ -1,0 +1,128 @@
+# Go-live checklist (for the shop owner)
+
+This list is written for you, not for a programmer. Nothing here needs you to type code: where a programmer or the person who looks after the server must do something, it says **ask the server person**. Tick every box with a pen. **Do not open the shop to real customers until every box in parts A to H is ticked.** Keep this sheet: it is your record.
+
+The computer can check many things by itself. Ask the server person to run `php artisan pharmaflow:preflight` and show you the table: every line must say **PASS** (a few may say WARN: for each WARN you decide on purpose, and write the decision at the bottom). Any **FAIL** means "not ready".
+
+Date: ____ / ____ / ________   Shop: ______________________   Filled in by: ______________________
+
+---
+
+## A. The accountant (VAT and money) — about one meeting
+
+Take the accountant a printout of Settings > Business, one receipt and one online-order invoice (the server person can print them).
+
+- [ ] **VAT mode.** The accountant confirms: do our prices already **include VAT** (the default) or is VAT added on top? Our setting says: ______________
+- [ ] **VAT rate per medicine.** The accountant confirms the VAT percentage for the medicines we sell (many medicines have their own rule). Written down: ______________
+- [ ] **VAT on the delivery charge.** Today the home-delivery charge is its own line and is **not** part of the goods VAT. The accountant confirms that this is correct, or tells us what to change: ______________
+- [ ] **Tax invoice or receipt.** The accountant confirms whether we may issue NBR "TAX INVOICE" (Mushak 6.3). Setting "Receipts are tax invoices": on / off.
+- [ ] **BIN** typed in Settings > Business and checked against the registration certificate: ______________
+- [ ] How **bKash / Nagad / card fees** and **refunds** are booked: ______________
+- [ ] When all of the above are settled, tick **"The accountant has confirmed the VAT settings"** in Settings > Business (Admin only). The computer fails the check until you do.
+
+## B. DGDA and the law
+
+Ask the pharmacist-in-charge or a lawyer; write the answer next to each line.
+
+- [ ] **Drug licence number** typed in Settings > Business and correct (it is printed in every storefront footer and on every invoice): ______________
+- [ ] **Selling prescription medicines online.** Is it allowed for us, and under which conditions? Answer: ______________. The setting "Allow prescription medicines to be ordered online" stays **OFF** until this line says yes in writing.
+- [ ] **Controlled medicines** (narcotic and psychotropic): the shop confirms they are **never sold online** and only at the counter with a prescription, the patient's details and the doctor's registration number.
+- [ ] **The official controlled list is loaded.** Get the current list from DGDA (or the source they name) and load it in Admin > Inventory > Controlled List with "this is an official list" ticked and the source written (name and year). Until this is done the system holds back all imported medicines from the online shop on purpose. Source and date: ______________
+- [ ] **Prescription images** are private health records: only the pharmacist and the Admin can open them, and each opening is logged. Confirm with the server person that no prescription file can be opened by a web address.
+- [ ] **Privacy.** The shop has decided how long personal text is kept (Settings > Business: audit log, chat messages, closed requests, task notes). Written: ______________
+
+## C. The medicine catalogue
+
+- [ ] **The test catalogue is gone.** The ~22,000 medicines that were loaded while we were testing came from a file whose licence is **unknown**. They must not be used with customers. Ask the server person to wipe them and import the **verified list** that you have the right to use. Source of the verified list: ______________ Date imported: ______________
+- [ ] **A sample of 30 medicines checked by a pharmacist** against the packs on the shelf: brand, strength, dosage form, strips per box, price. Mistakes found and fixed: ______
+- [ ] **Pack sizes reviewed.** Admin > Inventory > Pack Sizes to Review is empty (or every line was decided by a pharmacist).
+- [ ] **Medicines to sell online** chosen (Admin > Inventory > Medicines, or the bulk "Sell online" tool). Prescription-only medicines are switched on one by one, and only after line B2 allows it.
+- [ ] **Demo data is gone.** There is no demo stock (the "pos:demo" medicines and batches) and no "SAMPLE" delivery zones. The computer checks this.
+- [ ] Tick **"The medicine catalogue is the verified list"** in Settings > Business. The computer fails the check until you do.
+- [ ] **Real stock entered** with real batch numbers and expiry dates (Receive Stock or Goods Received). A pharmacist counted at least the 50 fastest-moving medicines.
+
+## D. Delivery
+
+Skip this part if you will use pickup only at first. Then Settings > Delivery > "Use delivery zones" stays off and the flat delivery fee applies.
+
+- [ ] Real **zones, delivery partners and rates** entered from the delivery price list (not the sample ones).
+- [ ] District and area spellings checked (Settings > Locations > export, correct, import).
+- [ ] The shop's own district is set (Settings > Branches).
+- [ ] A test order to each kind of zone shows the right charge.
+
+## E. Bangla
+
+- [ ] **Bangla review done.** A Bangla speaker went through `docs/bangla-review.csv` (the rows marked "yes" first: medicine, dose, expiry, cash, VAT, refund, prescription and controlled-drug words), corrected the Bangla column and returned the file. Reviewer: ______________ Date: ______________
+- [ ] The server person imported it (preview first, then apply) and no row was rejected.
+- [ ] **Looked at on a real phone and a real counter PC:** the POS, a receipt (58 mm and 80 mm), the storefront home, product, cart and checkout pages, and an online invoice PDF. No cut-off words, no boxes where letters should be, medicine names and strengths unchanged.
+- [ ] Decision on **Bangla numerals** (০-৯) in Settings > Business: on / off. (Off keeps 0-9 as the shop has today.)
+- [ ] SMS texts in Bangla read by the reviewer: ______________
+
+## F. Passwords and keys
+
+- [ ] **The first Admin changed the password** at the first login (the system forces it). The default `password123` works nowhere.
+- [ ] **Every staff member has their own account** and role (Cashier, Pharmacist, Manager, Delivery). Nobody shares a login. The seeded `admin@pharmaflow.test` account is renamed or given to a real person.
+- [ ] **Every key and password was created new for this shop**, none copied from the test PC: database password, application key, privacy key, the Admin seed password. They are stored in a password manager (and the printed sealed envelope for the owner), **not** in chat, e-mail or a shared note.
+- [ ] **Rotate everything that was ever used during testing**: if a payment, SMS, courier or AI key was ever pasted into a chat, a screenshot or a ticket, treat it as leaked and ask the provider for a new one. Keys used: ______________ Rotated on: ______________
+- [ ] Two people know how to get into the server and the backups (the owner and one trusted person). Where the instructions are kept: ______________
+
+## G. Backups and safety
+
+- [ ] **Nightly backup** runs and the newest backup is under 24 hours old (the computer checks).
+- [ ] **A copy leaves the server every day**, encrypted, to a place that is not the server. Where: ______________ (the computer checks that the copy job ran in the last 48 hours).
+- [ ] **A restore was tested on another machine** and the numbers (medicines, sales, users) matched. Date: ______________ Done by: ______________ **Repeat every month**: first Monday, put it in the calendar.
+- [ ] **Monitoring:** an uptime alert is set for the shop address, the admin address and the health address; a "backup older than 24 hours" alert exists; **someone's phone really rings** when it fires (test it once on purpose). Who gets the alert: ______________
+- [ ] Heartbeat: decided on / off. (Off by default: the server sends nothing anywhere unless you set a web address for it.)
+
+## H. First-client acceptance test (with real things)
+
+Do this with the shop's real till, a real thermal printer, the real shelf and real money, **before** the first customer. Two people: one sells, one watches and writes down.
+
+- [ ] **A real sale at the counter.** Search a medicine by brand name and by the generic name; sell one **strip** and one **tablet**; take cash; print the receipt. Check on the printed receipt: shop name, address, phone, BIN, licence number, the correct medicine name and strength, quantity, VAT, total, change given. Receipt printed in English: ____ and in Bangla: ____ . Receipt number: ______________
+- [ ] **Stock went down** by exactly what was sold (look at Stock Levels: boxes · strips · tablets).
+- [ ] **A return** of that sale (Manager): the stock comes back to the same batch; the refund equals what was paid; the cash register shift shows it.
+- [ ] **A prescription medicine at the counter:** the system asks for the pharmacist's confirmation. A **controlled** medicine asks for the patient, the doctor's name and registration number, and writes a line in the Controlled Drug Register.
+- [ ] **Expired stock cannot be sold** (try, on purpose, with a batch that is expired or near expiry: expired is refused).
+- [ ] **A shift:** open it with the cash in the drawer, sell, close it with the counted cash; the difference is ৳0 or explained.
+- [ ] **A storefront order from a customer's phone:** sign up with your own number (a real SMS code arrives, see part I), order one medicine with **cash on delivery**, see it in Admin > Online Orders, confirm it, pack it, hand it over, mark delivered, then check the **PDF invoice** (English and Bangla).
+- [ ] **A prescription order** (only if B2 allows it): upload a photo, the order waits "on hold", the pharmacist verifies it, then it can be confirmed.
+- [ ] **A medicine the shop does not stock** is requested on the storefront; staff see it under Requests.
+- [ ] **Backup and restore** once more with this real data (part G).
+- [ ] The test sales and test orders made during this test are **returned / cancelled and written down**, so the books are clean for day one.
+- [ ] Everyone who will use the system has done their own part of this test once: ______________
+
+Tester: ______________ Date: ______________ Result: passed / failed (what failed): ______________
+
+## I. Providers (do these after the shop works with cash and pickup; one at a time, in this order)
+
+Each step has its own test and its own "undo" in `docs/deploy.md`, section 14. Tick a step only after a full normal day without problems.
+
+- [ ] 1. **SMS** (needed so customers can verify their phone). A real SMS driver is still to be built and tested: **ask the server person / developer.** Until it exists, the computer FAILS the SMS check, because verification codes would only be written to a log.
+- [ ] 2. **bKash / SSLCommerz in the provider's test mode** (no real money).
+- [ ] 3. **Live payments.** Only after the provider contract, the accountant's answer in A, and a code review. First a real 10 BDT order with your own wallet.
+- [ ] 4. **Each courier** (Pathao, then Steadfast, then RedX) in test mode, then live, one at a time.
+- [ ] 5. **WhatsApp / Messenger chat** and **AI** (optional; the AI only suggests, a person always approves).
+
+## J. Decisions I still have to make (write the answer)
+
+| Decision | Answer | Date |
+|---|---|---|
+| Which SMS provider? |  |  |
+| Which payment provider(s)? |  |  |
+| Server provider and where the off-server backups go? |  |  |
+| May we sell prescription medicines online? (DGDA) |  |  |
+| Bangla numerals on or off? |  |  |
+| Pickup only at the start, or home delivery too? |  |  |
+| If this software will ever be given or sold to another shop or put in a downloadable program: ask a lawyer about the licence of the PDF library (see `docs/licences.md`). |  |  |
+
+## K. WARN lines I accepted on purpose
+
+(Copy each WARN from the preflight table and write why it is fine for now.)
+
+1. ______________________________________________
+2. ______________________________________________
+3. ______________________________________________
+
+---
+
+**Go-live decision:** all boxes in A to H ticked, preflight shows no FAIL.   Signed: ______________   Date: ______________

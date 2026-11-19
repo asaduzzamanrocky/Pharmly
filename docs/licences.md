@@ -1,0 +1,53 @@
+# Licences: the PDF library question (mPDF is GPL-2.0)
+
+This is an engineering assessment, **not legal advice**. The last section lists what needs a lawyer's answer.
+
+## What is used now
+
+| Where | Library | Licence | What for |
+|---|---|---|---|
+| `api` (server) | **mPDF 8.3** | **GPL-2.0-only** | the online-order PDF invoice, because it shapes Bangla conjuncts correctly |
+| `api` (server) | dompdf 3.1 (+ php-font-lib, php-svg-lib) | LGPL-2.1 / LGPL-2.1-or-later / LGPL-3.0-or-later | report PDFs (English only) |
+| `api` | `nette/schema`, `nette/utils` | BSD-3-Clause **or** GPL-2.0 **or** GPL-3.0 (your choice) | pulled in by Laravel; use the BSD-3 option |
+| `api` | the other 80+ production packages (Laravel, Symfony, openspout, ...) | MIT, BSD-3-Clause, Apache-2.0 | |
+| fonts | Hind Siliguri | SIL Open Font License 1.1 | Bangla in receipts and PDFs (shipped with its licence text) |
+| `admin`, `storefront` | Next.js, React, ... | MIT / ISC | |
+
+(`composer licenses --no-dev` lists them; the front-end licences should be listed the same way before shipping a product: this was not done for the 600+ npm packages.)
+
+## Why mPDF's licence matters
+
+The GPL says: if you **distribute** a program that contains or links GPL code, the whole combined program must be offered under the GPL, with source code, to everyone who receives it. Using GPL software on **your own server** is not distribution: your customers use the website, they do not receive the code, so the GPL's obligations are not triggered (the GPL, unlike the AGPL, has no "network use" clause). That is the situation today: the code runs only on the shop's own VPS, so **today there is no problem.**
+
+It becomes a problem if the PHP code is **given to other people**:
+
+- a **desktop app** (for example PHP bundled inside an installer, NativePHP or Electron) that is installed on a shop owner's PC: the installer would contain mPDF, so you would be distributing it;
+- **selling or handing the system to another pharmacy** as an installable package, or putting the repository where clients can download it;
+- handing a client a copy of the server image.
+
+In those cases you must either release the combined work under GPL-2.0 (source code included, no closed licence for the PharmaFlow code in that package), or not ship mPDF. Dual-licensing mPDF commercially is not offered by its authors as far as we know (check; this is a question for them or a lawyer).
+
+dompdf (LGPL) is much easier: LGPL allows closed code to use the library if the user can replace the library (keep it as a normal separate package, ship the licence text and the notice, and offer its source). But **dompdf cannot shape Bangla** (conjuncts such as প্র, ক্ষ come out wrong), so it is acceptable only for English documents.
+
+## Recommendation if a desktop app (or any shipped package) is planned
+
+**Do not put a GPL PDF library inside what you ship.** In order of preference:
+
+1. **Make the invoice and the receipt with the browser's own print engine, which shapes Bangla correctly and ships no library from us.** The receipt already works this way (an HTML page with the embedded Hind Siliguri font, printed with the system dialog). Do the same for the invoice: render it as an HTML page (the API already builds the HTML in `OrderInvoice::html()`), show it in the app's window, and use the browser's "Print / Save as PDF". In an Electron or similar app this is `webContents.printToPDF`, which uses the Chromium that is already part of the app (Chromium is under a permissive BSD licence mix; its notices must be shipped). No PHP PDF library is needed on the customer's machine. The customer-facing **storefront invoice** stays server-side (we host it: no distribution), so mPDF can stay on the VPS.
+2. **Keep mPDF only on the server you operate.** The desktop app calls your server (or its own local copy of the API that has **no** mPDF: invoices in the desktop edition use option 1). Keep PDFs out of the `composer.json` that is bundled into the desktop build: use a separate `composer.json` / `--no-dev` profile with a `suggest` entry, or a feature flag so the bundle does not include `mpdf/mpdf`.
+3. **A permissively licensed Bangla-capable engine**: headless Chromium / Playwright (`page.pdf()`) on the server, or a commercial library (for example a paid PDF SDK whose licence allows redistribution). These cost memory (Chromium) or money; option 1 is cheaper.
+4. Make the desktop edition itself GPL-2.0 (open source) if that fits the business. That is a business decision, not a technical one.
+
+Also: **do not ship the development test catalogue** (unknown licence, see `docs/go-live-checklist.md` part C), and ship the licence texts: `api/resources/fonts/OFL-Hind.txt` with the font, plus the notices of Laravel and the other packages (`composer licenses`, `npm` license lists).
+
+## What needs a lawyer's answer
+
+1. Is a PHP bundle (our code + vendor folder with mPDF) inside a desktop installer a "distribution" of mPDF, and does our code then count as part of the combined work under GPL-2.0 (or only an aggregate)? The answer depends on how it is packaged and on the jurisdiction (Bangladesh, and wherever the clients are).
+2. Does a **server image / managed installation** that we deploy for a client on **the client's** server count as distribution to the client? (If we host it ourselves on our server, almost certainly not.)
+3. Is mPDF's GPL-2.0-only compatible with the other licences in the same distribution (Apache-2.0 packages are not compatible with GPL-2.0-only; MIT and BSD are)? This matters for any bundle that would include mPDF *and* Apache-2.0 code such as `phpoption/phpoption`.
+4. If the answer is "ship mPDF anyway", what exactly must be offered (the corresponding source of our whole application?) and for how long?
+5. Whether an **authors' commercial licence** for mPDF exists and what it costs.
+6. The **licence of the medicine catalogue** the shop will actually use (the verified list, and the official DGDA controlled list): who owns it, may we store and show it, may we resell access to it in a product?
+7. Whether the **SIL OFL** font may be embedded in PDFs and receipts we give to customers (normally yes: OFL allows embedding; keep the licence file).
+8. Brand and trademark: names such as "bKash", "Nagad", "Pathao" shown in the product.
+9. The shop's own legal duties for **storing prescription images and customer phone numbers** (privacy law, DGDA record keeping, retention periods): the retention settings in the system are technical, the right numbers are legal.

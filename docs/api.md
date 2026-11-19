@@ -981,3 +981,24 @@ A single shop has just the **Main Branch** (made by the migration; every existin
 - **Idle timeout.** `session_timeout_minutes` in Settings > Business (default 120, 5 to 1440): a browser session idle for longer is signed out (401 `idle_timeout`) and the admin returns to the login page. API tokens are not affected.
 - **Stock adjustments.** `GET /stock-adjustments`, `POST /stock-adjustments {batch_id, direction: increase|decrease, purchase_unit, quantity, reason}` (Admin, Manager): an `adjustment` stock movement of the batch of the branch being
   worked in, never below zero, audit-logged with before and after.
+
+## Health and operations (deployment)
+
+### `GET /health` (public, outside `/api`)
+For an uptime monitor. No login, no private data: only `ok` / `fail` per part, no version, counts, names or paths. `200` when everything works, `503` otherwise. `Cache-Control: no-store`, 60 requests a minute per address.
+
+```json
+{ "status": "ok", "checks": { "database": "ok", "queue": "ok", "storage": "ok" } }
+```
+In production (`APP_ENV=production`, queue not `sync`) it also has `"worker"` and `"scheduler"`: `fail` when the queue worker / the scheduler has not reported in the last 5 minutes. (`GET /up` is Laravel's own bare liveness check.)
+
+### Commands (no HTTP)
+- `php artisan pharmaflow:preflight`: read-only go-live check, prints PASS / FAIL / WARN per item, exit code 1 on any FAIL (list: docs/deploy.md section 17).
+- `php artisan pharmaflow:heartbeat [--print]`: version, last sale time, last backup time and age, disk space, queue state (pending, failed, worker and scheduler age). Sends it as JSON **only** to `HEARTBEAT_URL`; with no URL it prints and sends nothing. Scheduled daily only when the URL is set.
+- `php artisan pharmaflow:tick`: every minute from the scheduler; leaves the timestamp the preflight and `/health` read. The queue worker leaves its own timestamp (every 30 seconds) in the same way.
+
+### Settings added (Admin, audited): `catalogue_verified`, `vat_confirmed`
+Both default `0`. They record the owner's / accountant's confirmation (docs/go-live-checklist.md parts A and C); the preflight FAILS until they are `1`. `bangla_digits` (earlier) is public in `GET /api/store/settings`.
+
+### Headers and limits
+Every API answer carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and (not on PDFs) `Content-Security-Policy: default-src 'none'`; `Strict-Transport-Security` over HTTPS and in production. Staff login is locked after 20 wrong tries in 15 minutes per account (HTTP 429 with `Retry-After`). Prescription uploads are checked by content (JPEG, PNG, PDF; 5 MB).
