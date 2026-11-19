@@ -26,7 +26,9 @@ export default defineConfig({
       url: `http://127.0.0.1:${API_PORT}/up`,
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { E2E_API_PORT: API_PORT, E2E_WEB_PORT: WEB_PORT, STOREFRONT_URL: `http://localhost:${WEB_PORT}` },
+      // The API treats SANCTUM_STATEFUL_DOMAINS as cookie-login (admin) sites that need CSRF. The storefront uses bearer tokens and is NOT
+      // one of them, exactly like in real life, so the "admin port" given here is a different, unused port.
+      env: { E2E_API_PORT: API_PORT, E2E_WEB_PORT: "3010", STOREFRONT_URL: `http://localhost:${WEB_PORT}` },
     },
     {
       command: `npx next dev -p ${WEB_PORT}`,

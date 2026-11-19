@@ -14,10 +14,14 @@ export function lastSmsCode(): string {
 }
 
 /** Staff API with a bearer token (set-up and the pharmacist's side of the flow). */
+let cachedToken: string | null = null;
 export async function staffToken(request: APIRequestContext): Promise<string> {
+  // One login for the whole run: the staff login route is rate limited.
+  if (cachedToken) return cachedToken;
   const res = await request.post(`${API}/api/auth/login`, { data: { email: "admin@pharmaflow.test", password: "password123" }, headers: { Accept: "application/json" } });
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).token;
+  expect(res.status(), await res.text()).toBe(200);
+  cachedToken = (await res.json()).token as string;
+  return cachedToken;
 }
 
 export async function staff(request: APIRequestContext, token: string, method: "get" | "post" | "put", url: string, data?: unknown) {
@@ -35,7 +39,9 @@ export async function signUpAndVerify(page: Page, phone: string, name = "Rahim U
   await expect(page).toHaveURL(/verify/, { timeout: 30_000 });
   await page.getByLabel("6-digit code").fill(lastSmsCode());
   await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page.getByText(/verified|phone number is verified/i).first()).toBeVisible();
+  // A verified account is sent straight on (home page) and is logged in.
+  await expect(page).not.toHaveURL(/verify/, { timeout: 30_000 });
+  await expect(page.getByText("Log out").first()).toBeVisible();
 }
 
 /** A tiny valid PNG, used as the prescription photo. */

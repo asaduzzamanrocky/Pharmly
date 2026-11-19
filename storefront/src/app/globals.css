@@ -40,46 +40,49 @@ body {
   font-family: var(--font-sans-stack);
 }
 
-.field {
-  width: 100%;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
-  background: var(--card);
-  padding: 0.625rem 0.75rem;
-  font-size: 0.95rem;
-}
-.field:focus {
-  outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent);
-  border-color: var(--primary);
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  border-radius: 0.5rem;
-  padding: 0.625rem 1rem;
-  font-weight: 600;
-  font-size: 0.95rem;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  transition: opacity 0.15s;
-}
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.btn-outline {
-  background: transparent;
-  color: var(--primary);
-  border: 1px solid var(--border);
-}
-.btn-lime {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
+/* In @layer components so Tailwind utilities on the same element (w-16, w-24 ...) win. Unlayered CSS would beat them. */
+@layer components {
+  .field {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.95rem;
+  }
+  .field:focus {
+    outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    border-color: var(--primary);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.5rem;
+    padding: 0.625rem 1rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    transition: opacity 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--border);
+  }
+  .btn-lime {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
 }

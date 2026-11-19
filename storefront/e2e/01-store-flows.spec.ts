@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PNG, signUpAndVerify, staff, staffToken } from "./helpers";
+import { API, PNG, signUpAndVerify, staff, staffToken } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -13,29 +13,37 @@ test("home page, catalogue and the pharmacy licence in the footer", async ({ pag
   await expect(page.locator("footer")).toContainText(/licen/i);
 });
 
-test("an out-of-stock product shows level-1 alternatives only", async ({ page }) => {
-  await page.goto("/products?search=Ace");
-  const link = page.getByRole("link", { name: /Ace/ }).first();
-  await link.click();
+test("an out-of-stock product page shows level-1 alternatives only", async ({ page, request }) => {
+  // Take Napa out of stock through the staff API (stock adjustments), then open its page.
+  const token = await staffToken(request);
+  const found = await request.get(`${API}/api/store/products?search=Napa&per_page=40`, { headers: { Accept: "application/json" } });
+  const napa = (await found.json()).data.find((p: { name: string; strength: string }) => p.name === "Napa" && p.strength === "500 mg");
+  expect(napa).toBeTruthy();
+  const batches = (await staff(request, token, "get", "/api/batches?search=Napa&per_page=50")).body.data;
+  for (const b of batches.filter((x: { medicine: { name: string; strength: string } }) => x.medicine.name === "Napa" && x.medicine.strength === "500 mg")) {
+    await staff(request, token, "post", "/api/stock-adjustments", { batch_id: b.id, direction: "decrease", purchase_unit: "unit", quantity: b.qty_available, reason: "E2E: sell out" });
+  }
+  await page.goto(`/products/${napa.id}`);
   await expect(page.getByText("Out of stock").first()).toBeVisible();
   await expect(page.getByText("Available alternatives")).toBeVisible();
-  await expect(page.getByText(/Napa|Paracetamol/).first()).toBeVisible();
+  await expect(page.getByText(/Paracetamol/).first()).toBeVisible();        // same generic, strength and form, in stock
 });
 
 test("sign up, verify the phone with the code from the SMS log, then order cash on delivery", async ({ page, request }) => {
   await signUpAndVerify(page, PHONE);
 
-  await page.goto("/products?search=Paracetamol");
-  await page.getByRole("link", { name: /Paracetamol/ }).first().click();
+  await page.goto("/products?search=Seclo");
+  await page.getByRole("link", { name: /Seclo/ }).first().click();
   await page.getByRole("button", { name: "Add to cart" }).first().click();
   await page.goto("/cart");
-  await expect(page.getByText(/Paracetamol/).first()).toBeVisible();
+  await expect(page.locator("main").getByText(/Seclo/).first()).toBeVisible();
   await page.getByRole("link", { name: /Checkout/ }).first().click();
 
-  await page.getByLabel("Recipient name").fill("Rahim Uddin");
-  await page.getByLabel("Phone").first().fill(PHONE);
-  await page.getByLabel("Delivery address").fill("House 12, Road 4, Mirpur");
-  await page.getByLabel("Area / thana").fill("Mirpur");
+  await page.getByPlaceholder("Recipient name").fill("Rahim Uddin");
+  await page.getByPlaceholder("Phone", { exact: true }).fill(PHONE);
+  await page.getByPlaceholder("House, road, village").fill("House 12, Road 4, Mirpur");
+  await page.getByPlaceholder("Area / thana").fill("Mirpur");
+  await page.getByPlaceholder("City / district").fill("Dhaka");
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page).toHaveURL(/orders\/ON-/, { timeout: 30_000 });
 
@@ -53,22 +61,24 @@ test("sign up, verify the phone with the code from the SMS log, then order cash 
 
 test("a prescription order stays on hold until the pharmacist verifies the uploaded prescription", async ({ page, request }) => {
   const token = await staffToken(request);
-  expect((await staff(request, token, "put", "/api/settings/business", { online_rx_enabled: "1" })).status).toBe(200);
+  expect((await staff(request, token, "put", "/api/settings/business", { shop_name: "PharmaFlow Pharmacy", vat_rate: 0, online_rx_enabled: true })).status).toBe(200);
 
   await page.goto("/login");
   await page.getByLabel("Mobile number").fill(PHONE);
   await page.getByLabel("Password").fill("secret-pass-1");
-  await page.getByRole("button", { name: /log in|sign in/i }).click();
+  await page.getByRole("button", { name: /log in|sign in/i }).last().click();
+  await expect(page.getByText("Log out").first()).toBeVisible();
 
   await page.goto("/products?search=Moxacil");
   await page.getByRole("link", { name: /Moxacil/ }).first().click();
   await expect(page.getByText("Prescription required")).toBeVisible();
   await page.getByRole("button", { name: "Add to cart" }).first().click();
   await page.goto("/checkout");
-  await page.getByLabel("Recipient name").fill("Rahim Uddin");
-  await page.getByLabel("Phone").first().fill(PHONE);
-  await page.getByLabel("Delivery address").fill("House 12, Road 4, Mirpur");
-  await page.getByLabel("Area / thana").fill("Mirpur");
+  await page.getByPlaceholder("Recipient name").fill("Rahim Uddin");
+  await page.getByPlaceholder("Phone", { exact: true }).fill(PHONE);
+  await page.getByPlaceholder("House, road, village").fill("House 12, Road 4, Mirpur");
+  await page.getByPlaceholder("Area / thana").fill("Mirpur");
+  await page.getByPlaceholder("City / district").fill("Dhaka");
   await page.locator('input[type="file"]').setInputFiles({ name: "rx.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page).toHaveURL(/orders\/ON-/, { timeout: 30_000 });

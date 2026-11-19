@@ -216,6 +216,26 @@ cd C:\Users\Rocky\Desktop\PMS\admin
 npm run build
 ```
 
+## 6b. End-to-end tests (Playwright)
+
+Two small suites drive the real screens in a browser: `admin/e2e` (login, POS tablet / strip / box, split payment, discount, alternatives,
+prescription confirmation, controlled sale, return, shift close, purchase order -> goods received, supplier dues, sale on account + part
+payment, agent inbox approval, staff) and `storefront/e2e` (catalogue, alternatives, sign-up with the SMS code, cash-on-delivery order,
+prescription order that stays on hold until a pharmacist verifies it).
+
+```powershell
+cd C:\Users\Rocky\Desktop\PMS\admin
+npm run e2e            # about 2 minutes
+cd ..\storefront
+npm run e2e
+```
+
+Each run starts its **own** throw-away API (a sqlite file under `api/storage/e2e/`, fresh migrations, demo data, fake SMS / payment / courier /
+AI drivers, ports 8010 / 8011) and its own Next.js dev server (ports 3010 / 3011), so your development database is never touched and
+nothing real is sent. It uses the Microsoft Edge that comes with Windows (no browser download). Do not run the admin and the storefront suite
+at the same time (they share the API log file the fake SMS driver writes to). If a run is killed half way, stop the leftover `php` and `node`
+processes on those ports before starting again. Failures leave a screenshot and a trace in `test-results/`.
+
 ## 7. Troubleshooting
 
 | Problem | Fix |

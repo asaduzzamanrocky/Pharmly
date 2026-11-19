@@ -10,6 +10,7 @@ use App\Agents\Llm\LlmClient;
 use App\Agents\Llm\LlmResponse;
 use App\Agents\Tool;
 use App\Models\AuditLog;
+use App\Services\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -78,7 +79,7 @@ class AgentRunnerAnthropicTest extends TestCase
     {
         config(['agents.max_tool_rounds' => 3]);
         $model = $this->loopingModel();
-        $runner = new AgentRunner($model, app(\App\Services\AuditLogger::class));
+        $runner = new AgentRunner($model, app(AuditLogger::class));
         $tool = new Tool('lookup', 'finds something', ['properties' => []], fn () => ['ok' => true]);
         $out = $runner->converse($this->agent([$tool]), [['role' => 'user', 'content' => 'hi']]);
         $this->assertSame(4, $model->calls, 'the first call plus 3 rounds');
@@ -88,18 +89,18 @@ class AgentRunnerAnthropicTest extends TestCase
     public function test_an_unknown_or_failing_tool_gives_an_error_result_not_a_crash(): void
     {
         config(['agents.max_tool_rounds' => 1]);
-        $unknown = new AgentRunner($this->loopingModel('does_not_exist'), app(\App\Services\AuditLogger::class));
+        $unknown = new AgentRunner($this->loopingModel('does_not_exist'), app(AuditLogger::class));
         $this->assertSame(['does_not_exist'], $unknown->converse($this->agent(), [['role' => 'user', 'content' => 'hi']])['tools_used']);
 
         $boom = new Tool('lookup', 'x', ['properties' => []], fn () => throw new \RuntimeException('database exploded'));
-        $failing = new AgentRunner($this->loopingModel(), app(\App\Services\AuditLogger::class));
+        $failing = new AgentRunner($this->loopingModel(), app(AuditLogger::class));
         $this->assertSame(['lookup'], $failing->converse($this->agent([$boom]), [['role' => 'user', 'content' => 'hi']])['tools_used']);
     }
 
     public function test_every_model_call_writes_one_audit_row_with_tokens_and_cost(): void
     {
         config(['agents.max_tool_rounds' => 0, 'agents.price_per_million' => ['input' => 3.0, 'output' => 15.0]]);
-        $runner = new AgentRunner($this->loopingModel(), app(\App\Services\AuditLogger::class));
+        $runner = new AgentRunner($this->loopingModel(), app(AuditLogger::class));
         $runner->converse($this->agent(), [['role' => 'user', 'content' => 'How much stock?']]);
         $rows = AuditLog::where('action', 'agent.llm_call')->get();
         $this->assertCount(1, $rows);
