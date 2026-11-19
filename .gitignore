@@ -20,9 +20,6 @@
 **/.phpunit.result.cache
 **/database/*.sqlite
 
-# Local Docker data
-/docker/redis/
-
 # OS metadata
 .DS_Store
 Thumbs.db

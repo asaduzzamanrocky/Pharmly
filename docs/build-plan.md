@@ -109,7 +109,7 @@ unverified until real sandbox accounts exist; keep `online_rx_enabled` off.
     current approach. A separate desktop app (NativePHP) will be a later project — do not build it now.
 22. **Deployment:** `docs/deploy.md` for a small Ubuntu VPS: nginx, PHP-FPM, MySQL,
     Redis, Supervisor (queues), cron (scheduler), HTTPS; storefront on the main domain,
-    admin on `admin.` subdomain; fixed server IP (needed by Nagad). `/docker` optional.
+    admin on `admin.` subdomain; fixed server IP (needed by Nagad).
 
 ## Part F — Final testing (only after A–E)
 

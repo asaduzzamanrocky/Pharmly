@@ -1,7 +1,7 @@
 # Windows development setup (XAMPP)
 
-Local development runs on Windows with **XAMPP** (`C:\xampp`). Docker and
-`/docker` are optional and not needed.
+Local development runs on Windows with **XAMPP** (`C:\xampp`). Nothing else is needed (no containers or virtual machines).
+Production is a plain Linux VPS: see docs/deploy.md.
 
 | Part | How it runs | Address |
 |---|---|---|

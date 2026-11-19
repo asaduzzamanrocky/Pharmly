@@ -50,11 +50,6 @@ The API runs with `php artisan serve` on `http://127.0.0.1:8000`; the admin with
 No Redis locally: queue and cache use the database driver. See `docs/setup.md`.  
 **Reason**: The owner already uses XAMPP; no virtual hosts or Redis needed.
 
-### 2026-11-17 — Optional Docker deployment
-**Decision**: Keep `/docker` as optional Compose/nginx configuration for a
-possible deployment environment. It is not the local development workflow and
-must not be required to build or test features.
-
 ### 2026-11-17 — Local Sanctum SPA authentication
 **Decision**: Enable Sanctum's stateful API middleware and use session-cookie
 authentication for the browser admin. Set stateful domains for the local

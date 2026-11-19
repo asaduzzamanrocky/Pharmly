@@ -1,8 +1,8 @@
-# Deploying PharmaFlow to a small Ubuntu VPS
+# Deploying PharmaFlow to a small Linux VPS (Ubuntu)
 
 One server runs everything: nginx, PHP-FPM (Laravel API), MySQL, Redis, Supervisor (queue worker), cron
 (scheduler), and two Next.js apps (storefront and admin). A 2 vCPU / 4 GB RAM / 60 GB SSD VPS is enough to start.
-Docker Compose in `/docker` is an optional alternative; the steps below do not need it.
+This is a plain install on the server itself (no containers). Commands are for Ubuntu 24.04 LTS; other Linux distributions work the same with their own package names.
 
 Replace `example.com` with the real domain and `/var/www/pharmaflow` with the install folder.
 

@@ -22,7 +22,7 @@ Launch market: **Bangladesh** (BDT, Bangla + English, local payments and courier
 Worldwide version later — keep payments, couriers and tax behind interfaces.
 
 Goal: lowest running cost. The current development environment is a Windows PC
-using XAMPP (C:\xampp). Production should remain deployable to one small VPS.
+using XAMPP (C:\xampp). Production should remain deployable to one small Linux VPS.
 
 ---
 
@@ -37,7 +37,7 @@ using XAMPP (C:\xampp). Production should remain deployable to one small VPS.
 | AI agents | **Claude API** (tool use) | Agent code lives in Laravel (`app/Agents`). Model name in `.env`, never hard-coded. |
 | Messaging | WhatsApp Cloud API, Facebook Messenger | For the customer chat agent |
 | Local development | **XAMPP on Windows** (C:\xampp) | PHP 8.3+, MySQL/MariaDB, Apache virtual hosts; Redis optional locally (use database/file drivers if absent) |
-| Optional deployment | Docker Compose | nginx, php-fpm, mysql, redis, next (admin + storefront) |
+| Production | One small Linux VPS | nginx, php-fpm, MySQL, Redis, Supervisor, cron, two Next.js apps (docs/deploy.md) |
 
 Do not add new frameworks, databases or paid services without asking.
 
@@ -49,7 +49,6 @@ Do not add new frameworks, databases or paid services without asking.
 /api            Laravel backend (the only thing that writes to the main DB)
 /admin          Next.js admin (PharmaLy template)
 /storefront     Next.js online store (customers' app, talks to /api/store/*)
-/docker         optional Docker Compose and nginx deployment configuration
 /docs           setup.md, decisions.md, api.md (keep updated)
 AGENTS.md       project rules (CLAUDE.md imports this file)
 ```
@@ -145,8 +144,6 @@ Sell from the batch with the **earliest expiry first (FEFO)**. Never sell an exp
 **Phase 1 — Foundation**
 Windows/XAMPP setup, Laravel API with auth and roles, medicines/brands/categories/units/
 suppliers CRUD, connect PharmaLy login + medicines pages to the API.
-
-Docker is an optional deployment path, not required for local development.
 
 **Phase 2 — Inventory & POS**
 
@@ -265,7 +262,7 @@ Agent rules:
 - Validate every request; use Laravel policies for permissions.
 - Secrets only in `.env`; commit `.env.example`, never `.env`.
 - Use `docs/setup.md` for the supported Windows/XAMPP development workflow.
-- Treat `/docker` as optional; do not require Docker or a Linux server for local work.
+- Local work needs only Windows + XAMPP (docs/setup.md); production is a plain Linux VPS (docs/deploy.md).
 - Keep `/docs/decisions.md` updated with any design choice you make.
 - **Everything is in git**: `api/`, `admin/` and `docs/`. Commit after each finished task.
 - Update the Phase checklist in section 5 when a task is done.
