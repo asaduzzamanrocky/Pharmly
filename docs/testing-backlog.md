@@ -220,3 +220,7 @@ covered); the Bangla toggle and phone-width layouts; idle timeout in the browser
 - Header button switches the menu, breadcrumbs and POS to Bangla and back; the choice survives a reload; blocked storage falls back to English without errors.
 - A text missing from the dictionary stays in English; no raw key shown.
 - Playwright: open /sales/pos in Bangla, search, add to cart, pay; layout does not overflow on a phone width.
+
+## Added after the catalogue import and the pack-size work
+- **Run the upgrade rehearsal on MySQL 8** (docs/deploy.md section 9, step 2): restore a backup of the real database into a scratch MySQL 8 database, run `migrate`, record the restore time, the migration time and the row counts before and after, then run `pharmaflow:preflight`. Done only on MariaDB 10.4.32 so far (22,683 medicines: restore 2.5 s, migrate under 1 s, counts identical, marker backfill 18.6 s); this PC has no MySQL 8 and no Docker. Also repeat the search-speed measurement (POS and storefront, p95 under 300 ms) on MySQL 8.
+- **e2e for the stock adjustment dialog** (Inventory > Stock Adjustments, increase): a marked medicine asks the pack-size question, the summary step shows "You are adding ..." (and the warning colour when the total changes by more than 5 times or less than a fifth), the last Confirm saves, a decrease never asks. The server rules and the shared summary helper are tested; the screen itself has no browser test yet.
