@@ -64,7 +64,9 @@ function ReviewDialog({
               {rx.doctor_name ? ` · Dr. ${rx.doctor_name}` : ""}
               {rx.issued_date ? ` · issued ${rx.issued_date}` : ""}
             </p>
-            {rx.mime === "application/pdf" ? (
+            {!canVerify ? (
+              <p className="rounded-lg bg-muted/40 p-3 text-muted-foreground">Only a pharmacist or an Admin can open the prescription image: it is a private health record.</p>
+            ) : rx.mime === "application/pdf" ? (
               <iframe title="Prescription" src={`/api/prescriptions/${rx.id}/file`} className="w-full h-[480px] rounded-lg border border-border" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element

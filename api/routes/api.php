@@ -209,6 +209,7 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
         Route::post('orders/{orderNo}/pay', [Store\OrderController::class, 'pay']);
         Route::post('orders/{orderNo}/cancel', [Store\OrderController::class, 'cancel']);
         Route::post('orders/{orderNo}/prescriptions', [Store\OrderController::class, 'uploadPrescription']);
+        Route::get('prescriptions/{prescription}/file', Store\PrescriptionFileController::class);
     });
 });
 

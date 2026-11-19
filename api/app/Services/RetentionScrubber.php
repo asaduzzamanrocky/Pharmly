@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Support\Privacy;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\DB;
 class RetentionScrubber
 {
     public const MIN_DAYS = 30;
+
+    /** How many masked examples a dry run shows per table. */
+    public const EXAMPLES = 3;
 
     /** Closed tasks: their retention is counted from when they were decided or carried out. */
     private const CLOSED = ['done', 'rejected', 'failed'];
@@ -59,51 +63,68 @@ class RetentionScrubber
         return ['orders' => array_fill_keys($orderIds, 1), 'prescriptions' => array_fill_keys($prescriptions, 1), 'phones' => $phones];
     }
 
-    /** @return array{cutoff:string,checked:int,scrubbed:int,skipped:int} */
-    public function scrubChat(?int $days = null, bool $dryRun = false): array
+    /**
+     * @param  Carbon|null  $now  only for a dry run: pretend it is this day, to see what would be scrubbed later
+     * @return array{cutoff:string,checked:int,scrubbed:int,skipped:int,examples:array<int,array<string,mixed>>}
+     */
+    public function scrubChat(?int $days = null, bool $dryRun = false, ?Carbon $now = null): array
     {
+        if (! $dryRun) {
+            Privacy::hashKey();   // refuse before changing anything when the secret is missing
+        }
         $days = max(self::MIN_DAYS, $days ?? $this->chatDays());
-        $cutoff = now()->subDays($days);
+        $cutoff = ($now ?? now())->copy()->subDays($days);
         $sets = $this->protectedSets();
         $checked = $scrubbed = $skipped = 0;
+        $examples = [];
 
         DB::table('chat_messages')->where('created_at', '<', $cutoff->copy()->utc())->whereNull('scrubbed_at')->orderBy('id')
-            ->chunkById(500, function ($rows) use (&$checked, &$scrubbed, &$skipped, $sets, $dryRun) {
+            ->chunkById(500, function ($rows) use (&$checked, &$scrubbed, &$skipped, &$examples, $sets, $dryRun) {
                 foreach ($rows as $row) {
                     $checked++;
                     // A customer whose prescription order is still waiting for a pharmacist keeps their conversation.
-                    $phone = (string) Customer::normalizePhone($row->sender_id);
-                    if (isset($sets['phones'][$phone])) {
+                    if (isset($sets['phones'][(string) Customer::normalizePhone($row->sender_id)])) {
                         $skipped++;
 
                         continue;
                     }
                     $scrubbed++;
+                    $label = $this->labelOrNote($row->channel, $row->sender_id);
+                    if ($dryRun && count($examples) < self::EXAMPLES) {
+                        $examples[] = ['id' => $row->id, 'sender_id' => $label, 'body' => '[removed]'];
+                    }
                     if (! $dryRun) {
-                        // The sender is replaced by a one-way label: still one conversation per sender, but no phone number.
-                        DB::table('chat_messages')->where('id', $row->id)->update([
-                            'body' => '[removed]',
-                            'sender_id' => 'anon-'.substr(hash('sha256', $row->channel.'|'.$row->sender_id), 0, 12),
-                            'scrubbed_at' => now(),
-                        ]);
+                        // The sender is replaced by a keyed one-way label: still one conversation per sender, but no phone number.
+                        DB::table('chat_messages')->where('id', $row->id)->update(['body' => '[removed]', 'sender_id' => $label, 'scrubbed_at' => now()]);
                     }
                 }
             });
 
-        return ['cutoff' => $cutoff->toDateString(), 'checked' => $checked, 'scrubbed' => $scrubbed, 'skipped' => $skipped];
+        return ['cutoff' => $cutoff->toDateString(), 'checked' => $checked, 'scrubbed' => $scrubbed, 'skipped' => $skipped, 'examples' => $examples];
     }
 
-    /** @return array{cutoff:string,checked:int,scrubbed:int,skipped:int} */
-    public function scrubTasks(?int $days = null, bool $dryRun = false): array
+    /** The label for real runs; in a dry run a missing key only shows a note instead of stopping the report. */
+    private function labelOrNote(string $channel, string $sender): string
+    {
+        try {
+            return Privacy::senderLabel($channel, $sender);
+        } catch (\RuntimeException) {
+            return '(PRIVACY_HASH_KEY not set)';
+        }
+    }
+
+    /** @return array{cutoff:string,checked:int,scrubbed:int,skipped:int,examples:array<int,array<string,mixed>>} */
+    public function scrubTasks(?int $days = null, bool $dryRun = false, ?Carbon $now = null): array
     {
         $days = max(self::MIN_DAYS, $days ?? $this->taskDays());
-        $cutoff = now()->subDays($days)->utc();
+        $cutoff = ($now ?? now())->copy()->subDays($days)->utc();
         $sets = $this->protectedSets();
         $checked = $scrubbed = $skipped = 0;
+        $examples = [];
 
         DB::table('agent_tasks')->whereIn('status', self::CLOSED)->whereNull('scrubbed_at')
             ->whereRaw('COALESCE(executed_at, decided_at, updated_at) < ?', [$cutoff->toDateTimeString()])->orderBy('id')
-            ->chunkById(200, function ($rows) use (&$checked, &$scrubbed, &$skipped, $sets, $dryRun) {
+            ->chunkById(200, function ($rows) use (&$checked, &$scrubbed, &$skipped, &$examples, $sets, $dryRun) {
                 foreach ($rows as $row) {
                     $checked++;
                     $json = ['input' => $this->decode($row->input), 'proposal' => $this->decode($row->proposal), 'result' => $this->decode($row->result)];
@@ -114,9 +135,6 @@ class RetentionScrubber
                         continue;
                     }
                     $scrubbed++;
-                    if ($dryRun) {
-                        continue;
-                    }
 
                     $chat = str_starts_with((string) $row->type, 'chat_');
                     $update = [
@@ -130,11 +148,19 @@ class RetentionScrubber
                     foreach ($json as $column => $value) {
                         $update[$column] = $value === null ? null : json_encode(Privacy::scrub($value, null, self::TASK_TEXT_KEYS), JSON_UNESCAPED_UNICODE);
                     }
+
+                    if ($dryRun) {
+                        if (count($examples) < self::EXAMPLES) {
+                            $examples[] = ['id' => $row->id, 'type' => $row->type, 'title' => $update['title'], 'summary' => $update['summary'], 'error' => $update['error']];
+                        }
+
+                        continue;
+                    }
                     DB::table('agent_tasks')->where('id', $row->id)->update($update);
                 }
             });
 
-        return ['cutoff' => $cutoff->toDateString(), 'checked' => $checked, 'scrubbed' => $scrubbed, 'skipped' => $skipped];
+        return ['cutoff' => $cutoff->toDateString(), 'checked' => $checked, 'scrubbed' => $scrubbed, 'skipped' => $skipped, 'examples' => $examples];
     }
 
     /** @param array<string,mixed> $json */

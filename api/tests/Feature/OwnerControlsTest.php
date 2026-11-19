@@ -431,7 +431,7 @@ class OwnerControlsTest extends TestCase
         }
         $proposed = AuditLog::where('action', 'agent.proposed')->first();
         $this->assertNotNull($proposed, 'the hand-off to a pharmacist is still recorded');
-        $this->assertStringContainsString('[phone]', $proposed->description);
+        $this->assertSame('Chat request (chat_handoff)', $proposed->description, 'no customer name or number in the audit entry');
     }
 
     // ================= passwords =================

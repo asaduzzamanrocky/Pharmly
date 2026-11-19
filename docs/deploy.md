@@ -74,6 +74,7 @@ CORS_ALLOWED_ORIGINS=https://admin.example.com
 BACKUP_PATH=/var/backups/pharmaflow
 BACKUP_KEEP=14
 ADMIN_SEED_PASSWORD=choose-a-long-password-with-numbers-1
+PRIVACY_HASH_KEY=run: php -r "echo bin2hex(random_bytes(32));"   (32+ random characters, not the APP_KEY, never change it later)
 ```
 
 With `APP_ENV=production` the seeder refuses to run without a strong `ADMIN_SEED_PASSWORD` (10+ characters, letters and numbers) and refuses `password123`.

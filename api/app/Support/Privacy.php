@@ -11,6 +11,30 @@ final class Privacy
     /** Keys that are never touched: the record of what was changed, from what to what. */
     public const KEEP_KEYS = ['changes', 'before', 'after'];
 
+    /**
+     * The label that replaces a chat sender (a phone number) once the messages are scrubbed: HMAC-SHA256 with the secret
+     * PRIVACY_HASH_KEY. The same sender always gets the same label, but without the key nobody can work the number out
+     * (a plain hash could be reversed by trying all Bangladesh phone numbers).
+     */
+    public static function senderLabel(string $channel, string $sender): string
+    {
+        return 'anon-'.substr(hash_hmac('sha256', $channel.'|'.$sender, self::hashKey()), 0, 16);
+    }
+
+    /** The secret, or an exception that says how to set it. It must not be the APP_KEY and must be long enough. */
+    public static function hashKey(): string
+    {
+        $key = (string) config('privacy.hash_key');
+        if (strlen($key) < 32) {
+            throw new \RuntimeException('PRIVACY_HASH_KEY is not set (or shorter than 32 characters) in .env, so chat senders cannot be anonymised safely. Set it and run the job again.');
+        }
+        if (hash_equals((string) config('app.key'), $key)) {
+            throw new \RuntimeException('PRIVACY_HASH_KEY must be its own secret, not the same value as APP_KEY.');
+        }
+
+        return $key;
+    }
+
     public static function mask(?string $text): ?string
     {
         if ($text === null || $text === '') {

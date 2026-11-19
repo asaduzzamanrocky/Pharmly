@@ -17,6 +17,12 @@ class PrescriptionPolicy
         return $this->viewAny($user);
     }
 
+    /** The image or PDF itself is a health record: only an Admin or a Pharmacist may open it (every opening is logged). */
+    public function viewFile(User $user): bool
+    {
+        return $user->hasAnyRole(['Admin', 'Pharmacist']);
+    }
+
     public function verify(User $user): bool
     {
         return $user->hasAnyRole(['Admin', 'Pharmacist']);

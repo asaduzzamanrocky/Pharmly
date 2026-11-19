@@ -63,7 +63,7 @@ class PrescriptionController extends Controller
     /** GET /api/prescriptions/{id}/file - the image or PDF itself (logged). */
     public function file(Request $request, Prescription $prescription): StreamedResponse
     {
-        $this->authorize('view', $prescription);
+        $this->authorize('viewFile', $prescription);
         $this->service->log($prescription, $request->user(), 'view');
 
         return Storage::disk('local')->response($prescription->image_path, $prescription->original_name, [

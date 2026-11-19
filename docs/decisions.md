@@ -443,3 +443,15 @@ when it closed. Open work and anything waiting for a pharmacist's prescription c
 a judgement call on "keep the IDs" (the message id stays); say if the sender label should stay as it was.
 **Decision for the owner**: `prescriptions.agent_reading` and the prescription images themselves are medical records, outside this job. Their retention (and whether the images may be
 kept after delivery) needs a decision under the DGDA rules. Failed-login emails in the audit log are scrubbed by the audit rule.
+
+### Checks after the retention work: chat labels, prescription files, dry run
+- **The chat sender label was a plain SHA-256**, which anyone could reverse by trying every Bangladesh phone number (about a billion, minutes of work). It is now **HMAC-SHA256 with its own secret** `PRIVACY_HASH_KEY`
+  (`config/privacy.php`; not the APP_KEY, not stored in the database). The scrub refuses to run without a valid key rather than fall back to something weaker. Nothing had been scrubbed yet on any real database, so no old
+  weak labels exist. **Decision for the owner**: keep `PRIVACY_HASH_KEY` safe and unchanged (it is in `api/.env` on this PC; set a new one on the server). Losing it only means you can no longer check a guess; it does not make labels reversible.
+- **Prescription files** were already on the private disk behind a staff-only route, but the route allowed a **Manager** too and there was no way for the owning customer to open their own file. Now: Admin and Pharmacist for staff
+  (the admin page shows Managers a note instead of the image), and `GET /store/prescriptions/{id}/file` for the owner only. The private disk no longer has a `serve` route, so no `/storage/...` URL (signed or not) exists.
+  **Decision for the owner**: a Manager can still see prescription details (patient, doctor, status) in the list; say if that should be Admin / Pharmacist only too. The customer route is not logged (the access log table is for staff users).
+- **Dry run.** `privacy:scrub --dry-run` now reports per table with up to 3 masked examples and has `--as-of`. On the real `pharmaflow` demo database all three tables are empty (0 rows), so it would change nothing; the same
+  command was shown on a scratch database filled with synthetic old rows (dropped afterwards). The demo database was checked before and after: identical.
+- **Names in audit text.** A chat request's audit entry used to contain the customer's name (from the task title). Going forward it only says "Chat request (chat_order)".
+  Names inside audit rows written before this change are not removed by the scrub (it removes phone numbers, e-mail addresses and the free-text fields).

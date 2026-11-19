@@ -31,7 +31,7 @@ class AgentTaskService
             'input' => $input ?: null, 'proposal' => $proposal ?: null, 'dedupe_key' => $dedupeKey,
             'subject_type' => $subject?->getMorphClass(), 'subject_id' => $subject?->getKey(),
         ]);
-        $this->audit->record('agent.proposed', null, $task, $title, ['agent' => $agent, 'type' => $type], 'agent', $agent);
+        $this->audit->record('agent.proposed', null, $task, $this->auditTitle($task), ['agent' => $agent, 'type' => $type], 'agent', $agent);
 
         return $task;
     }
@@ -75,11 +75,11 @@ class AgentTaskService
             // A proposal can concern any branch's stock, whichever branch the approver works in.
             $result = app(BranchContext::class)->withAll(fn () => DB::transaction(fn () => $agent->execute($task->fresh(), $user)));
             $task->update(['status' => AgentTask::DONE, 'result' => $result ?: null, 'executed_at' => now(), 'error' => null]);
-            $this->audit->record('agent.approved', $user, $task, $task->title, ['agent' => $task->agent, 'type' => $task->type, 'result' => $result]);
+            $this->audit->record('agent.approved', $user, $task, $this->auditTitle($task), ['agent' => $task->agent, 'type' => $task->type, 'result' => $result]);
         } catch (\Throwable $e) {
             $message = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage();
             $task->update(['status' => AgentTask::FAILED, 'error' => $message, 'executed_at' => now()]);
-            $this->audit->record('agent.failed', $user, $task, $task->title, ['agent' => $task->agent, 'error' => $message]);
+            $this->audit->record('agent.failed', $user, $task, $this->auditTitle($task), ['agent' => $task->agent, 'error' => $message]);
 
             throw ValidationException::withMessages(['task' => "Could not carry this out: $message"]);
         }
@@ -93,10 +93,16 @@ class AgentTaskService
             $task = AgentTask::whereKey($task->id)->lockForUpdate()->firstOrFail();
             $this->requireProposed($task);
             $task->update(['status' => AgentTask::REJECTED, 'decided_by' => $user->id, 'decided_at' => now(), 'decision_note' => $reason]);
-            $this->audit->record('agent.rejected', $user, $task, $task->title, ['agent' => $task->agent, 'reason' => $reason]);
+            $this->audit->record('agent.rejected', $user, $task, $this->auditTitle($task), ['agent' => $task->agent, 'reason' => $reason]);
 
             return $task;
         });
+    }
+
+    /** What the audit log says about a task. A chat request's title names the customer, so its audit entry only says what kind of request it was. */
+    private function auditTitle(AgentTask $task): string
+    {
+        return str_starts_with((string) $task->type, 'chat_') ? "Chat request ({$task->type})" : (string) $task->title;
     }
 
     private function requireProposed(AgentTask $task): void
