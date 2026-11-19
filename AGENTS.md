@@ -238,6 +238,8 @@ Phase 4 additions (storefront, requests, delivery; see docs/api.md and docs/deci
 Still to do in Phase 4: a real SMS gateway behind `MessageProvider`, real gateway / courier sandbox runs, courier
 status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, customer dues shown to linked accounts.
 
+Bangla (decided): only Bangla a Bangla speaker reviewed is shown (`docs/bangla-review.csv`, `tools/bangla`, docs/decisions.md "Bangla wired into the screens"); machine drafts are for the reviewer only. API texts use `__()` + `api/lang/bn.json` and the saved language of the user / customer; medicine names, strengths and numbers are never translated; digits stay 0-9 unless the `bangla_digits` setting is on.
+
 **Phase 5 — AI agents** (see section 6), plus SMS/WhatsApp refill reminders.
 
 **Phase 6 — Hardening**
