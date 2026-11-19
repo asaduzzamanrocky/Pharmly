@@ -16,6 +16,11 @@ export interface BusinessSettings {
   prices_include_vat: string;
   /** "1" = receipts are titled TAX INVOICE; otherwise just Receipt. */
   tax_invoice_enabled: string;
+  /** Shop identity (Settings > Shop identity). */
+  shop_name_bn: string;
+  whatsapp: string;
+  shop_email: string;
+  map_url: string;
   /** "1" = Bangla numerals (০-৯) when the language is Bangla; "0" (default) = 0-9. */
   bangla_digits: string;
   /** "1" = the owner confirms the catalogue is the verified list, not the test catalogue (go-live checklist). */
@@ -90,6 +95,10 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   prices_include_vat: "1",
   tax_invoice_enabled: "0",
   bangla_digits: "0",
+  shop_name_bn: "",
+  whatsapp: "",
+  shop_email: "",
+  map_url: "",
   catalogue_verified: "0",
   vat_confirmed: "0",
   max_discount_percent: "10",

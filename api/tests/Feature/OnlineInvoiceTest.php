@@ -44,7 +44,7 @@ class OnlineInvoiceTest extends TestCase
         $d = app(OrderInvoice::class)->data(Order::findOrFail($order['id']));
 
         $this->assertSame('RECEIPT', $d['title']);                       // TAX INVOICE only when the shop turned it on
-        $this->assertSame(['name' => 'Rahman Pharmacy', 'address' => '12 Road, Dhaka', 'phone' => '', 'bin' => '000123456-0101', 'licence' => 'DGDA-777'], $d['seller']);
+        $this->assertSame(['name' => 'Rahman Pharmacy', 'name_bn' => '', 'email' => '', 'address' => '12 Road, Dhaka', 'phone' => '', 'bin' => '000123456-0101', 'licence' => 'DGDA-777'], $d['seller']);
         $this->assertSame($order['order_no'], $d['order_no']);
         $this->assertTrue($d['prices_include_vat']);
         // 2 strips x 10 units x 2.00 = 40.00 including 5% VAT: VAT = 40 x 5 / 105 = 1.90, net 38.10

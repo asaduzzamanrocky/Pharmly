@@ -211,7 +211,7 @@ export function buildReceiptHtml(sale: ReceiptSale, settings: BusinessSettings, 
     .total { font-size: ${narrow ? 12 : 14}px; font-weight: 800; }
     .foot { margin-top: 4px; }
   </style></head><body>
-    <div class="c shop">${keep(settings.shop_name)}</div>
+    <div class="c shop">${keep(options.lang === "bn" && settings.shop_name_bn ? settings.shop_name_bn : settings.shop_name)}</div>
     <div class="c">${header}</div>
     <div class="c title">${title}</div><hr>
     <div class="row"><span>${t.invoice}</span><span class="bold">${keep(sale.invoice_no)}</span></div>

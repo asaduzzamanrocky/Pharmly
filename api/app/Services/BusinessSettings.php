@@ -35,6 +35,13 @@ class BusinessSettings
         'task_note_retention_days' => '90',  // closed agent tasks older than this (counted from closing) lose notes and personal text; minimum 30
         'audit_retention_days' => '365',     // audit rows older than this lose personal free text (never deleted); minimum 90
         'delivery_zones_enabled' => '0',     // 1 = online delivery uses zones, partners and rates (an order needs a deliverable area or pickup); 0 = the flat delivery_fee below
+        'shop_name_bn' => '',                // the shop name in Bangla (shown when the language is Bangla)
+        'whatsapp' => '',                    // Bangladesh mobile number, stored as 01XXXXXXXXX
+        'shop_email' => '',
+        'map_url' => '',                     // https link to the shop on a map
+        'opening_hours' => '',               // JSON: per day closed / 24h / open and close (see ShopIdentity)
+        'social_facebook' => '', 'social_instagram' => '', 'social_youtube' => '', 'social_tiktok' => '',
+        'logo_path' => '', 'favicon_path' => '',   // files on the private disk, served by GET /api/store/branding/{logo|favicon}
         'catalogue_verified' => '0',         // 1 = the owner confirms the medicine catalogue is the verified list (not the development test catalogue); go-live checklist
         'vat_confirmed' => '0',              // 1 = the accountant confirmed the VAT mode and the VAT on the delivery charge; go-live checklist
         'bangla_digits' => '0',              // 1 = Bangla numerals (০-৯) are shown when the language is Bangla; 0 (default) = 0-9 as today

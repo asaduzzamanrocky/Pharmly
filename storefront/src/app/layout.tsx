@@ -8,14 +8,17 @@ import { serverGet } from "@/lib/api";
 import type { ShopSettings } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { shopName } from "@/lib/shop";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#003032" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const shop = await serverGet<ShopSettings>("settings");
-  const name = shop?.shop_name || "PharmaFlow Pharmacy";
+  const jar = await cookies();
+  const name = shopName(shop, jar.get("lang")?.value === "bn" ? "bn" : "en");
   return {
     title: { default: `${name} - Online pharmacy`, template: `%s | ${name}` },
+    icons: shop?.favicon_url ? { icon: shop.favicon_url } : undefined,
     description: "Order genuine medicines online from a licensed pharmacy and get them delivered to your door.",
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001"),
   };
@@ -32,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <I18nProvider initial={lang}>
           <AuthProvider>
             <CartProvider>
-              <Header shopName={shop?.shop_name || "PharmaFlow Pharmacy"} />
+              <Header shop={shop} />
               <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-5">{children}</main>
               <Footer shop={shop} />
             </CartProvider>

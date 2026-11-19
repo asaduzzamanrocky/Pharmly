@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\ShopIdentityController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StockAdjustmentController;
 use App\Http\Controllers\Api\StockController;
@@ -97,6 +98,11 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 
     Route::get('settings/business', [BusinessSettingsController::class, 'show']);
     Route::put('settings/business', [BusinessSettingsController::class, 'update']);
+    // Shop identity (Admin only, audited): names, contact, hours, social links, logo and favicon.
+    Route::get('settings/identity', [ShopIdentityController::class, 'show']);
+    Route::put('settings/identity', [ShopIdentityController::class, 'update']);
+    Route::post('settings/identity/{kind}', [ShopIdentityController::class, 'upload'])->whereIn('kind', ['logo', 'favicon']);
+    Route::delete('settings/identity/{kind}', [ShopIdentityController::class, 'destroy'])->whereIn('kind', ['logo', 'favicon']);
     Route::put('settings/stock-defaults', [BusinessSettingsController::class, 'updateStockDefaults']);
 
     Route::get('shifts/current', [ShiftController::class, 'current']);
@@ -218,6 +224,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 */
 Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(function () {
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
+    Route::get('branding/{kind}', [Store\BrandingController::class, 'show'])->whereIn('kind', ['logo', 'favicon']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);
     Route::get('{type}', [Store\CatalogueController::class, 'lookup'])->whereIn('type', ['brands', 'generics']);

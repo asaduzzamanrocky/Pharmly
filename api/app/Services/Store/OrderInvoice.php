@@ -67,7 +67,7 @@ class OrderInvoice
 
         return [
             'title' => $s['tax_invoice_enabled'] === '1' ? 'TAX INVOICE' : 'RECEIPT',
-            'seller' => ['name' => $s['shop_name'], 'address' => $s['shop_address'], 'phone' => $s['shop_phone'], 'bin' => $s['bin'], 'licence' => $s['licence_no']],
+            'seller' => ['name' => $s['shop_name'], 'name_bn' => $s['shop_name_bn'], 'email' => $s['shop_email'], 'address' => $s['shop_address'], 'phone' => $s['shop_phone'], 'bin' => $s['bin'], 'licence' => $s['licence_no']],
             'order_no' => $order->order_no,
             'date' => $order->created_at->copy()->timezone($tz)->format('Y-m-d H:i'),
             'customer' => ['name' => $order->customer?->name, 'phone' => $order->customer?->phone],
@@ -148,6 +148,10 @@ class OrderInvoice
             $vat .= '<tr><td>'.$e(__('VAT :rate% on :amount', ['rate' => (string) (float) $rate, 'amount' => $m($x['net'])])).'</td><td class="r">'.$m($x['vat']).'</td></tr>';
         }
         $seller = $d['seller'];
+        // the Bangla shop name when the invoice is in Bangla and the shop has entered one
+        if ($lang === 'bn' && trim((string) $seller['name_bn']) !== '') {
+            $seller['name'] = $seller['name_bn'];
+        }
         $addr = $d['address'] ? $k(implode(', ', $d['address'])) : $e(__('Store pickup'));
         $title = $d['title'] === 'TAX INVOICE' ? __('TAX INVOICE') : __('RECEIPT');
         $status = $this->word(str_replace('_', ' ', $d['payment']['status']));
@@ -160,7 +164,7 @@ class OrderInvoice
             .b td { font-weight: bold; background: #f6f6f6; } .m { color: #555; font-size: 9px; } .box { margin: 8px 0; }
         </style></head><body data-language="'.$lang.'">
             <table><tr><td style="border:0"><h1>'.$k($seller['name']).'</h1>
-                <div class="m">'.$k($seller['address']).($seller['phone'] ? ' &middot; '.$e(__('Phone')).' '.$k($seller['phone']) : '').'</div>
+                <div class="m">'.$k($seller['address']).($seller['phone'] ? ' &middot; '.$e(__('Phone')).' '.$k($seller['phone']) : '').($seller['email'] ? ' &middot; '.$k($seller['email']) : '').'</div>
                 <div class="m">'.($seller['bin'] ? $e(__('BIN')).' '.$k($seller['bin']) : '').($seller['licence'] ? ' &middot; '.$e(__('Drug licence')).' '.$k($seller['licence']) : '').'</div></td>
                 <td style="border:0" class="t">'.$e($title).'<div class="m" style="font-weight:normal">'.$e(__('Order')).' '.$k($d['order_no']).'<br>'.$e($d['date']).' (Asia/Dhaka)</div></td></tr></table>
             <div class="box"><b>'.$e(__('Customer')).':</b> '.$k((string) $d['customer']['name']).' '.$k((string) $d['customer']['phone']).'<br><b>'.$e(__('Deliver to')).':</b> '.$addr

@@ -6,8 +6,10 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { useI18n } from "@/lib/i18n";
+import type { ShopSettings } from "@/lib/types";
+import { shopName } from "@/lib/shop";
 
-export default function Header({ shopName }: { shopName: string }) {
+export default function Header({ shop }: { shop: ShopSettings | null }) {
   const { t, lang, setLang } = useI18n();
   const { customer, logout } = useAuth();
   const { count } = useCart();
@@ -50,7 +52,14 @@ export default function Header({ shopName }: { shopName: string }) {
   return (
     <header className="bg-primary text-primary-foreground sticky top-0 z-30">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-        <Link href="/" className="font-bold text-lg truncate max-w-[10rem] sm:max-w-none">{shopName}</Link>
+        <Link href="/" className="font-bold text-lg flex items-center gap-2 min-w-0">
+          {shop?.logo_url && (
+            // fixed height and width: the logo never moves the page when it loads
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shop.logo_url} alt="" width={96} height={32} className="h-8 w-24 object-contain object-left shrink-0" data-testid="shop-logo" />
+          )}
+          <span className="truncate max-w-[9rem] sm:max-w-none" data-testid="header-name">{shopName(shop, lang)}</span>
+        </Link>
         <form onSubmit={search} className="hidden md:flex flex-1 max-w-md">
           <input
             value={q}

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
 use App\Services\Payments\PaymentManager;
+use App\Services\ShopIdentity;
 use App\Services\Store\StoreCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,11 +24,7 @@ class CatalogueController extends Controller
     {
         $s = $settings->all();
 
-        return response()->json([
-            'shop_name' => $s['shop_name'],
-            'shop_address' => $s['shop_address'],
-            'shop_phone' => $s['shop_phone'],
-            'licence_no' => $s['licence_no'],
+        return response()->json(app(ShopIdentity::class)->public() + [
             'delivery_fee' => $s['delivery_fee'],
             'delivery_zones_enabled' => $s['delivery_zones_enabled'] === '1',
             'prices_include_vat' => $s['prices_include_vat'] === '1',

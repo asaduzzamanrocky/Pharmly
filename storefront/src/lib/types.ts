@@ -55,10 +55,31 @@ export interface Page<T> {
   limited?: boolean;
 }
 
+export interface OpeningDay {
+  mode: "closed" | "24h" | "hours";
+  open?: string;
+  close?: string;
+}
+
 export interface ShopSettings {
   shop_name: string;
+  /** The shop name in Bangla; empty when the shop has not entered one. */
+  shop_name_bn?: string;
   shop_address: string;
   shop_phone: string;
+  /** tel:+8801... built by the API from a validated number; null when there is no phone. */
+  phone_tel?: string | null;
+  whatsapp?: string;
+  /** https://wa.me/8801... ; null when there is no WhatsApp number. */
+  whatsapp_link?: string | null;
+  shop_email?: string;
+  map_url?: string;
+  opening_hours?: Record<string, OpeningDay>;
+  /** At least one day is open: the hours may be shown. */
+  hours_filled?: boolean;
+  social?: { facebook?: string; instagram?: string; youtube?: string; tiktok?: string };
+  logo_url?: string | null;
+  favicon_url?: string | null;
   licence_no: string;
   delivery_fee: string;
   delivery_zones_enabled?: boolean;

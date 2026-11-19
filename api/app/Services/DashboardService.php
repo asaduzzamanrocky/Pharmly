@@ -26,7 +26,7 @@ class DashboardService
         $team = $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
         $tz = config('app.shop_timezone');
 
-        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null, 'controlled_list' => null, 'catalogue_review' => null];
+        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null, 'controlled_list' => null, 'catalogue_review' => null, 'setup_warnings' => null];
 
         if ($user->hasRole('Admin')) {
             // The warning stays until an Admin has imported a controlled list marked as official.
@@ -35,6 +35,9 @@ class DashboardService
         }
 
         if ($isManager) {
+            // The shop's public details that are still empty (name, phone, address, licence, opening hours): shown until they are filled in.
+            $missing = app(ShopIdentity::class)->missing();
+            $out['setup_warnings'] = $missing ? ['missing' => $missing] : null;
             $out['sales'] = $this->salesFigures();
             $out['chart'] = $this->chart(14);
             $out['top_sellers'] = $this->topSellers(30);
