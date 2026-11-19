@@ -69,6 +69,14 @@ class ControlledList
         return $this->snap()['keys'];
     }
 
+    /** Is this generic name on the controlled list (exact, ignoring case and punctuation)? */
+    public function hasGeneric(?string $name): bool
+    {
+        $k = self::key($name);
+
+        return $k !== '' && isset($this->keys()[$k]);
+    }
+
     /** Ids of catalogue generics that are on the list (linked by id). */
     public function genericIds(): array
     {

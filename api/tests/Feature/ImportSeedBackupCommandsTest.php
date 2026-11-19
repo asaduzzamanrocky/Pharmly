@@ -58,14 +58,16 @@ class ImportSeedBackupCommandsTest extends TestCase
     public function test_import_creates_then_reports_unchanged_then_updates_only_the_changed_row(): void
     {
         $file = $this->sample();
-        $this->artisan('medicine:import', ['file' => $file])->assertSuccessful();
+        $this->artisan('medicine:import', ['file' => $file])->assertSuccessful();                      // no --apply: a dry run
+        $this->assertSame(0, Medicine::count());
+        $this->artisan('medicine:import', ['file' => $file, '--apply' => true])->assertSuccessful();
         $this->assertSame(4, Medicine::count());
-        $this->artisan('medicine:import', ['file' => $file])->assertSuccessful()->expectsOutputToContain('unchanged');
+        $this->artisan('medicine:import', ['file' => $file, '--apply' => true])->assertSuccessful()->expectsOutputToContain('unchanged');
         $this->assertSame(4, Medicine::count());
 
         file_put_contents($file, str_replace('Napa,Paracetamol,Analgesic,500 mg,Tablet,Beximco Pharmaceuticals,Pain relief,Tablet,1.20,1.20', 'Napa,Paracetamol,Analgesic,500 mg,Tablet,Beximco Pharmaceuticals,Pain relief,Tablet,1.20,1.50', file_get_contents($file)));
         $updatedAt = Medicine::where('name', 'Seclo')->value('updated_at');
-        $this->artisan('medicine:import', ['file' => $file])->assertSuccessful();
+        $this->artisan('medicine:import', ['file' => $file, '--apply' => true])->assertSuccessful();
         $this->assertEquals('1.50', Medicine::where('name', 'Napa')->value('selling_price'));
         $this->assertEquals($updatedAt, Medicine::where('name', 'Seclo')->value('updated_at'));
     }
@@ -132,7 +134,13 @@ class ImportSeedBackupCommandsTest extends TestCase
     {
         $map = $this->csv(json_encode(['name' => 'Brand', 'strength' => 'Str', 'dosage_form' => 'Form', 'manufacturer' => 'Company']), 'map.json');
         $file = $this->csv("Brand,Str,Form,Company\nAlpha,5 mg,Tablet,Same Co\nBeta,5 mg,Tablet,Same Co\n");
-        $this->artisan('medicine:import', ['file' => $file, '--map' => $map])->assertSuccessful();
+        $this->artisan('medicine:import', ['file' => $file, '--map' => $map, '--apply' => true])->assertFailed();   // no price column: a price must be mapped
+        $file = $this->csv('Brand,Str,Form,Company,Cost
+Alpha,5 mg,Tablet,Same Co,2.5
+Beta,5 mg,Tablet,Same Co,3
+');
+        $map = $this->csv(json_encode(['name' => 'Brand', 'strength' => 'Str', 'dosage_form' => 'Form', 'manufacturer' => 'Company', 'mrp' => 'Cost']), 'map2.json');
+        $this->artisan('medicine:import', ['file' => $file, '--map' => $map, '--apply' => true])->assertSuccessful();
         $this->assertSame(2, Medicine::count());
         $this->assertSame(1, DB::table('brands')->count(), 'the same manufacturer is created once');
     }
