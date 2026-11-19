@@ -38,7 +38,7 @@ export default defineConfig({
       url: `http://localhost:${WEB_PORT}/login`,
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` },
+      env: { NEXT_DIST_DIR: ".next-e2e", API_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` },
     },
   ],
 });
