@@ -31,7 +31,7 @@ test("a clean repository passes", () => {
 
 test("a tracked .env, a private key and a long literal password are found, and the secret itself is never printed", () => {
   const secret = "Zq8-very-secret-value-12345";
-  const r = run(repo({ "api/.env": "DB_PASSWORD=x\n", "keys/a.txt": "-----BEGIN PRIVATE KEY-----\nabc\n", "src/b.ts": `const password = "${secret}";\n` }));
+  const r = run(repo({ "api/.env": "DB_PASSWORD=x\n", "keys/a.txt": "-----BEGIN " + "PRIVATE KEY-----\nabc\n", "src/b.ts": `const password = "${secret}";\n` }));
   assert.equal(r.status, 1);
   assert.match(r.stdout, /an \.env file is tracked/);
   assert.match(r.stdout, /private key/);
