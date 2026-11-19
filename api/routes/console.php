@@ -25,5 +25,5 @@ if (config('backup.enabled')) {
     Schedule::command('backup:run')->dailyAt(config('backup.time'))->timezone(config('app.shop_timezone'))->withoutOverlapping();
 }
 
-// Daily: personal free text is removed from audit entries older than the setting audit_retention_days (rows are never deleted).
-Schedule::command('audit:scrub')->dailyAt('03:30')->timezone(config('app.shop_timezone'))->withoutOverlapping();
+// Daily: personal free text is removed from old audit entries, chat messages and closed agent tasks (rows are never deleted).
+Schedule::command('privacy:scrub')->dailyAt('03:30')->timezone(config('app.shop_timezone'))->withoutOverlapping();

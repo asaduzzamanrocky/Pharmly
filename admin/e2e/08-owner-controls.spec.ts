@@ -84,6 +84,8 @@ test("credit limits: a Cashier is blocked, a Manager allows one sale with a reas
   await expect(manager.page.getByLabel("Limit how much a customer may owe")).toBeDisabled();
   await expect(manager.page.getByLabel("Default credit limit (৳)")).toBeDisabled();
   await expect(manager.page.getByLabel("Remove personal text after (days)")).toBeDisabled();
+  await expect(manager.page.getByLabel("Customer chat messages: blank the text after (days)")).toBeDisabled();
+  await expect(manager.page.getByLabel("Closed AI tasks: blank notes after (days)")).toBeDisabled();
   await manager.ctx.close();
 
   // The override is in the audit log: who, which customer, how much, why.

@@ -230,9 +230,11 @@ export default function BusinessSettingsPage() {
       </section>
 
       <section className="bg-card rounded-xl border border-border p-5 space-y-4">
-        <h2 className="font-semibold text-foreground text-lg">Audit log privacy</h2>
+        <h2 className="font-semibold text-foreground text-lg">Privacy: how long personal text is kept</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           {field("audit_retention_days", "Remove personal text after (days)", { type: "number", min: "90", max: "3650", step: "1", required: true }, "Every night, audit entries older than this lose personal free text: customer chat text, phone numbers, e-mail addresses and notes. The entries themselves are never deleted: who, what, when and the old and new values stay. Not less than 90 days. Sales, returns, payments, stock movements and the controlled drug register are never touched.")}
+          {field("chat_retention_days", "Customer chat messages: blank the text after (days)", { type: "number", min: "30", max: "3650", step: "1", required: true }, "Messages older than this keep their row, time and direction, but the text and the phone number are blanked. A customer whose prescription order is still waiting for a pharmacist keeps their conversation. Not less than 30 days.")}
+          {field("task_note_retention_days", "Closed AI tasks: blank notes after (days)", { type: "number", min: "30", max: "3650", step: "1", required: true }, "Counted from the day a task was approved, rejected or finished. Its notes, free text, phone numbers and e-mail addresses are blanked; the row, ids, order links, times and status stay. Open tasks and tasks of a prescription order that is not verified yet are never touched. Not less than 30 days.")}
         </div>
       </section>
 

@@ -410,7 +410,7 @@ class OwnerControlsTest extends TestCase
     public function test_the_scrub_is_scheduled_daily(): void
     {
         $events = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
-        $this->assertStringContainsString('audit:scrub', $events);
+        $this->assertStringContainsString('privacy:scrub', $events);
     }
 
     public function test_the_audit_log_no_longer_stores_customer_chat_text_going_forward(): void

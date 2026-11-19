@@ -27,21 +27,23 @@ final class Privacy
      * @param  mixed  $value  nested arrays / scalars from an audit row's meta
      * @return mixed same shape, with personal text removed
      */
-    public static function scrub(mixed $value, ?string $key = null): mixed
+    public static function scrub(mixed $value, ?string $key = null, ?array $personalKeys = null): mixed
     {
+        $personalKeys ??= self::PERSONAL_KEYS;
         if ($key !== null && in_array($key, self::KEEP_KEYS, true)) {
             return $value;
         }
         if (is_array($value)) {
             $out = [];
             foreach ($value as $k => $v) {
-                $out[$k] = self::scrub($v, is_string($k) ? $k : null);
+                // A list under a personal key (e.g. the lines of `display`) is personal as a whole.
+                $out[$k] = self::scrub($v, is_string($k) ? $k : (is_string($key) && in_array($key, $personalKeys, true) ? $key : null), $personalKeys);
             }
 
             return $out;
         }
         if (is_string($value)) {
-            return $key !== null && in_array($key, self::PERSONAL_KEYS, true) ? '[removed]' : self::mask($value);
+            return $key !== null && in_array($key, $personalKeys, true) ? '[removed]' : self::mask($value);
         }
 
         return $value;

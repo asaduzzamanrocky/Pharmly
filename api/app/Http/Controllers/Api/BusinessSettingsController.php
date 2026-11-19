@@ -50,6 +50,8 @@ class BusinessSettingsController extends Controller
             'credit_limit_enabled' => ['sometimes', 'boolean'],
             'default_credit_limit' => ['sometimes', 'numeric', 'min:0', 'max:100000000'],
             'audit_retention_days' => ['sometimes', 'integer', 'min:90', 'max:3650'],
+            'chat_retention_days' => ['sometimes', 'integer', 'min:30', 'max:3650'],
+            'task_note_retention_days' => ['sometimes', 'integer', 'min:30', 'max:3650'],
         ], ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
         $data['vat_rate'] = number_format((float) $data['vat_rate'], 2, '.', '');

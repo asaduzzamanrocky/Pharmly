@@ -434,3 +434,12 @@ The target is under 300 ms, so **no FULLTEXT index or search engine is needed** 
 - **First login.** Only a **new** seeded admin is forced to change the password. The e2e test setup clears the flag for its throw-away database only.
   **Decision for the owner**: the Admin account that already exists on this PC (made before this change) was not forced to change its password; change it from My Profile, or run
   `php artisan tinker --execute="App\\Models\\User::where('email','admin@pharmaflow.test')->update(['must_change_password'=>true]);"`.
+
+### Retention for chat messages and agent tasks
+**Decision**: two Admin-only, audited settings (`chat_retention_days`, `task_note_retention_days`, default 90, minimum 30) drive the same nightly job as the audit scrub, now called
+`privacy:scrub` (the scheduler runs it; `audit:scrub` still exists for the audit rows alone). Rows are never deleted; only text is blanked. A closed task's age is counted from
+when it closed. Open work and anything waiting for a pharmacist's prescription check is skipped, so the pharmacist can still see the whole context; it is cleaned on a later run.
+**A chat message's `sender_id` is a phone number**, so it is replaced by a one-way label rather than kept: conversations stay separable but cannot be traced back to a number. This was
+a judgement call on "keep the IDs" (the message id stays); say if the sender label should stay as it was.
+**Decision for the owner**: `prescriptions.agent_reading` and the prescription images themselves are medical records, outside this job. Their retention (and whether the images may be
+kept after delivery) needs a decision under the DGDA rules. Failed-login emails in the audit log are scrubbed by the audit rule.

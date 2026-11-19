@@ -35,6 +35,10 @@ export interface BusinessSettings {
   default_credit_limit: string;
   /** Audit entries older than this lose personal free text (never deleted); at least 90. */
   audit_retention_days: string;
+  /** Customer chat messages older than this lose their text (rows kept); at least 30. */
+  chat_retention_days: string;
+  /** Closed agent tasks lose notes and personal text this many days after they closed (rows kept); at least 30. */
+  task_note_retention_days: string;
   /** Flat home-delivery fee (BDT) for online orders. */
   delivery_fee: string;
 }
@@ -85,5 +89,7 @@ export const FALLBACK_SETTINGS: BusinessSettings = {
   credit_limit_enabled: "0",
   default_credit_limit: "0.00",
   audit_retention_days: "365",
+  chat_retention_days: "90",
+  task_note_retention_days: "90",
   delivery_fee: "60.00",
 };

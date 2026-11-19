@@ -236,6 +236,8 @@ class BusinessSettingsApiTest extends TestCase
             'credit_limit_enabled' => '0',
             'default_credit_limit' => '0.00',
             'audit_retention_days' => '365',
+            'chat_retention_days' => '90',
+            'task_note_retention_days' => '90',
             'delivery_fee' => '60.00',
         ]);
     }

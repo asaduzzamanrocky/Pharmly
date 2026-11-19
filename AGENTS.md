@@ -202,7 +202,7 @@ setting `online_rx_enabled` (default off) until the owner confirms DGDA rules; t
 licence number (from settings) is shown in every page footer.
 
 Owner controls (Admin-only to change, audit-logged with who / old / new; see docs/api.md "Owner controls"): `cash_paid_affects_shift`, customer credit limits
-(`credit_limit_enabled`, `default_credit_limit`, `customers.credit_limit`, Manager / Admin override with a reason), `audit_retention_days` (min 90), the discount cap,
+(`credit_limit_enabled`, `default_credit_limit`, `customers.credit_limit`, Manager / Admin override with a reason), `audit_retention_days` (min 90), `chat_retention_days` and `task_note_retention_days` (min 30; nightly `privacy:scrub` blanks text, never deletes rows), the discount cap,
 `online_rx_enabled`, `rx_image_to_ai_enabled`. The seeded admin must change the password at the first login and `db:seed` refuses weak passwords in production.
 
 Done in Phase 4 (sandbox / test mode only; see docs/api.md and docs/decisions.md):
