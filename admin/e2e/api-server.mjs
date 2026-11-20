@@ -37,6 +37,7 @@ const env = {
   SESSION_DRIVER: "file",
   CACHE_STORE: "file",
   QUEUE_CONNECTION: "sync",
+  STORE_RATE_PER_MINUTE: "5000",   // every page the tests open counts against the public limit of 120 a minute
   SANCTUM_STATEFUL_DOMAINS: `localhost:${webPort},127.0.0.1:${webPort}`,
   SESSION_DOMAIN: "null",
   // Fake drivers only: nothing is ever sent or charged.
@@ -58,6 +59,7 @@ function artisan(args) {
 }
 
 artisan(["migrate:fresh", "--force"]);
+artisan(["cache:clear"]);   // the file cache holds the rate-limit counters: a fresh run must not inherit the last one's
 artisan(["db:seed", "--force"]);
 // The seeded admin must change the password at the first login (real behaviour). The tests log in as that admin, so the flag is cleared here only.
 artisan(["tinker", "--execute=App\\Models\\User::query()->update(['must_change_password' => false]);"]);

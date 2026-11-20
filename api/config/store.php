@@ -55,6 +55,9 @@ return [
     // Who sends SMS (one-time codes). "fake" only writes the message to storage/logs/laravel.log.
     'message_driver' => env('MESSAGE_DRIVER', 'fake'),
 
+    // Requests a minute per address for the public store API (the e2e tests raise it: every page they open counts).
+    'rate_per_minute' => (int) env('STORE_RATE_PER_MINUTE', 120),
+
     // Where customers land after paying (the storefront).
     'storefront_url' => env('STOREFRONT_URL', 'http://localhost:3001'),
 ];

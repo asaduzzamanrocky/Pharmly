@@ -4,11 +4,14 @@ import AddToCart from "@/components/AddToCart";
 import RequestMedicine from "@/components/RequestMedicine";
 import ProductCard, { RxBadge, StockBadge } from "@/components/ProductCard";
 import { taka, useI18n, type Key } from "@/lib/i18n";
+import { useShop } from "@/lib/useShop";
+import ContactButtons from "@/components/ContactButtons";
 import type { Product } from "@/lib/types";
 import MedicineImage from "@/components/MedicineImage";
 
 export default function ProductView({ p }: { p: Product }) {
   const { t } = useI18n();
+  const shop = useShop();
 
   return (
     <div className="space-y-8">
@@ -47,6 +50,13 @@ export default function ProductView({ p }: { p: Product }) {
           )}
 
           <AddToCart p={p} />
+          {/* Questions about this medicine go to the pharmacy: a Call and a WhatsApp button from the shop identity */}
+          {shop && (shop.phone_tel || shop.whatsapp_link) && (
+            <div className="rounded-lg border border-border p-3 space-y-2" data-testid="product-help">
+              <p className="text-sm font-medium">{t("need.help")}</p>
+              <ContactButtons shop={shop} tone="light" />
+            </div>
+          )}
           {p.can_request && !p.store_only && <RequestMedicine medicine={{ id: p.id, name: p.name }} />}
         </div>
       </div>

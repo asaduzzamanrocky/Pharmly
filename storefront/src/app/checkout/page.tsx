@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { taka, useI18n, type Key } from "@/lib/i18n";
+import ContactButtons from "@/components/ContactButtons";
 import type { Address, DeliveryQuote, PlacedOrder, Place, ShopSettings } from "@/lib/types";
 
 const NEW = "new";
@@ -312,6 +313,13 @@ function Checkout() {
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <button className="btn btn-lime w-full" disabled={busy || !quote}>{busy ? t("co.placing") : t("co.place")}</button>
+        {/* A question before paying: Call and WhatsApp from the shop identity */}
+        {shop && (shop.phone_tel || shop.whatsapp_link) && (
+          <div className="border-t border-border pt-3 space-y-2" data-testid="checkout-help">
+            <p className="text-sm font-medium">{t("need.help")}</p>
+            <ContactButtons shop={shop} tone="light" />
+          </div>
+        )}
       </aside>
     </form>
   );

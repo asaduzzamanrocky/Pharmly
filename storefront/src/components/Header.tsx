@@ -26,6 +26,7 @@ export default function Header({ shop }: { shop: ShopSettings | null }) {
   const links = (
     <>
       <Link href="/products" onClick={() => setMenu(false)}>{t("nav.products")}</Link>
+      <Link href="/track" onClick={() => setMenu(false)}>{t("nav.track")}</Link>
       {customer ? (
         <>
           <Link href="/orders" onClick={() => setMenu(false)}>{t("nav.orders")}</Link>

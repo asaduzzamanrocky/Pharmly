@@ -31,6 +31,7 @@ export default function Footer({ shop, pages }: { shop: ShopSettings | null; pag
         <div className="space-y-1">
           <nav className="flex flex-col gap-1" data-testid="footer-pages">
             <Link href="/products" className="hover:underline">{t("nav.products")}</Link>
+            <Link href="/track" className="hover:underline">{t("nav.track")}</Link>
             {pages.length > 0 ? (
               pages.map((p) => <Link key={p.slug} href={`/${p.slug}`} className="hover:underline">{p.title}</Link>)
             ) : (

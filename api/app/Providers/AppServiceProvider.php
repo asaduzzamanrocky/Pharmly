@@ -109,11 +109,20 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(15, 20)->by('login-account:'.mb_strtolower((string) $r->input('email'))),
         ]);
         RateLimiter::for('staff', fn (Request $r) => Limit::perMinute(600)->by('staff:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
-        RateLimiter::for('store', fn (Request $r) => Limit::perMinute(120)->by('store:'.$r->ip()));
+        // 120 requests a minute per address for the public store API (the e2e tests raise it with STORE_RATE_PER_MINUTE: every page they open counts).
+        RateLimiter::for('store', fn (Request $r) => Limit::perMinute((int) config('store.rate_per_minute', 120))->by('store:'.$r->ip()));
         // Medicine requests: per verified phone AND per address, so neither one account nor one connection can flood the shop.
         RateLimiter::for('medicine-request', fn (Request $r) => [
             Limit::perHour(10)->by('mr-ip:'.$r->ip()),
             Limit::perHour(5)->by('mr-phone:'.($r->user()?->phone ?? $r->ip())),
+        ]);
+        // Order tracking without a login: per address (burst and hourly), per order number from anywhere, and per phone number, so neither one
+        // connection nor many connections can walk through order numbers or phone numbers.
+        RateLimiter::for('track', fn (Request $r) => [
+            Limit::perMinute(10)->by('track-ip:'.$r->ip()),
+            Limit::perHour(40)->by('track-ip-hour:'.$r->ip()),
+            Limit::perHour(8)->by('track-order:'.strtoupper(trim((string) $r->input('order_no')))),
+            Limit::perHour(15)->by('track-phone:'.preg_replace('/\D+/', '', (string) $r->input('phone'))),
         ]);
         RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(20)->by('checkout:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
 

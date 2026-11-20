@@ -242,6 +242,9 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::get('pages', [Store\PageController::class, 'index']);
     Route::get('pages/{slug}', [Store\PageController::class, 'show']);
     Route::get('medicine-images/{token}/{width}', [Store\MedicineImageController::class, 'show'])->whereNumber('width');
+    // Order tracking by order number + phone, no login; rate-limited; the invoice link is signed and lasts 15 minutes.
+    Route::post('orders/track', [Store\TrackController::class, 'show'])->middleware('throttle:track');
+    Route::get('track/invoice/{order}', [Store\TrackController::class, 'invoice'])->whereNumber('order')->name('store.track.invoice')->middleware('signed:relative');
     Route::get('branding/{kind}', [Store\BrandingController::class, 'show'])->whereIn('kind', ['logo', 'favicon']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);
