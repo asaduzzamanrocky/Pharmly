@@ -5,7 +5,7 @@ import { AuthProvider } from "@/lib/auth";
 import { CartProvider } from "@/lib/cart";
 import { I18nProvider, type Lang } from "@/lib/i18n";
 import { serverGet } from "@/lib/api";
-import type { ShopSettings } from "@/lib/types";
+import type { PageLink, ShopSettings } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { shopName } from "@/lib/shop";
@@ -28,6 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const jar = await cookies();
   const lang: Lang = jar.get("lang")?.value === "bn" ? "bn" : "en";
   const shop = await serverGet<ShopSettings>("settings");
+  const pages = (await serverGet<PageLink[]>("pages", undefined, lang)) ?? [];
 
   return (
     <html lang={lang}>
@@ -37,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <CartProvider>
               <Header shop={shop} />
               <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-5">{children}</main>
-              <Footer shop={shop} />
+              <Footer shop={shop} pages={pages} />
             </CartProvider>
           </AuthProvider>
         </I18nProvider>

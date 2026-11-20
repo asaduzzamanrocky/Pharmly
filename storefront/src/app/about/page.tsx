@@ -1,7 +1,7 @@
-import StaticPage from "@/components/StaticPage";
+import ContentPageView, { pageMetadata } from "@/components/ContentPageView";
 
-export const metadata = { title: "About us" };
+export const generateMetadata = () => pageMetadata("about");
 
 export default function AboutPage() {
-  return <StaticPage kind="about" />;
+  return <ContentPageView slug="about" />;
 }

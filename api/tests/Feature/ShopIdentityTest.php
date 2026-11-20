@@ -265,7 +265,7 @@ class ShopIdentityTest extends TestCase
         $this->assertSame(['Opening hours'], $this->asStaff($admin)->getJson('/api/dashboard')->json('setup_warnings.missing'));
 
         $this->asStaff($admin)->putJson('/api/settings/identity', $this->good())->assertOk();
-        $this->assertNull($this->asStaff($admin)->getJson('/api/dashboard')->json('setup_warnings'));
+        $this->assertSame([], $this->asStaff($admin)->getJson('/api/dashboard')->json('setup_warnings.missing'), 'nothing of the identity is missing (the content pages still warn separately)');
     }
 
     // ---- the invoice ----

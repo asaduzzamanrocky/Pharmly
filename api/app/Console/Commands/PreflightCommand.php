@@ -6,6 +6,7 @@ use App\Models\Batch;
 use App\Models\DeliveryZone;
 use App\Models\User;
 use App\Services\BusinessSettings;
+use App\Services\ContentPages;
 use App\Services\ControlledList;
 use App\Services\DeliveryCharges;
 use App\Services\Messaging\Sms\GatewayManager;
@@ -194,6 +195,10 @@ class PreflightCommand extends Command
         $pass(trim($identity['bin']) !== '', 'BIN', 'The shop BIN is set.', 'The BIN is empty (Settings > Shop identity): receipts and invoices would have none.');
         $pass(trim($identity['licence']) !== '', 'DGDA licence', 'The pharmacy licence number is set.', 'The drug licence number is empty (Settings > Shop identity): the licence must be in every storefront footer.');
         $pass($settings['vat_confirmed'] === '1', 'VAT confirmed', 'The accountant has confirmed the VAT settings.', 'The accountant has not confirmed the VAT mode and the VAT on the delivery charge (Settings > Business: tick "The accountant has confirmed the VAT settings" when they have).');
+
+        // ---------------------------------------------------------------- content pages
+        $unreviewed = array_map(fn ($p) => $p->slug, app(ContentPages::class)->unreviewed());
+        $pass($unreviewed === [], 'content pages', 'All content pages were edited and marked as reviewed by an Admin.', count($unreviewed).' content pages are still templates or unreviewed ('.implode(', ', $unreviewed).'): edit them and have an Admin mark them as reviewed (Settings > Content pages).');
 
         // ---------------------------------------------------------------- delivery
         $charges = app(DeliveryCharges::class);

@@ -55,6 +55,23 @@ export interface Page<T> {
   limited?: boolean;
 }
 
+/** A content page (About, Privacy policy ...), already in the visitor's language and cleaned by the API. */
+export interface ContentPage {
+  slug: string;
+  title: string;
+  description: string;
+  /** Safe HTML: paragraph, heading, bold, italic, list, link. */
+  body: string;
+  language: "en" | "bn";
+  status: "template" | "edited" | "reviewed";
+  updated_at: string | null;
+}
+
+export interface PageLink {
+  slug: string;
+  title: string;
+}
+
 export interface OpeningDay {
   mode: "closed" | "24h" | "hours";
   /** One or two ranges; a close time that is not after the open time means after midnight (the next day). */

@@ -37,7 +37,8 @@ class DashboardService
         if ($isManager) {
             // The shop's public details that are still empty (name, phone, address, licence, opening hours): shown until they are filled in.
             $missing = app(ShopIdentity::class)->missing();
-            $out['setup_warnings'] = $missing ? ['missing' => $missing] : null;
+            $pages = count(app(ContentPages::class)->unreviewed());
+            $out['setup_warnings'] = $missing || $pages ? ['missing' => $missing, 'pages_to_review' => $pages] : null;
             $out['sales'] = $this->salesFigures();
             $out['chart'] = $this->chart(14);
             $out['top_sellers'] = $this->topSellers(30);

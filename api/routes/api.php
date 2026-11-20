@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BusinessSettingsController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ContentPageController;
 use App\Http\Controllers\Api\ControlledGenericController;
 use App\Http\Controllers\Api\ControlledRegisterController;
 use App\Http\Controllers\Api\CustomerController;
@@ -99,6 +100,11 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('settings/business', [BusinessSettingsController::class, 'show']);
     Route::put('settings/business', [BusinessSettingsController::class, 'update']);
     // Shop identity (Admin only, audited): names, contact, hours, social links, logo and favicon.
+    // Content pages (Admin and Manager edit; only an Admin marks a page as reviewed).
+    Route::get('content-pages', [ContentPageController::class, 'index']);
+    Route::get('content-pages/{slug}', [ContentPageController::class, 'show']);
+    Route::put('content-pages/{slug}', [ContentPageController::class, 'update']);
+    Route::post('content-pages/{slug}/review', [ContentPageController::class, 'review']);
     Route::get('settings/identity', [ShopIdentityController::class, 'show']);
     Route::put('settings/identity', [ShopIdentityController::class, 'update']);
     Route::post('settings/identity/{kind}', [ShopIdentityController::class, 'upload'])->whereIn('kind', ['logo', 'favicon']);
@@ -224,6 +230,8 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 */
 Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(function () {
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
+    Route::get('pages', [Store\PageController::class, 'index']);
+    Route::get('pages/{slug}', [Store\PageController::class, 'show']);
     Route::get('branding/{kind}', [Store\BrandingController::class, 'show'])->whereIn('kind', ['logo', 'favicon']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import { closesNextDay, groupHours, shopName, time12, type DayKey, type Range } from "@/lib/shop";
-import type { ShopSettings } from "@/lib/types";
+import { shopName } from "@/lib/shop";
+import type { PageLink, ShopSettings } from "@/lib/types";
 import ContactButtons from "@/components/ContactButtons";
+import OpeningHours from "@/components/OpeningHours";
 
 const SOCIAL: [keyof NonNullable<ShopSettings["social"]>, string][] = [
   ["facebook", "Facebook"],
@@ -13,13 +14,9 @@ const SOCIAL: [keyof NonNullable<ShopSettings["social"]>, string][] = [
   ["tiktok", "TikTok"],
 ];
 
-/** On every page. Everything here comes from the shop identity settings in the admin; the drug licence number is always shown. */
-export default function Footer({ shop }: { shop: ShopSettings | null }) {
+/** On every page. Everything here comes from the shop identity settings and the content pages in the admin; the drug licence number is always shown. */
+export default function Footer({ shop, pages }: { shop: ShopSettings | null; pages: PageLink[] }) {
   const { t, lang, n } = useI18n();
-  const groups = groupHours(shop?.opening_hours).filter(() => shop?.hours_filled);
-  const dayName = (d: DayKey) => t(`day.${d}` as const);
-  /** "9:00 AM - 2:00 PM", and for a range that runs past midnight "10:00 PM until 2:00 AM next day". */
-  const range = (r: Range) => (closesNextDay(r) ? t("footer.untilNextDay", { open: n(time12(r.open)), close: n(time12(r.close)) }) : `${n(time12(r.open))} - ${n(time12(r.close))}`);
 
   return (
     <footer className="bg-primary text-primary-foreground/90 mt-10">
@@ -32,22 +29,20 @@ export default function Footer({ shop }: { shop: ShopSettings | null }) {
           <ContactButtons shop={shop} className="pt-2" />
         </div>
         <div className="space-y-1">
-          <nav className="flex flex-col gap-1">
-            <Link href="/about" className="hover:underline">{t("nav.about")}</Link>
-            <Link href="/contact" className="hover:underline">{t("nav.contact")}</Link>
+          <nav className="flex flex-col gap-1" data-testid="footer-pages">
             <Link href="/products" className="hover:underline">{t("nav.products")}</Link>
+            {pages.length > 0 ? (
+              pages.map((p) => <Link key={p.slug} href={`/${p.slug}`} className="hover:underline">{p.title}</Link>)
+            ) : (
+              <>
+                <Link href="/about" className="hover:underline">{t("nav.about")}</Link>
+                <Link href="/contact" className="hover:underline">{t("nav.contact")}</Link>
+              </>
+            )}
           </nav>
-          {groups.length > 0 && (
-            <div className="pt-2" data-testid="opening-hours">
-              <p className="font-semibold text-primary-foreground">{t("footer.hours")}</p>
-              {groups.map((g) => (
-                <p key={g.from}>
-                  {g.from === g.to ? dayName(g.from) : `${dayName(g.from)} - ${dayName(g.to)}`}:{" "}
-                  {g.mode === "closed" ? t("footer.closed") : g.mode === "24h" ? t("footer.open24") : g.ranges.map(range).join(", ")}
-                </p>
-              ))}
-            </div>
-          )}
+          <div className="pt-2">
+            <OpeningHours shop={shop} />
+          </div>
         </div>
         <div>
           <p data-testid="licence">
