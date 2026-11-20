@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Eye, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -123,7 +124,7 @@ export default function BusinessSettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Business Settings</h1>
-          <p className="text-muted-foreground mt-1">Shop details printed on every receipt, and the standard VAT rate</p>
+          <p className="text-muted-foreground mt-1">VAT, receipts and the other business settings (the shop&apos;s own details are in Shop identity)</p>
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={() => setPreviewing(true)}>
@@ -140,20 +141,19 @@ export default function BusinessSettingsPage() {
 
       {!canEdit && <p className="text-sm text-muted-foreground rounded-lg bg-muted/40 p-3">Only an Admin can change these (a Manager can change the default reorder level), and every change is written to the audit log. You can still preview the receipt.</p>}
 
-      <section className="bg-card rounded-xl border border-border p-5 space-y-4">
+      <section className="bg-card rounded-xl border border-border p-5 space-y-2" data-testid="identity-moved">
         <h2 className="font-semibold text-foreground text-lg">Shop</h2>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">{field("shop_name", "Shop name", { required: true, maxLength: 120 })}</div>
-          <div className="sm:col-span-2">{field("shop_address", "Address", { maxLength: 255, placeholder: "e.g. 12 Mirpur Road, Dhaka 1216" })}</div>
-          {field("shop_phone", "Phone", { maxLength: 40, type: "tel" })}
-          {field("licence_no", "Drug licence number (DGDA)", { maxLength: 60 })}
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Shop name, address, phone, BIN and DGDA licence number: <Link href="/settings/identity" className="underline text-accent font-medium">Moved to Shop identity</Link>. Receipts and invoices read them from there.
+        </p>
+        <p className="text-sm">
+          <span className="text-muted-foreground">Now:</span> <b>{form.shop_name}</b>{form.licence_no ? <> &middot; licence {form.licence_no}</> : null}{form.bin ? <> &middot; BIN {form.bin}</> : null}
+        </p>
       </section>
 
       <section className="bg-card rounded-xl border border-border p-5 space-y-4">
         <h2 className="font-semibold text-foreground text-lg">VAT</h2>
         <div className="grid sm:grid-cols-2 gap-4">
-          {field("bin", "BIN (Business Identification Number)", { maxLength: 20, placeholder: "000123456-0101" }, "Printed on every receipt.")}
           {field("vat_rate", "Standard VAT rate (%)", { type: "number", step: "0.01", min: "0", max: "100", required: true }, "The default for a new medicine. Each medicine keeps its own rate, and a receipt shows the rate each item was sold at.")}
         </div>
       </section>

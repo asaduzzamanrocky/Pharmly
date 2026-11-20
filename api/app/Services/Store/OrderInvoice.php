@@ -4,6 +4,7 @@ namespace App\Services\Store;
 
 use App\Models\Order;
 use App\Services\BusinessSettings;
+use App\Services\ShopIdentity;
 use App\Support\Lang;
 use App\Support\Money;
 use Mpdf\Config\ConfigVariables;
@@ -32,6 +33,14 @@ class OrderInvoice
     private function money(int|string $v): string
     {
         return number_format(is_int($v) ? $v / 100 : (float) $v, 2, '.', ',');
+    }
+
+    /** The seller block: the shop's own details, from Shop identity. */
+    private function seller(): array
+    {
+        $c = app(ShopIdentity::class)->core();
+
+        return ['name' => $c['name'], 'name_bn' => $c['name_bn'], 'email' => $c['email'], 'address' => $c['address'], 'phone' => $c['phone'], 'bin' => $c['bin'], 'licence' => $c['licence']];
     }
 
     /** Everything the invoice prints, as plain data (also what the tests check). */
@@ -67,7 +76,7 @@ class OrderInvoice
 
         return [
             'title' => $s['tax_invoice_enabled'] === '1' ? 'TAX INVOICE' : 'RECEIPT',
-            'seller' => ['name' => $s['shop_name'], 'name_bn' => $s['shop_name_bn'], 'email' => $s['shop_email'], 'address' => $s['shop_address'], 'phone' => $s['shop_phone'], 'bin' => $s['bin'], 'licence' => $s['licence_no']],
+            'seller' => $this->seller(),
             'order_no' => $order->order_no,
             'date' => $order->created_at->copy()->timezone($tz)->format('Y-m-d H:i'),
             'customer' => ['name' => $order->customer?->name, 'phone' => $order->customer?->phone],

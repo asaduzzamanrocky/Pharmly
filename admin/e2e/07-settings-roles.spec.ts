@@ -27,7 +27,12 @@ test("a Manager can change only the default reorder level; the discount cap is l
 
   await m.goto("/settings/business");
   await expect(m.getByLabel("Largest discount without a manager (%)")).toBeDisabled();   // Admin only
-  await expect(m.getByLabel("Shop name")).toBeDisabled();
+  // the shop name, address, phone, BIN and licence moved to Shop identity: only a link is left, and it is Admin only
+  await expect(m.getByLabel("Shop name")).toHaveCount(0);
+  await expect(m.getByTestId("identity-moved")).toContainText("Moved to Shop identity");
+  await m.goto("/settings/identity");
+  await expect(m.getByText("Only an Admin can change the shop identity.")).toBeVisible();
+  await m.goto("/settings/business");
   const reorder = m.getByLabel("Default reorder level");
   await expect(reorder).toBeEnabled();                                                   // Admin or Manager
   await expect(m.getByRole("button", { name: "Save Changes" })).toHaveCount(0);          // no form-wide save for a Manager

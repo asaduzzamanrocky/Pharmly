@@ -42,11 +42,6 @@ class BusinessSettingsApiTest extends TestCase
     private function valid(array $override = []): array
     {
         return array_merge([
-            'shop_name' => 'Rahman Pharmacy',
-            'shop_address' => '12 Mirpur Road, Dhaka 1216',
-            'shop_phone' => '01711-000000',
-            'bin' => '000123456-0101',
-            'licence_no' => 'DGDA-2026-0042',
             'vat_rate' => '5',
             'receipt_footer' => 'Get well soon!',
         ], $override);
@@ -123,7 +118,7 @@ class BusinessSettingsApiTest extends TestCase
         $all = $this->getJson('/api/settings/business')->json();
         $this->assertSame('40', $all['default_reorder_level']);
         $this->assertSame('15.00', $all['max_discount_percent'], 'extra keys are ignored');
-        $this->assertSame('Rahman Pharmacy', $all['shop_name']);
+        $this->assertSame('PharmaFlow Pharmacy', $all['shop_name'], 'the shop name is not changed here');
     }
 
     public function test_a_manager_gets_403_on_the_discount_cap(): void
@@ -262,18 +257,36 @@ class BusinessSettingsApiTest extends TestCase
     {
         $this->actingAsRole('Admin');
 
-        $this->putJson('/api/settings/business', $this->valid())->assertOk()
-            ->assertJsonPath('shop_name', 'Rahman Pharmacy')
-            ->assertJsonPath('bin', '000123456-0101')
-            ->assertJsonPath('vat_rate', '5.00');
+        $this->putJson('/api/settings/business', $this->valid())->assertOk()->assertJsonPath('vat_rate', '5.00')->assertJsonPath('receipt_footer', 'Get well soon!');
 
         $this->actingAsRole('Cashier');
-        $this->getJson('/api/settings/business')->assertJsonPath('shop_address', '12 Mirpur Road, Dhaka 1216')->assertJsonPath('vat_rate', '5.00');
+        $this->getJson('/api/settings/business')->assertJsonPath('vat_rate', '5.00');
 
         $this->actingAsRole('Admin');
-        $this->putJson('/api/settings/business', $this->valid(['shop_name' => 'New Name', 'bin' => '', 'vat_rate' => 15]))->assertOk()
-            ->assertJsonPath('shop_name', 'New Name')->assertJsonPath('bin', '')->assertJsonPath('vat_rate', '15.00');
-        $this->assertSame(1, Setting::where('key', 'shop_name')->count());     // updated in place, not duplicated
+        $this->putJson('/api/settings/business', $this->valid(['vat_rate' => 15]))->assertOk()->assertJsonPath('vat_rate', '15.00');
+        $this->assertSame(1, Setting::where('key', 'vat_rate')->count());     // updated in place, not duplicated
+    }
+
+    public function test_the_old_page_no_longer_saves_the_shop_name_address_phone_bin_or_licence_they_live_in_shop_identity(): void
+    {
+        $admin = $this->actingAsRole('Admin');
+        $this->putJson('/api/settings/identity', [
+            'shop_name' => 'Rahman Pharmacy', 'shop_address' => '12 Mirpur Road, Dhaka 1216', 'shop_phone' => '01711000000', 'bin' => '000123456-0101', 'licence_no' => 'DGDA-2026-0042',
+        ])->assertOk();
+        $before = Setting::whereIn('key', ['shop_name', 'shop_address', 'shop_phone', 'bin', 'licence_no'])->pluck('value', 'key')->all();
+        $audits = AuditLog::count();
+
+        // the old form still sends them (even empty or invalid ones): the answer is OK, and none of them changes
+        $this->putJson('/api/settings/business', $this->valid([
+            'shop_name' => 'Hacked', 'shop_address' => 'Nowhere', 'shop_phone' => '000', 'bin' => 'ABC', 'licence_no' => '', 'vat_rate' => 7,
+        ]))->assertOk()->assertJsonPath('vat_rate', '7.00')->assertJsonPath('shop_name', 'Rahman Pharmacy')->assertJsonPath('bin', '000123456-0101');
+        $this->putJson('/api/settings/business', $this->valid(['shop_name' => '']))->assertOk();
+
+        $this->assertSame($before, Setting::whereIn('key', ['shop_name', 'shop_address', 'shop_phone', 'bin', 'licence_no'])->pluck('value', 'key')->all());
+        $changes = AuditLog::where('action', 'settings.changed')->latest('id')->first()->meta['changes'];
+        $this->assertSame(['vat_rate'], array_keys($changes), 'only the VAT rate was changed and audited');
+        $this->assertGreaterThan($audits, AuditLog::count());
+        $this->assertNotNull($admin);
     }
 
     public function test_unknown_keys_are_not_saved(): void
@@ -301,13 +314,9 @@ class BusinessSettingsApiTest extends TestCase
     {
         $this->actingAsRole('Admin');
 
-        $this->putJson('/api/settings/business', $this->valid(['shop_name' => '']))->assertUnprocessable()->assertJsonValidationErrors('shop_name');
-        $this->putJson('/api/settings/business', $this->valid(['shop_name' => str_repeat('a', 121)]))->assertUnprocessable()->assertJsonValidationErrors('shop_name');
         $this->putJson('/api/settings/business', $this->valid(['vat_rate' => -1]))->assertUnprocessable()->assertJsonValidationErrors('vat_rate');
         $this->putJson('/api/settings/business', $this->valid(['vat_rate' => 101]))->assertUnprocessable()->assertJsonValidationErrors('vat_rate');
         $this->putJson('/api/settings/business', $this->valid(['vat_rate' => 'abc']))->assertUnprocessable()->assertJsonValidationErrors('vat_rate');
-        $this->putJson('/api/settings/business', $this->valid(['bin' => 'ABC-123']))->assertUnprocessable()->assertJsonValidationErrors('bin');
-        $this->putJson('/api/settings/business', $this->valid(['bin' => '123']))->assertUnprocessable()->assertJsonValidationErrors('bin');
         $this->putJson('/api/settings/business', $this->valid(['receipt_footer' => str_repeat('x', 201)]))->assertUnprocessable()->assertJsonValidationErrors('receipt_footer');
 
         $this->assertSame(0, Setting::count());     // a refused save writes nothing

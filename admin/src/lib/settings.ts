@@ -71,8 +71,13 @@ export function getBusinessSettings(force = false): Promise<BusinessSettings> {
   return cached;
 }
 
+/** These moved to Settings > Shop identity: the Business page neither edits nor sends them. */
+const IDENTITY_KEYS = ["shop_name", "shop_name_bn", "shop_address", "shop_phone", "bin", "licence_no", "whatsapp", "shop_email", "map_url"] as const;
+
 export async function saveBusinessSettings(values: BusinessSettings): Promise<BusinessSettings> {
-  const saved = await api.put<BusinessSettings>("/api/settings/business", values);
+  const body: Partial<BusinessSettings> = { ...values };
+  for (const k of IDENTITY_KEYS) delete body[k];
+  const saved = await api.put<BusinessSettings>("/api/settings/business", body);
   cached = Promise.resolve(saved);
   return saved;
 }

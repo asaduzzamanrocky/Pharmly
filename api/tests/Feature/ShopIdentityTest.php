@@ -63,7 +63,7 @@ class ShopIdentityTest extends TestCase
         $res = $this->asStaff($admin)->putJson('/api/settings/identity', $this->good())->assertOk();
 
         $res->assertJsonPath('shop_name', 'Rahman Pharmacy')->assertJsonPath('shop_name_bn', 'রহমান ফার্মেসি')
-            ->assertJsonPath('shop_phone', '01712345678')->assertJsonPath('whatsapp', '01712345678')->assertJsonPath('opening_hours.mon.open', '09:00')
+            ->assertJsonPath('shop_phone', '01712345678')->assertJsonPath('whatsapp', '01712345678')->assertJsonPath('opening_hours.mon.ranges.0.open', '09:00')
             ->assertJsonPath('opening_hours.fri.mode', 'closed')->assertJsonPath('missing', []);
 
         $log = AuditLog::where('action', 'settings.changed')->latest('id')->firstOrFail();
@@ -115,13 +115,65 @@ class ShopIdentityTest extends TestCase
         }
         $this->asStaff($admin)->putJson('/api/settings/identity', $this->good(['shop_name' => 'A']))->assertUnprocessable()->assertJsonValidationErrors('shop_name');
 
-        $day = ['mode' => 'hours', 'open' => '09:00', 'close' => '21:00'];
-        foreach ([['mode' => 'hours', 'open' => '21:00', 'close' => '09:00'], ['mode' => 'hours', 'open' => '9am', 'close' => '5pm'], ['mode' => 'hours', 'open' => '09:00'], ['mode' => 'banana']] as $wrong) {
+        $day = ['mode' => 'hours', 'ranges' => [['open' => '09:00', 'close' => '21:00']]];
+        foreach ([
+            ['mode' => 'hours', 'ranges' => [['open' => '9am', 'close' => '5pm']]], ['mode' => 'hours', 'ranges' => [['open' => '09:00']]], ['mode' => 'banana'],
+            ['mode' => 'hours', 'ranges' => [['open' => '09:00', 'close' => '09:00']]],                                  // the same time: use 24 hours
+            ['mode' => 'hours', 'ranges' => []],
+            ['mode' => 'hours', 'ranges' => [['open' => '08:00', 'close' => '10:00'], ['open' => '11:00', 'close' => '12:00'], ['open' => '13:00', 'close' => '14:00']]],   // three ranges
+        ] as $wrong) {
             $this->asStaff($admin)->putJson('/api/settings/identity', $this->good(['opening_hours' => ['sat' => $wrong, 'sun' => $day]]))->assertUnprocessable()->assertJsonValidationErrors('opening_hours.sat');
         }
         // 24 hours, and a day left out counts as closed
         $res = $this->asStaff($admin)->putJson('/api/settings/identity', $this->good(['opening_hours' => ['sat' => ['mode' => '24h']]]))->assertOk();
         $res->assertJsonPath('opening_hours.sat.mode', '24h')->assertJsonPath('opening_hours.sun.mode', 'closed');
+    }
+
+    public function test_a_day_can_have_two_ranges_and_a_close_before_the_open_means_after_midnight(): void
+    {
+        $admin = $this->admin();
+        $res = $this->asStaff($admin)->putJson('/api/settings/identity', $this->good(['opening_hours' => [
+            'sat' => ['mode' => 'hours', 'ranges' => [['open' => '17:00', 'close' => '21:00'], ['open' => '09:00', 'close' => '14:00']]],   // given in the wrong order: saved sorted
+            'sun' => ['mode' => 'hours', 'ranges' => [['open' => '22:00', 'close' => '02:00']]],                                           // 10 PM until 2 AM next day
+            'mon' => ['mode' => 'hours', 'ranges' => [['open' => '09:00', 'close' => '14:00'], ['open' => '17:00', 'close' => '02:00']]],  // two ranges, the second past midnight
+            'tue' => ['mode' => 'closed'],
+        ]]))->assertOk();
+        $res->assertJsonPath('opening_hours.sat.ranges.0.open', '09:00')->assertJsonPath('opening_hours.sat.ranges.1.close', '21:00')
+            ->assertJsonPath('opening_hours.sun.ranges.0.close', '02:00')->assertJsonPath('opening_hours.mon.ranges.1.open', '17:00');
+        $this->getJson('/api/store/settings')->assertOk()->assertJsonPath('opening_hours.sun.ranges.0.open', '22:00')->assertJsonPath('timezone', 'Asia/Dhaka');
+
+        // the older single-range shape is still understood
+        $this->setting('opening_hours', json_encode(['wed' => ['mode' => 'hours', 'open' => '08:00', 'close' => '12:00']]));
+        $this->getJson('/api/store/settings')->assertJsonPath('opening_hours.wed.ranges.0.open', '08:00')->assertJsonPath('opening_hours.wed.mode', 'hours');
+    }
+
+    public function test_overlapping_ranges_and_a_night_that_runs_into_the_next_days_hours_are_refused(): void
+    {
+        $admin = $this->admin();
+        $put = fn (array $hours) => $this->asStaff($admin)->putJson('/api/settings/identity', $this->good(['opening_hours' => $hours]));
+
+        // two ranges on one day that overlap, also when one is past midnight
+        $put(['sat' => ['mode' => 'hours', 'ranges' => [['open' => '09:00', 'close' => '15:00'], ['open' => '14:00', 'close' => '18:00']]]])->assertUnprocessable()->assertJsonValidationErrors('opening_hours.sat');
+        $put(['sat' => ['mode' => 'hours', 'ranges' => [['open' => '09:00', 'close' => '03:00'], ['open' => '23:00', 'close' => '23:30']]]])->assertUnprocessable()->assertJsonValidationErrors('opening_hours.sat');
+        // touching ranges are fine
+        $put(['sat' => ['mode' => 'hours', 'ranges' => [['open' => '09:00', 'close' => '14:00'], ['open' => '14:00', 'close' => '18:00']]]])->assertOk();
+
+        // Saturday night until 2 AM runs into Sunday, which opens at 1 AM: overlap
+        $put([
+            'sat' => ['mode' => 'hours', 'ranges' => [['open' => '22:00', 'close' => '02:00']]],
+            'sun' => ['mode' => 'hours', 'ranges' => [['open' => '01:00', 'close' => '09:00']]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('opening_hours.sun');
+        // Sunday opening at 2 AM or later is fine; a 24-hour Sunday after a night past midnight overlaps
+        $put([
+            'sat' => ['mode' => 'hours', 'ranges' => [['open' => '22:00', 'close' => '02:00']]],
+            'sun' => ['mode' => 'hours', 'ranges' => [['open' => '02:00', 'close' => '09:00']]],
+        ])->assertOk();
+        $put(['sat' => ['mode' => 'hours', 'ranges' => [['open' => '22:00', 'close' => '02:00']]], 'sun' => ['mode' => '24h']])->assertUnprocessable()->assertJsonValidationErrors('opening_hours.sun');
+        // the week wraps: Friday night into Saturday morning
+        $put([
+            'fri' => ['mode' => 'hours', 'ranges' => [['open' => '23:00', 'close' => '03:00']]],
+            'sat' => ['mode' => 'hours', 'ranges' => [['open' => '02:00', 'close' => '09:00']]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('opening_hours.sat');
     }
 
     // ---- what the storefront sees ----
@@ -132,7 +184,7 @@ class ShopIdentityTest extends TestCase
         $res = $this->getJson('/api/store/settings')->assertOk();
         $res->assertJsonPath('shop_name', 'Rahman Pharmacy')->assertJsonPath('shop_name_bn', 'রহমান ফার্মেসি')->assertJsonPath('phone_tel', 'tel:+8801712345678')
             ->assertJsonPath('whatsapp_link', 'https://wa.me/8801712345678')->assertJsonPath('map_url', 'https://maps.google.com/?q=rahman+pharmacy')
-            ->assertJsonPath('social.facebook', 'https://www.facebook.com/rahmanpharmacy')->assertJsonPath('opening_hours.sat.close', '21:00')
+            ->assertJsonPath('social.facebook', 'https://www.facebook.com/rahmanpharmacy')->assertJsonPath('opening_hours.sat.ranges.0.close', '21:00')
             ->assertJsonPath('hours_filled', true)->assertJsonPath('licence_no', 'DGDA-777')->assertJsonPath('logo_url', null);
         $this->assertStringNotContainsString('000123456-0101', $res->getContent());
         $this->assertArrayNotHasKey('social_tiktok', $res->json('social'), 'empty links are not listed');

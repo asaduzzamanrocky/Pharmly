@@ -11,6 +11,7 @@ use App\Services\DeliveryCharges;
 use App\Services\Messaging\Sms\GatewayManager;
 use App\Services\Messaging\Sms\SmsLog;
 use App\Services\Ops\OpsStatus;
+use App\Services\ShopIdentity;
 use App\Support\Privacy;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Console\Command;
@@ -189,8 +190,9 @@ class PreflightCommand extends Command
 
         // ---------------------------------------------------------------- the shop's details
         $settings = app(BusinessSettings::class)->all();
-        $pass(trim($settings['bin']) !== '', 'BIN', 'The shop BIN is set.', 'The BIN is empty (Settings > Business): receipts and invoices would have none.');
-        $pass(trim($settings['licence_no']) !== '', 'DGDA licence', 'The pharmacy licence number is set.', 'The drug licence number is empty (Settings > Business): the licence must be in every storefront footer.');
+        $identity = app(ShopIdentity::class)->core();      // the shop's own details are read from Shop identity only
+        $pass(trim($identity['bin']) !== '', 'BIN', 'The shop BIN is set.', 'The BIN is empty (Settings > Shop identity): receipts and invoices would have none.');
+        $pass(trim($identity['licence']) !== '', 'DGDA licence', 'The pharmacy licence number is set.', 'The drug licence number is empty (Settings > Shop identity): the licence must be in every storefront footer.');
         $pass($settings['vat_confirmed'] === '1', 'VAT confirmed', 'The accountant has confirmed the VAT settings.', 'The accountant has not confirmed the VAT mode and the VAT on the delivery charge (Settings > Business: tick "The accountant has confirmed the VAT settings" when they have).');
 
         // ---------------------------------------------------------------- delivery

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\BusinessSettings;
 use App\Services\Reports\ReportExporter;
 use App\Services\Reports\ReportService;
+use App\Services\ShopIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -48,7 +49,7 @@ class ReportController extends Controller
         ]);
 
         $data = $this->reports->build($report, $p);
-        $shop = $this->settings->all()['shop_name'];
+        $shop = app(ShopIdentity::class)->core()['name'];
         $name = $report.'-'.now(config('app.shop_timezone'))->format('Ymd-His');
 
         return match ($p['format'] ?? 'json') {

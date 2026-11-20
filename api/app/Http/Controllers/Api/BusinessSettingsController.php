@@ -31,12 +31,8 @@ class BusinessSettingsController extends Controller
         $this->authorize('update', Setting::class);
 
         $data = $request->validate([
-            'shop_name' => ['required', 'string', 'max:120'],
-            'shop_address' => ['nullable', 'string', 'max:255'],
-            'shop_phone' => ['nullable', 'string', 'max:40'],
-            // NBR Business Identification Number, e.g. 000123456-0101: digits and a dash.
-            'bin' => ['nullable', 'string', 'max:20', 'regex:/^[0-9][0-9\-]{7,19}$/'],
-            'licence_no' => ['nullable', 'string', 'max:60'],
+            // The shop name, address, phone, BIN and DGDA licence number are NOT saved here any more: they moved to Settings > Shop identity
+            // (PUT /api/settings/identity). Sending them to this endpoint changes nothing.
             'vat_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'online_rx_enabled' => ['sometimes', 'boolean'],

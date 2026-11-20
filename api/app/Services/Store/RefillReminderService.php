@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
 use App\Services\Messaging\MessageProvider;
+use App\Services\ShopIdentity;
 use App\Support\Lang;
 
 /**
@@ -23,6 +24,9 @@ class RefillReminderService
     {
         $today = now(config('app.shop_timezone'))->toDateString();
         $shop = $this->settings->all();
+        $core = app(ShopIdentity::class)->core();      // the shop's name and phone come from Shop identity
+        $shop['shop_name'] = $core['name'];
+        $shop['shop_phone'] = $core['phone'];
 
         $due = RefillReminder::query()->with(['account', 'medicine'])->where('active', true)->whereDate('next_due_date', '<=', $today)
             ->whereHas('account', fn ($q) => $q->where('reminders_opt_in', true)->whereNotNull('phone_verified_at'))

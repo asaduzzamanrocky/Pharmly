@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import { groupHours, shopName, type DayKey } from "@/lib/shop";
+import { closesNextDay, groupHours, shopName, time12, type DayKey, type Range } from "@/lib/shop";
 import type { ShopSettings } from "@/lib/types";
 import ContactButtons from "@/components/ContactButtons";
 
@@ -18,6 +18,8 @@ export default function Footer({ shop }: { shop: ShopSettings | null }) {
   const { t, lang, n } = useI18n();
   const groups = groupHours(shop?.opening_hours).filter(() => shop?.hours_filled);
   const dayName = (d: DayKey) => t(`day.${d}` as const);
+  /** "9:00 AM - 2:00 PM", and for a range that runs past midnight "10:00 PM until 2:00 AM next day". */
+  const range = (r: Range) => (closesNextDay(r) ? t("footer.untilNextDay", { open: n(time12(r.open)), close: n(time12(r.close)) }) : `${n(time12(r.open))} - ${n(time12(r.close))}`);
 
   return (
     <footer className="bg-primary text-primary-foreground/90 mt-10">
@@ -41,7 +43,7 @@ export default function Footer({ shop }: { shop: ShopSettings | null }) {
               {groups.map((g) => (
                 <p key={g.from}>
                   {g.from === g.to ? dayName(g.from) : `${dayName(g.from)} - ${dayName(g.to)}`}:{" "}
-                  {g.mode === "closed" ? t("footer.closed") : g.mode === "24h" ? t("footer.open24") : `${n(g.open ?? "")} - ${n(g.close ?? "")}`}
+                  {g.mode === "closed" ? t("footer.closed") : g.mode === "24h" ? t("footer.open24") : g.ranges.map(range).join(", ")}
                 </p>
               ))}
             </div>

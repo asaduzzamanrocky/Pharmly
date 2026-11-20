@@ -161,7 +161,7 @@ class MedicineRequestService
             throw ValidationException::withMessages(['status' => __('Only a request marked available can be messaged.')]);
         }
 
-        $shop = app(BusinessSettings::class)->all()['shop_name'] ?? 'the pharmacy';
+        $shop = app(ShopIdentity::class)->core()['name'] ?: 'the pharmacy';
         // The text goes to the customer, so it is in the customer's saved language (not the staff member's).
         $text = Lang::in($r->account ?? null, fn () => __(':shop: :medicine is now available. Please visit us or order online.', ['shop' => $shop, 'medicine' => $r->displayName()]));
         $this->messages->send($r->phone, $text);

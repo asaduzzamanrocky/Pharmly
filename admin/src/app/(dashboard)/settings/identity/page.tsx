@@ -13,10 +13,13 @@ import { useLang } from "@/lib/i18n";
 import { describeError } from "@/lib/useResource";
 
 type Mode = "closed" | "24h" | "hours";
+interface Range {
+  open: string;
+  close: string;
+}
 interface Day {
   mode: Mode;
-  open?: string;
-  close?: string;
+  ranges?: Range[];
 }
 interface Identity {
   shop_name: string;
@@ -75,6 +78,12 @@ export default function ShopIdentityPage() {
 
   const set = <K extends keyof Identity>(k: K, v: Identity[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
   const setDay = (d: string, patch: Partial<Day>) => setForm((f) => (f ? { ...f, opening_hours: { ...f.opening_hours, [d]: { ...f.opening_hours[d], ...patch } } } : f));
+  const setRange = (d: string, i: number, patch: Partial<Range>) =>
+    setForm((f) => {
+      if (!f) return f;
+      const ranges = (f.opening_hours[d]?.ranges ?? []).map((r, j) => (j === i ? { ...r, ...patch } : r));
+      return { ...f, opening_hours: { ...f.opening_hours, [d]: { ...f.opening_hours[d], ranges } } };
+    });
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -199,24 +208,44 @@ export default function ShopIdentityPage() {
 
       <section className="bg-card rounded-xl border border-border p-5 space-y-3">
         <h2 className="font-semibold text-lg">{t("Opening hours")}</h2>
-        <p className="text-[11px] text-muted-foreground">{t("For each day choose Closed, 24 hours, or the opening and closing time (closing after opening).")}</p>
+        <p className="text-[11px] text-muted-foreground">{t("For each day choose Closed, 24 hours, or one or two opening ranges. A closing time earlier than the opening time means the shop closes after midnight (shown as \"until 2:00 AM next day\"). Ranges must not overlap.")}</p>
         {DAYS.map(([d, label]) => {
           const day = form.opening_hours[d] ?? { mode: "closed" as Mode };
+          const ranges = day.ranges ?? [];
           return (
-            <div key={d} className="flex flex-wrap items-center gap-3">
-              <span className="w-24 text-sm font-medium">{t(label)}</span>
-              <select aria-label={`${t(label)}: ${t("hours")}`} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={day.mode} onChange={(e) => setDay(d, { mode: e.target.value as Mode, ...(e.target.value === "hours" ? { open: day.open ?? "09:00", close: day.close ?? "21:00" } : {}) })}>
-                <option value="closed">{t("Closed")}</option>
-                <option value="24h">{t("24 hours")}</option>
-                <option value="hours">{t("Open from - to")}</option>
-              </select>
-              {day.mode === "hours" && (
-                <>
-                  <input type="time" aria-label={`${t(label)}: ${t("opens")}`} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={day.open ?? ""} onChange={(e) => setDay(d, { open: e.target.value })} />
-                  <span>-</span>
-                  <input type="time" aria-label={`${t(label)}: ${t("closes")}`} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={day.close ?? ""} onChange={(e) => setDay(d, { close: e.target.value })} />
-                </>
-              )}
+            <div key={d} className="space-y-1" data-testid={`hours-${d}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="w-24 text-sm font-medium">{t(label)}</span>
+                <select
+                  aria-label={`${t(label)}: ${t("hours")}`}
+                  className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                  value={day.mode}
+                  onChange={(e) => setDay(d, { mode: e.target.value as Mode, ranges: e.target.value === "hours" ? (ranges.length ? ranges : [{ open: "09:00", close: "21:00" }]) : ranges })}
+                >
+                  <option value="closed">{t("Closed")}</option>
+                  <option value="24h">{t("24 hours")}</option>
+                  <option value="hours">{t("Open from - to")}</option>
+                </select>
+                {day.mode === "hours" && ranges.length < 2 && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setDay(d, { ranges: [...ranges, { open: "17:00", close: "21:00" }] })}>
+                    {t("+ Add a second range")}
+                  </Button>
+                )}
+              </div>
+              {day.mode === "hours" &&
+                ranges.map((r, i) => (
+                  <div key={i} className="flex flex-wrap items-center gap-3 pl-[6.75rem]">
+                    <input type="time" aria-label={`${t(label)}: ${t("opens")} ${i + 1}`} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={r.open} onChange={(e) => setRange(d, i, { open: e.target.value })} />
+                    <span>-</span>
+                    <input type="time" aria-label={`${t(label)}: ${t("closes")} ${i + 1}`} className="rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={r.close} onChange={(e) => setRange(d, i, { close: e.target.value })} />
+                    {r.close && r.open && r.close < r.open && <span className="text-[11px] text-muted-foreground">{t("closes after midnight (next day)")}</span>}
+                    {ranges.length > 1 && (
+                      <Button type="button" variant="ghost" size="sm" aria-label={t("Remove this range")} onClick={() => setDay(d, { ranges: ranges.filter((_, j) => j !== i) })}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
               <FieldError message={errors[`opening_hours.${d}`]} />
             </div>
           );

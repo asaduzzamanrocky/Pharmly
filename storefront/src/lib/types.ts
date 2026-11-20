@@ -57,8 +57,8 @@ export interface Page<T> {
 
 export interface OpeningDay {
   mode: "closed" | "24h" | "hours";
-  open?: string;
-  close?: string;
+  /** One or two ranges; a close time that is not after the open time means after midnight (the next day). */
+  ranges?: { open: string; close: string }[];
 }
 
 export interface ShopSettings {
@@ -77,6 +77,8 @@ export interface ShopSettings {
   opening_hours?: Record<string, OpeningDay>;
   /** At least one day is open: the hours may be shown. */
   hours_filled?: boolean;
+  /** The shop's timezone, for "open now" (Asia/Dhaka). */
+  timezone?: string;
   social?: { facebook?: string; instagram?: string; youtube?: string; tiktok?: string };
   logo_url?: string | null;
   favicon_url?: string | null;

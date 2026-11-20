@@ -83,24 +83,9 @@ class ShopIdentityController extends Controller
         }
         $data = $request->validate($rules, ['bin.regex' => 'The BIN must be digits (and a dash), for example 000123456-0101.']);
 
-        // opening hours: every day closed, 24h, or open and close times with close after open
+        // opening hours: each day closed, 24 hours, or one or two ranges; a close time earlier than the open time means after midnight; no overlaps
         if (array_key_exists('opening_hours', $data)) {
-            $errors = [];
-            foreach (ShopIdentity::DAYS as $d) {
-                $row = $data['opening_hours'][$d] ?? ['mode' => 'closed'];
-                $mode = $row['mode'] ?? null;
-                if (! in_array($mode, ['closed', '24h', 'hours'], true)) {
-                    $errors["opening_hours.$d"] = 'Choose closed, 24 hours, or opening hours.';
-                } elseif ($mode === 'hours') {
-                    $ok = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) ($row['open'] ?? '')) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) ($row['close'] ?? ''));
-                    if (! $ok) {
-                        $errors["opening_hours.$d"] = 'Enter the opening and closing time as HH:MM.';
-                    } elseif ($row['close'] <= $row['open']) {
-                        $errors["opening_hours.$d"] = 'Closing time must be after opening time (for a night shop use 24 hours).';
-                    }
-                }
-            }
-            if ($errors) {
+            if ($errors = ShopIdentity::hoursErrors($data['opening_hours'])) {
                 throw ValidationException::withMessages($errors);
             }
             $data['opening_hours'] = json_encode(ShopIdentity::cleanHours($data['opening_hours']), JSON_UNESCAPED_SLASHES);
