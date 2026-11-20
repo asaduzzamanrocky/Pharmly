@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { taka, useI18n } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
+import MedicineImage from "@/components/MedicineImage";
 
 export function StockBadge({ p }: { p: Product }) {
   const { t } = useI18n();
@@ -23,9 +24,7 @@ export default function ProductCard({ p }: { p: Product }) {
 
   return (
     <Link href={`/products/${p.id}`} className="card p-3 flex flex-col gap-1.5 hover:shadow-md transition-shadow">
-      <div className="h-20 rounded-lg bg-muted flex items-center justify-center text-3xl" aria-hidden>
-        {"\u{1F48A}"}
-      </div>
+      <MedicineImage p={p} size="card" />
       <p className="font-semibold leading-tight">{p.name}</p>
       <p className="text-xs text-muted-foreground">
         {[p.strength, p.dosage_form].filter(Boolean).join(" · ")}

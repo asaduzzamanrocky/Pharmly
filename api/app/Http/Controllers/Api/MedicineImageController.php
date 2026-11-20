@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Medicine;
+use App\Models\MedicineImage;
+use App\Services\AuditLogger;
+use App\Services\MedicineImageMatcher;
+use App\Services\MedicineImages;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/** Medicine photos (Admin and Manager): one by one, and in bulk by file name or barcode with a preview. */
+class MedicineImageController extends Controller
+{
+    public const BULK_MAX_FILES = 50;
+
+    public function __construct(private MedicineImages $images)
+    {
+        $this->middleware('auth:sanctum');
+    }
+
+    private function allow(Request $request): void
+    {
+        abort_unless($request->user()->hasAnyRole(['Admin', 'Manager']), 403, __('You do not have permission to do that.'));
+    }
+
+    /** GET /api/medicines/{medicine}/image */
+    public function show(Request $request, Medicine $medicine): JsonResponse
+    {
+        $this->allow($request);
+
+        return response()->json(['image' => $this->images->adminData($medicine)]);
+    }
+
+    /** POST /api/medicines/{medicine}/image - multipart: file, alt_en, alt_bn */
+    public function store(Request $request, Medicine $medicine): JsonResponse
+    {
+        $this->allow($request);
+        $data = $request->validate(['file' => MedicineImages::fileRules(), 'alt_en' => ['nullable', 'string', 'max:200'], 'alt_bn' => ['nullable', 'string', 'max:200']]);
+        $processed = $this->images->process($this->images->bytes($request->file('file')));
+        $this->images->attach($medicine, $processed, $request->user(), $data['alt_en'] ?? null, $data['alt_bn'] ?? null);
+
+        return response()->json(['image' => $this->images->adminData($medicine)], 201);
+    }
+
+    /** PUT /api/medicines/{medicine}/image - alt text only */
+    public function update(Request $request, Medicine $medicine): JsonResponse
+    {
+        $this->allow($request);
+        $data = $request->validate(['alt_en' => ['nullable', 'string', 'max:200'], 'alt_bn' => ['nullable', 'string', 'max:200']]);
+        $row = MedicineImage::where('medicine_id', $medicine->id)->firstOrFail();
+        $before = ['alt_en' => $row->alt_en, 'alt_bn' => $row->alt_bn];
+        $row->forceFill(['alt_en' => trim(strip_tags((string) ($data['alt_en'] ?? $row->alt_en))), 'alt_bn' => trim(strip_tags((string) ($data['alt_bn'] ?? $row->alt_bn)))])->save();
+        if ($before !== ['alt_en' => $row->alt_en, 'alt_bn' => $row->alt_bn]) {
+            app(AuditLogger::class)->record('medicine_image.alt_changed', $request->user(), null, "Alt text of the photo of medicine #{$medicine->id} changed", ['medicine_id' => $medicine->id]);
+        }
+
+        return response()->json(['image' => $this->images->adminData($medicine)]);
+    }
+
+    /** DELETE /api/medicines/{medicine}/image */
+    public function destroy(Request $request, Medicine $medicine): JsonResponse
+    {
+        $this->allow($request);
+        $this->images->remove($medicine, $request->user());
+
+        return response()->json(['image' => null]);
+    }
+
+    // ---------------------------------------------------------------- bulk: by file name or barcode, with a preview
+
+    /**
+     * POST /api/medicine-images/bulk/preview - multipart files[] (up to 50). Nothing is attached: every picture is checked and kept in a temporary
+     * folder (deleted after a day), and the answer says, per file, which medicine it matches (or why not).
+     */
+    public function bulkPreview(Request $request, MedicineImageMatcher $matcher): JsonResponse
+    {
+        $this->allow($request);
+        $request->validate(['files' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX_FILES]]);
+        $batch = Str::lower(Str::random(24));
+        $rows = [];
+        $disk = Storage::disk('local');
+
+        foreach ((array) $request->file('files') as $file) {
+            $name = $file ? $file->getClientOriginalName() : '';
+            $name = mb_substr(strip_tags($name), 0, 120);
+            $row = ['key' => null, 'name' => $name, 'status' => 'invalid', 'message' => null, 'medicines' => [], 'by' => null, 'preview' => null];
+            $check = validator(['file' => $file], ['file' => MedicineImages::fileRules()]);
+            if ($check->fails()) {
+                $row['message'] = $check->errors()->first('file');
+                $rows[] = $row;
+
+                continue;
+            }
+            try {
+                $processed = $this->images->process($this->images->bytes($file));
+            } catch (ValidationException $e) {
+                $row['message'] = collect($e->errors())->flatten()->first();
+                $rows[] = $row;
+
+                continue;
+            }
+            $key = Str::lower(Str::random(10));
+            $largest = $processed['variants'][max(array_keys($processed['variants']))];
+            $disk->put(MedicineImages::TMP.'/'.$batch.'/'.$key.'.jpg', $largest);
+            $m = $matcher->match($name);
+            $rows[] = ['key' => $key, 'name' => $name, 'status' => $m['status'], 'message' => null, 'medicines' => $m['medicines'], 'by' => $m['by'], 'preview' => "/api/medicine-images/bulk/$batch/$key"];
+        }
+
+        return response()->json(['batch' => $batch, 'files' => $rows, 'counts' => collect($rows)->countBy('status')->all()]);
+    }
+
+    /** GET /api/medicine-images/bulk/{batch}/{key} - the picture as it will be saved, for the preview (staff only). */
+    public function bulkFile(Request $request, string $batch, string $key): Response
+    {
+        $this->allow($request);
+        abort_unless(preg_match('/^[a-z0-9]{24}$/', $batch) && preg_match('/^[a-z0-9]{10}$/', $key), 404);
+        $path = MedicineImages::TMP.'/'.$batch.'/'.$key.'.jpg';
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return response(Storage::disk('local')->get($path), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * POST /api/medicine-images/bulk/apply {batch, items: [{key, medicine_id}], replace}
+     * Attaches the checked pictures. A medicine that already has a photo is skipped unless `replace` is true. One audit entry for the whole action.
+     */
+    public function bulkApply(Request $request): JsonResponse
+    {
+        $this->allow($request);
+        $data = $request->validate([
+            'batch' => ['required', 'string', 'regex:/^[a-z0-9]{24}$/'],
+            'items' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX_FILES],
+            'items.*.key' => ['required', 'string', 'regex:/^[a-z0-9]{10}$/'],
+            'items.*.medicine_id' => ['required', 'integer', 'exists:medicines,id'],
+            'replace' => ['sometimes', 'boolean'],
+        ]);
+        $disk = Storage::disk('local');
+        $replace = (bool) ($data['replace'] ?? false);
+        $done = $skipped = $failed = 0;
+        $seen = [];
+
+        foreach ($data['items'] as $item) {
+            $path = MedicineImages::TMP.'/'.$data['batch'].'/'.$item['key'].'.jpg';
+            if (! $disk->exists($path) || isset($seen[$item['medicine_id']])) {
+                $failed++;
+
+                continue;     // an unknown file, or two pictures for the same medicine in one go: the first one wins
+            }
+            $seen[$item['medicine_id']] = true;
+            $medicine = Medicine::find($item['medicine_id']);
+            if (! $medicine) {
+                $failed++;
+
+                continue;
+            }
+            if (! $replace && MedicineImage::where('medicine_id', $medicine->id)->exists()) {
+                $skipped++;
+
+                continue;
+            }
+            try {
+                $this->images->attach($medicine, $this->images->process((string) $disk->get($path)), $request->user(), null, null, 'bulk', audit: false);
+                $done++;
+            } catch (\Throwable $e) {
+                report($e);
+                $failed++;
+            }
+        }
+        $disk->deleteDirectory(MedicineImages::TMP.'/'.$data['batch']);
+        app(AuditLogger::class)->record('medicine_image.bulk', $request->user(), null, "Medicine photos attached in bulk: $done attached, $skipped skipped, $failed failed", ['attached' => $done, 'skipped' => $skipped, 'failed' => $failed, 'replace' => $replace]);
+
+        return response()->json(['attached' => $done, 'skipped' => $skipped, 'failed' => $failed]);
+    }
+}

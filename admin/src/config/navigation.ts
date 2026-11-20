@@ -73,6 +73,7 @@ export const navigation: NavItem[] = [
       { title: "Medicines", href: "/inventory/medicines", icon: Pill },
       { title: "Controlled List", href: "/inventory/controlled-list", icon: Lock, roles: ["Admin"] },
       { title: "Import Catalogue", href: "/inventory/import", icon: Upload, roles: ["Admin"] },
+      { title: "Medicine photos", href: "/inventory/images", icon: Upload, roles: ["Admin", "Manager"] },
       { title: "Pack Sizes to Review", href: "/inventory/pack-review", icon: PackageCheck, roles: ["Admin"] },
       { title: "Categories", href: "/inventory/categories", icon: Tags },
       { title: "Generics", href: "/inventory/generics", icon: FlaskConical },

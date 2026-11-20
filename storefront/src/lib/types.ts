@@ -17,6 +17,8 @@ export interface Product {
   category: { id: number; name: string } | null;
   dosage_form: string | null;
   strength: string | null;
+  /** The photo (a srcset with its real size and alt text in the visitor's language); null = draw the placeholder for the dosage form. */
+  image?: { src: string; srcset: string; width: number; height: number; alt: string } | null;
   units_per_strip: number;
   strips_per_box: number;
   requires_prescription: boolean;

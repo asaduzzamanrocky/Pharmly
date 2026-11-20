@@ -5,6 +5,7 @@ import RequestMedicine from "@/components/RequestMedicine";
 import ProductCard, { RxBadge, StockBadge } from "@/components/ProductCard";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
+import MedicineImage from "@/components/MedicineImage";
 
 export default function ProductView({ p }: { p: Product }) {
   const { t } = useI18n();
@@ -12,9 +13,7 @@ export default function ProductView({ p }: { p: Product }) {
   return (
     <div className="space-y-8">
       <div className="grid md:grid-cols-[18rem_1fr] gap-6">
-        <div className="h-48 md:h-64 rounded-2xl bg-muted flex items-center justify-center text-6xl" aria-hidden>
-          {"\u{1F48A}"}
-        </div>
+        <MedicineImage p={p} size="page" eager />
         <div className="space-y-3">
           <h1 className="text-2xl font-bold">
             {p.name} {p.strength}

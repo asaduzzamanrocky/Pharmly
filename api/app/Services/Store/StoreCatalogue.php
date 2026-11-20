@@ -9,7 +9,9 @@ use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
+use App\Services\MedicineImages;
 use App\Services\PosSearchService;
+use App\Support\Lang;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,7 +48,7 @@ class StoreCatalogue
             ->groupBy('medicine_id');
 
         $q = Medicine::query()
-            ->with(['brand:id,name', 'category:id,name', 'generic:id,name'])
+            ->with(['brand:id,name', 'category:id,name', 'generic:id,name', 'image'])
             ->select('medicines.*', DB::raw('COALESCE(s.stock_qty, 0) AS stock_qty'))
             ->where('medicines.is_active', true);
 
@@ -237,6 +239,8 @@ class StoreCatalogue
             'category' => $m->category ? ['id' => $m->category->id, 'name' => $m->category->name] : null,
             'dosage_form' => $m->dosage_form,
             'strength' => $m->strength,
+            // the photo (null = the storefront draws the placeholder for the dosage form); never on the page of a controlled medicine
+            'image' => app(MedicineImages::class)->publicData($m, Lang::normalize(app()->getLocale())),
             'units_per_strip' => (int) $m->units_per_strip,
             'strips_per_box' => (int) $m->strips_per_box,
             'requires_prescription' => $rx,

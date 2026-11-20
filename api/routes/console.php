@@ -35,3 +35,6 @@ Schedule::command('pharmaflow:tick')->everyMinute();
 if (config('monitoring.heartbeat_url')) {
     Schedule::command('pharmaflow:heartbeat')->dailyAt(config('monitoring.heartbeat_time'))->timezone(config('app.shop_timezone'))->withoutOverlapping();
 }
+
+// Daily: bulk-upload previews that were never applied are deleted.
+Schedule::command('images:clean-temp')->dailyAt('04:10')->withoutOverlapping();

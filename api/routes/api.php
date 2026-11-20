@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\GoodsReceiptController;
 use App\Http\Controllers\Api\MedicineController;
+use App\Http\Controllers\Api\MedicineImageController;
 use App\Http\Controllers\Api\MedicineImportController;
 use App\Http\Controllers\Api\MedicineRequestController;
 use App\Http\Controllers\Api\OnlineOrderController;
@@ -84,6 +85,14 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('controlled-generics', [ControlledGenericController::class, 'index']);
     Route::post('controlled-generics', [ControlledGenericController::class, 'store']);
     Route::delete('controlled-generics/{controlledGeneric}', [ControlledGenericController::class, 'destroy']);
+    // Medicine photos (Admin and Manager): one by one, and in bulk by file name or barcode with a preview.
+    Route::get('medicines/{medicine}/image', [MedicineImageController::class, 'show']);
+    Route::post('medicines/{medicine}/image', [MedicineImageController::class, 'store']);
+    Route::put('medicines/{medicine}/image', [MedicineImageController::class, 'update']);
+    Route::delete('medicines/{medicine}/image', [MedicineImageController::class, 'destroy']);
+    Route::post('medicine-images/bulk/preview', [MedicineImageController::class, 'bulkPreview']);
+    Route::get('medicine-images/bulk/{batch}/{key}', [MedicineImageController::class, 'bulkFile']);
+    Route::post('medicine-images/bulk/apply', [MedicineImageController::class, 'bulkApply']);
     Route::apiResource('medicines', MedicineController::class);
     Route::get('batches', [BatchController::class, 'index']);
     Route::post('batches/pack-check', [BatchController::class, 'packCheck']);
@@ -232,6 +241,7 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
     Route::get('pages', [Store\PageController::class, 'index']);
     Route::get('pages/{slug}', [Store\PageController::class, 'show']);
+    Route::get('medicine-images/{token}/{width}', [Store\MedicineImageController::class, 'show'])->whereNumber('width');
     Route::get('branding/{kind}', [Store\BrandingController::class, 'show'])->whereIn('kind', ['logo', 'favicon']);
     Route::get('home', [Store\CatalogueController::class, 'home']);
     Route::get('categories', [Store\CatalogueController::class, 'categories']);

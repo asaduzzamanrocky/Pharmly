@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\ControlledList;
+use App\Services\MedicineImages;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,6 +13,11 @@ class Medicine extends Model
 
     protected static function booted(): void
     {
+        // The photo files go with the medicine (the database row goes by itself).
+        static::deleting(function (Medicine $m) {
+            app(MedicineImages::class)->remove($m, null);
+        });
+
         // A medicine marked controlled brings its generic onto the controlled list, so its other brands are caught too.
         static::saved(function (Medicine $m) {
             if ($m->is_controlled && ($m->wasRecentlyCreated || $m->wasChanged(['is_controlled', 'generic_id', 'generic_name']))) {
@@ -56,6 +62,11 @@ class Medicine extends Model
         'units_per_strip' => 'integer',
         'strips_per_box' => 'integer',
     ];
+
+    public function image()
+    {
+        return $this->hasOne(MedicineImage::class);
+    }
 
     public function brand()
     {

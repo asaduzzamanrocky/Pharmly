@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import ActionMenu from "@/components/ui/action-menu";
 import BulkOnlineDialog from "@/components/inventory/BulkOnlineDialog";
+import MedicinePhotoDialog from "@/components/inventory/MedicinePhotoDialog";
 import CatalogueReviewBanner from "@/components/inventory/CatalogueReviewBanner";
 import { FieldError, Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -133,6 +134,7 @@ export default function MedicinesPage() {
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [viewItem, setViewItem] = useState<Medicine | null>(null);
+  const [photoItem, setPhotoItem] = useState<Medicine | null>(null);
   const [editing, setEditing] = useState<Medicine | "new" | null>(null);
   const [form, setForm] = useState<MedicineForm>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -362,6 +364,7 @@ export default function MedicinesPage() {
                       items={[
                         { label: "View", icon: Eye, onClick: () => setViewItem(med) },
                         ...(canEdit ? [{ label: "Edit", icon: Edit, onClick: () => openForm(med) }] : []),
+                        ...(hasRole("Admin", "Manager") ? [{ label: "Photo", icon: Eye, onClick: () => setPhotoItem(med) }] : []),
                         ...(canDelete ? [{ label: "Delete", icon: Trash2, onClick: () => setDeleteItem(med), destructive: true }] : []),
                       ]}
                     />
@@ -375,6 +378,8 @@ export default function MedicinesPage() {
       </div>
 
       {/* View */}
+      <MedicinePhotoDialog medicine={photoItem} onClose={() => setPhotoItem(null)} />
+
       <Dialog open={!!viewItem} onOpenChange={() => setViewItem(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
