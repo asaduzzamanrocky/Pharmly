@@ -64,7 +64,7 @@ export default function TrackPage() {
         <button className="btn" disabled={busy} data-testid="track-submit">{busy ? t("common.loading") : t("track.find")}</button>
       </form>
 
-      {error && <p role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm" data-testid="track-error">{error}</p>}
+      {error && <p role="alert" className="bg-destructive/5 border border-destructive/20 p-3 text-sm" data-testid="track-error">{error}</p>}
 
       {order && (
         <div className="card p-4 space-y-4" data-testid="track-result">
@@ -72,7 +72,7 @@ export default function TrackPage() {
             <p className="font-bold">{order.order_no}</p>
             <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold" data-testid="track-status">{t(`st.${order.status}` as Key)}</span>
           </div>
-          {order.needs_prescription && <p className="text-sm rounded-lg bg-muted p-3">{t("track.needsRx")}</p>}
+          {order.needs_prescription && <p className="text-sm bg-muted p-3">{t("track.needsRx")}</p>}
 
           <ul className="text-sm divide-y divide-border">
             {order.items.map((i, idx) => (

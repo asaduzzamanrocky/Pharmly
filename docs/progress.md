@@ -10,3 +10,4 @@
 - 2026-11-21 | storefront-editable Step 3 (storefront reads the config) | see git log | backend 822 tests, pint ok, storefront e2e 28/28, admin e2e 48/48, tsc/lint/builds ok
 - 2026-11-21 | storefront-editable Step 4 (docs and checks: api.md, go-live checklist, preflight, AGENTS.md) | see git log | backend 823 tests, pint ok, storefront e2e 28/28, admin e2e 48/48, secret scan ok
 - 2026-11-21 | storefront-restyle Step 1 (foundation: tokens, fonts, header, drawer, footer, badges, motion module) | see git log | storefront e2e green, tsc/lint/build ok
+- 2026-11-21 | storefront-restyle Step 2 (pages) | see git log | storefront e2e 28/28, tsc/lint/build ok

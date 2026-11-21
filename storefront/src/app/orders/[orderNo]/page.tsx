@@ -95,7 +95,7 @@ function OrderPage() {
         )}
       </section>
 
-      {order.status === "on_hold" && <p className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm">{t("ord.holdHelp")}</p>}
+      {order.status === "on_hold" && <p className="bg-destructive/5 border border-destructive/20 p-3 text-sm">{t("ord.holdHelp")}</p>}
 
       {order.requires_prescription && !cancelled && (
         <section className="card p-4 space-y-2">
@@ -157,7 +157,7 @@ function OrderPage() {
       <div className="flex flex-wrap gap-2">
         {order.can_pay && (
           <button
-            className="btn btn-lime"
+            className="btn"
             disabled={busy}
             onClick={() =>
               run(async () => {

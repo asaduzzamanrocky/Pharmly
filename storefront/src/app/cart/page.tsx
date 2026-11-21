@@ -55,7 +55,7 @@ export default function CartPage() {
         <p className="text-xs text-muted-foreground">{t(incl ? "cart.noteIncl" : "cart.note")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href="/checkout" className="btn btn-lime">{t("cart.checkout")}</Link>
+        <Link href="/checkout" className="btn">{t("cart.checkout")}</Link>
         <Link href="/products" className="btn btn-outline">{t("cart.continue")}</Link>
       </div>
     </div>

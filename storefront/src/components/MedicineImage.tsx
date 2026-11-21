@@ -80,7 +80,7 @@ export default function MedicineImage({ p, size = "card", eager = false }: { p: 
   const box = size === "card" ? "w-full aspect-[4/3]" : "w-full aspect-[4/3] md:max-w-[18rem]";
   const sizes = size === "card" ? "(min-width: 768px) 220px, 45vw" : "(min-width: 768px) 288px, 90vw";
   return (
-    <div className={`${box} rounded-lg bg-muted flex items-center justify-center overflow-hidden`} data-testid="medicine-image">
+    <div className={`${box} bg-muted flex items-center justify-center overflow-hidden`} data-testid="medicine-image">
       {p.image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

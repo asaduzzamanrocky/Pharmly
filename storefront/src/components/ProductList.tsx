@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import type { Category, Page, Product } from "@/lib/types";
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
+import PageHeader from "@/components/PageHeader";
 
 /** Type a few letters, pick a brand or generic name from the list. The chosen id is kept in the address. */
 function LookupFilter({ kind, label, value, onPick }: { kind: "brands" | "generics"; label: string; value: string; onPick: (id: string) => void }) {
@@ -27,7 +28,7 @@ function LookupFilter({ kind, label, value, onPick }: { kind: "brands" | "generi
   }, [text, kind]);
 
   return (
-    <div className="sm:max-w-xs w-full">
+    <div className="w-full">
       <input
         className="field"
         list={`lookup-${kind}`}
@@ -101,20 +102,27 @@ export default function ProductList() {
     router.push(`/products${q.toString() ? `?${q}` : ""}`);
   };
 
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{t("list.title")}</h1>
+  // tell the motion code a new page of cards is on screen (it animates the grid on first load and on page change only)
+  useEffect(() => {
+    if (data && !loading) window.dispatchEvent(new Event("sf:content"));
+  }, [data, loading]);
 
-      <div className="flex flex-col sm:flex-row gap-2">
+  const filters = (
+    <div className="space-y-5" data-testid="filters">
+      <div className="space-y-1.5">
+        <p className="caps text-xs">{t("list.title")}</p>
         <input
           key={search}
           defaultValue={search}
           placeholder={t("search.placeholder")}
           aria-label={t("search.placeholder")}
-          className="field sm:max-w-sm"
+          className="field"
           onKeyDown={(e) => e.key === "Enter" && go({ search: e.currentTarget.value.trim() })}
         />
-        <select className="field sm:max-w-xs" value={category} onChange={(e) => go({ category: e.target.value })} aria-label={t("filter.category")}>
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="flt-category" className="caps text-xs">{t("filter.category")}</label>
+        <select id="flt-category" className="field" value={category} onChange={(e) => go({ category: e.target.value })}>
           <option value="">{t("list.all")}</option>
           {cats.map((c) => (
             <option key={c.id} value={c.id}>
@@ -122,54 +130,80 @@ export default function ProductList() {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={rx === "only"} onChange={(e) => go({ rx: e.target.checked ? "only" : "" })} />
-          {t("list.rxOnly")}
-        </label>
       </div>
-
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="space-y-1.5">
+        <p className="caps text-xs">{t("list.brand")}</p>
         <LookupFilter kind="brands" label={t("list.brand")} value={brand} onPick={(id) => go({ brand: id })} />
-        <LookupFilter kind="generics" label={t("list.generic")} value={generic} onPick={(id) => go({ generic: id })} />
-        <select className="field sm:max-w-xs" value={stock} onChange={(e) => go({ stock: e.target.value })} aria-label={t("p.inStock")}>
-          <option value="">{t("list.stockAll")}</option>
-          <option value="in">{t("list.stockIn")}</option>
-          <option value="out">{t("list.stockOut")}</option>
-        </select>
-        {(brand || generic || stock || category || rx || search) && (
-          <button className="btn btn-outline" onClick={() => router.push("/products")}>{t("list.clear")}</button>
-        )}
-        {data && <span className="text-sm text-muted-foreground self-center">{data.total} {t("list.count")}</span>}
       </div>
-
-      {error ? (
-        <div className="card p-5 text-center space-y-2">
-          <p className="text-destructive">{error}</p>
-          <button className="btn" onClick={() => setReloadKey((k) => k + 1)}>{t("common.retry")}</button>
-        </div>
-      ) : loading && !data ? (
-        <p className="text-muted-foreground">{t("common.loading")}</p>
-      ) : data && data.data.length === 0 ? (
-        <p className="text-muted-foreground">{t("list.none")}</p>
-      ) : (
-        <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 ${loading ? "opacity-60" : ""}`}>
-          {data?.data.map((p) => <ProductCard key={p.id} p={p} />)}
-        </div>
+      <div className="space-y-1.5">
+        <p className="caps text-xs">{t("list.generic")}</p>
+        <LookupFilter kind="generics" label={t("list.generic")} value={generic} onPick={(id) => go({ generic: id })} />
+      </div>
+      <fieldset className="space-y-1.5">
+        <legend className="caps text-xs mb-1.5">{t("p.inStock")}</legend>
+        {([["", "list.stockAll"], ["in", "list.stockIn"], ["out", "list.stockOut"]] as const).map(([v, k]) => (
+          <label key={v} className="flex items-center gap-2 text-sm">
+            <input type="radio" name="stock" checked={stock === v} onChange={() => go({ stock: v })} />
+            {t(k)}
+          </label>
+        ))}
+      </fieldset>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={rx === "only"} onChange={(e) => go({ rx: e.target.checked ? "only" : "" })} />
+        {t("list.rxOnly")}
+      </label>
+      {(brand || generic || stock || category || rx || search) && (
+        <button className="btn btn-outline btn-sm" onClick={() => router.push("/products")}>{t("list.clear")}</button>
       )}
+    </div>
+  );
 
-      {data?.limited && <p className="text-sm text-center rounded-lg bg-muted p-3" data-testid="page-limit">{t("list.limit")}</p>}
+  return (
+    <div>
+      <PageHeader title={t("list.title")} home={t("nav.home")} crumbs={[{ label: t("list.title") }]} />
+      <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
+        {/* on a phone the filters fold away; on a desktop they are a sidebar */}
+        <aside>
+          <details className="lg:hidden card p-4" data-testid="filters-mobile">
+            <summary className="caps text-sm cursor-pointer">{t("filter.category")} / {t("list.brand")} / {t("p.inStock")}</summary>
+            <div className="pt-4">{filters}</div>
+          </details>
+          <div className="hidden lg:block">{filters}</div>
+        </aside>
 
-      {data && data.last_page > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-2">
-          <button className="btn btn-outline" disabled={pageNo <= 1} onClick={() => go({ page: String(pageNo - 1) })}>{t("list.prev")}</button>
-          <span className="text-sm text-muted-foreground">{data.current_page} / {Math.min(data.last_page, data.max_page ?? data.last_page)}</span>
-          <button className="btn btn-outline" disabled={pageNo >= Math.min(data.last_page, data.max_page ?? data.last_page)} onClick={() => go({ page: String(pageNo + 1) })}>{t("list.next")}</button>
+        <div className="space-y-4 min-w-0">
+          {data && <p className="text-sm text-[var(--ink-soft)]" data-testid="result-count">{data.total} {t("list.count")}</p>}
+
+          {error ? (
+            <div className="card p-5 text-center space-y-2">
+              <p className="text-destructive">{error}</p>
+              <button className="btn" onClick={() => setReloadKey((k) => k + 1)}>{t("common.retry")}</button>
+            </div>
+          ) : loading && !data ? (
+            <p className="text-muted-foreground">{t("common.loading")}</p>
+          ) : data && data.data.length === 0 ? (
+            <p className="text-muted-foreground">{t("list.none")}</p>
+          ) : (
+            <div key={pageNo + search + category + brand + generic + stock + rx} data-stagger className={`grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 ${loading ? "opacity-60" : ""}`}>
+              {data?.data.map((p) => <ProductCard key={p.id} p={p} />)}
+            </div>
+          )}
+
+          {data?.limited && <p className="text-sm text-center bg-muted p-3" data-testid="page-limit">{t("list.limit")}</p>}
+
+          {data && data.last_page > 1 && (
+            <nav className="flex items-center justify-center gap-3 pt-2" aria-label="Pagination">
+              <button className="btn btn-outline btn-sm" disabled={pageNo <= 1} onClick={() => go({ page: String(pageNo - 1) })}>{t("list.prev")}</button>
+              <span className="text-sm text-muted-foreground">{data.current_page} / {Math.min(data.last_page, data.max_page ?? data.last_page)}</span>
+              <button className="btn btn-outline btn-sm" disabled={pageNo >= Math.min(data.last_page, data.max_page ?? data.last_page)} onClick={() => go({ page: String(pageNo + 1) })}>{t("list.next")}</button>
+            </nav>
+          )}
+
+          <p className="text-center text-sm pt-2">
+            <Link href="/request" className="underline font-medium">{t("req.cantFind")}</Link>
+          </p>
         </div>
-      )}
-
-      <p className="text-center text-sm pt-2">
-        <Link href="/request" className="underline font-medium">{t("req.cantFind")}</Link>
-      </p>
+      </div>
     </div>
   );
 }

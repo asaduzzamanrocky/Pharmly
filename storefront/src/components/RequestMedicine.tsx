@@ -77,7 +77,7 @@ export default function RequestMedicine({ medicine }: { medicine?: { id: number;
 
   return (
     <div className="space-y-3" data-testid="request-medicine">
-      {sent && <p className="rounded-lg bg-success/10 border border-success/30 p-3 text-sm" role="status">{t("req.sent")}</p>}
+      {sent && <p className="bg-success/10 border border-success/30 p-3 text-sm" role="status">{t("req.sent")}</p>}
 
       {!open && !sent && (
         <button className="btn" onClick={start}>

@@ -84,6 +84,26 @@ a { text-underline-offset: 3px; }
   outline-offset: 2px;
 }
 
+/* Page titles: one calm style for every page (the list and detail pages use the PageHeader band, the home page the hero) */
+main h1:not(.sf-hero__title):not(.sf-pageheader__title) {
+  position: relative;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.4rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+main h1:not(.sf-hero__title):not(.sf-pageheader__title)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2.5rem;
+  height: 2px;
+  background: var(--brand);
+}
+html[lang="bn"] main h1 { text-transform: none; letter-spacing: 0; }
+
 /* Bangla joins its letters: no letter spacing and no capitals there */
 html[lang="bn"] .caps,
 html[lang="bn"] .btn,

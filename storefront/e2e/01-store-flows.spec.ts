@@ -23,8 +23,11 @@ test("an out-of-stock product page shows level-1 alternatives only", async ({ pa
   for (const b of batches.filter((x: { medicine: { name: string; strength: string } }) => x.medicine.name === "Napa" && x.medicine.strength === "500 mg")) {
     await staff(request, token, "post", "/api/stock-adjustments", { batch_id: b.id, direction: "decrease", purchase_unit: "unit", quantity: b.qty_available, reason: "E2E: sell out" });
   }
-  await page.goto(`/products/${napa.id}`);
-  await expect(page.getByText("Out of stock").first()).toBeVisible();
+  // (the product page is cached for up to 10 seconds by the storefront server: reload until it shows the new stock)
+  await expect(async () => {
+    await page.goto(`/products/${napa.id}`);
+    await expect(page.getByText("Out of stock").first()).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByText("Available alternatives")).toBeVisible();
   await expect(page.getByText(/Paracetamol/).first()).toBeVisible();        // same generic, strength and form, in stock
 });

@@ -183,7 +183,7 @@ function Checkout() {
         <h1 className="text-2xl font-bold">{t("co.title")}</h1>
 
         {customer && !customer.phone_verified && (
-          <p className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm">
+          <p className="bg-destructive/5 border border-destructive/20 p-3 text-sm">
             {t("verify.needed")}{" "}
             <Link href="/verify?next=%2Fcheckout" className="underline font-semibold">{t("verify.now")}</Link>
           </p>
@@ -244,7 +244,7 @@ function Checkout() {
             )}
             {zones && !placeDistrict && !noArea && <p className="text-sm text-muted-foreground">{t("co.pickPlace")}</p>}
             {noArea && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm space-y-2" role="alert" data-testid="no-zone">
+              <div className="border border-destructive/30 bg-destructive/5 p-3 text-sm space-y-2" role="alert" data-testid="no-zone">
                 <p>{noArea}</p>
                 <button type="button" className="btn btn-outline" onClick={() => { setDelivery("pickup"); setNoArea(null); }}>{t("co.usePickup")}</button>
               </div>
@@ -312,7 +312,7 @@ function Checkout() {
           </div>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <button className="btn btn-lime w-full" disabled={busy || !quote}>{busy ? t("co.placing") : t("co.place")}</button>
+        <button className="btn w-full" disabled={busy || !quote}>{busy ? t("co.placing") : t("co.place")}</button>
         {/* A question before paying: Call and WhatsApp from the shop identity */}
         {shop && (shop.phone_tel || shop.whatsapp_link) && (
           <div className="border-t border-border pt-3 space-y-2" data-testid="checkout-help">

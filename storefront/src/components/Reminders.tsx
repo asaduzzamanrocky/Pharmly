@@ -85,7 +85,7 @@ export default function Reminders() {
           <div className="space-y-2">
             <input className="field" placeholder={t("rem.search")} value={term} onChange={(e) => setTerm(e.target.value)} aria-label={t("rem.search")} />
             {found.length > 0 && (
-              <ul className="rounded-lg border border-border bg-card">
+              <ul className="border border-border bg-card">
                 {found.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                     <span>{p.name} {p.strength}</span>

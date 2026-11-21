@@ -29,7 +29,7 @@ export default function AddToCart({ p }: { p: Product }) {
                 setUnit(x.unit);
                 setQty(1);
               }}
-              className={`rounded-lg border px-3 py-2 text-sm text-left ${x.unit === pack.unit ? "border-primary bg-primary/5 font-semibold" : "border-border"}`}
+              className={`border px-3 py-2 text-sm text-left min-h-11 ${x.unit === pack.unit ? "border-primary bg-primary/5 font-semibold" : "border-border"}`} aria-pressed={x.unit === pack.unit}
             >
               {t(`unit.${x.unit}` as Key)}
               {x.size > 1 ? ` (${x.size})` : ""}
@@ -40,8 +40,8 @@ export default function AddToCart({ p }: { p: Product }) {
       </div>
       <div className="flex items-center gap-3">
         <label className="text-sm font-medium" htmlFor="qty">{t("p.qty")}</label>
-        <div className="flex items-center rounded-lg border border-border bg-card">
-          <button className="px-3 py-2" aria-label="-" onClick={() => setQty((q) => Math.max(1, q - 1))}>-</button>
+        <div className="flex items-center border border-border bg-card">
+          <button className="px-3 py-2 min-h-11 min-w-11" aria-label="-" onClick={() => setQty((q) => Math.max(1, q - 1))}>-</button>
           <input
             id="qty"
             type="number"
@@ -51,11 +51,11 @@ export default function AddToCart({ p }: { p: Product }) {
             onChange={(e) => setQty(Math.max(1, Math.min(pack.max_qty, Number(e.target.value) || 1)))}
             className="w-14 text-center py-2 bg-transparent"
           />
-          <button className="px-3 py-2" aria-label="+" onClick={() => setQty((q) => Math.min(pack.max_qty, q + 1))}>+</button>
+          <button className="px-3 py-2 min-h-11 min-w-11" aria-label="+" onClick={() => setQty((q) => Math.min(pack.max_qty, q + 1))}>+</button>
         </div>
       </div>
       <button
-        className="btn btn-lime w-full sm:w-auto"
+        className="btn w-full sm:w-auto" data-testid="add-to-cart"
         onClick={() => {
           cart.add(p, pack.unit, qty);
           setDone(true);
