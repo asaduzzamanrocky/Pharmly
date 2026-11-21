@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { History, LayoutTemplate, Menu, Palette, ScrollText } from "lucide-react";
+import { BookOpen, History, LayoutTemplate, Menu, Palette, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -68,6 +68,11 @@ export default function StorefrontOverview() {
           <Link href="/storefront/theme" className={card} data-testid="card-theme"><Palette className="h-5 w-5 text-accent" /><p className="font-semibold">{t("Theme and sharing")}</p><p className="text-sm text-muted-foreground">{t("Colours, buttons, text size, search and sharing defaults. Admin only.")}</p></Link>
         ) : (
           <div className={`${card} opacity-60`}><Palette className="h-5 w-5" /><p className="font-semibold">{t("Theme and sharing")}</p><p className="text-sm text-muted-foreground">{t("Only an Admin can change this.")}</p></div>
+        )}
+        {hasRole("Admin") ? (
+          <Link href="/storefront/directory" className={card} data-testid="card-directory"><BookOpen className="h-5 w-5 text-accent" /><p className="font-semibold">{t("Medicine directory")}</p><p className="text-sm text-muted-foreground">{t("A public, information-only A to Z list of the catalogue. Off until you turn it on. Admin only.")}</p></Link>
+        ) : (
+          <div className={`${card} opacity-60`}><BookOpen className="h-5 w-5" /><p className="font-semibold">{t("Medicine directory")}</p><p className="text-sm text-muted-foreground">{t("Only an Admin can change this.")}</p></div>
         )}
       </div>
 

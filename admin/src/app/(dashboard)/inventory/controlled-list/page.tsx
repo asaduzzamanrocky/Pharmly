@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/components/ui/data-table-parts";
 import ControlledListWarning from "@/components/inventory/ControlledListWarning";
+import DirectoryStatusBanner from "@/components/inventory/DirectoryStatusBanner";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError, usePaginated } from "@/lib/useResource";
@@ -126,6 +127,8 @@ export default function ControlledListPage() {
       </div>
 
       <ControlledListWarning key={statusKey} link={false} />
+
+      <DirectoryStatusBanner key={`dir-${statusKey}`} />
 
       <div className="grid lg:grid-cols-2 gap-4">
         <form onSubmit={add} className="bg-card rounded-xl border border-border p-4 space-y-3">
