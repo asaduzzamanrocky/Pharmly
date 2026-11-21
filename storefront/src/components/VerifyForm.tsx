@@ -17,6 +17,7 @@ function Verify() {
 
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ok, setOk] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -36,7 +37,9 @@ function Verify() {
     try {
       await api.post("auth/otp/verify", { code });
       await refresh();
-      router.push(next);
+      setOk(true);   // a short success state on the button before leaving the page (none with reduced motion)
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setTimeout(() => router.push(next), calm ? 0 : 400);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("common.wrong"));
     } finally {
@@ -75,7 +78,7 @@ function Verify() {
       </label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {info && <p className="text-sm text-success">{info}</p>}
-      <button className="btn w-full" disabled={busy || code.length !== 6}>{t("verify.submit")}</button>
+      <button className={`btn w-full ${ok ? "is-success" : ""}`} disabled={busy || ok || code.length !== 6} data-testid="verify-submit">{ok ? "✓" : t("verify.submit")}</button>
       <button type="button" className="text-sm text-primary underline" onClick={resend}>{t("verify.resend")}</button>
     </form>
   );

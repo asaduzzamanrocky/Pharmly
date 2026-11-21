@@ -17,6 +17,7 @@ export function registerMotion() {
   if (registered || typeof window === "undefined") return;
   registered = true;
   gsap.registerPlugin(ScrollTrigger, useGSAP);
+  (window as unknown as { __sfMotion?: string }).__sfMotion = "ok";
   // a hidden tab does no animation work
   document.addEventListener("visibilitychange", () => (document.hidden ? gsap.globalTimeline.pause() : gsap.globalTimeline.resume()));
   // positions change when fonts and images arrive
@@ -76,7 +77,9 @@ export function useHeaderShrink() {
   useGSAP(() => {
     const header = document.querySelector<HTMLElement>(".sf-header");
     if (!header) return;
-    ScrollTrigger.create({ start: 24, end: "max", onToggle: (self) => header.classList.toggle("is-shrunk", self.isActive) });
+    const apply = (y: number) => header.classList.toggle("is-shrunk", y > 24);
+    apply(window.scrollY);
+    ScrollTrigger.create({ start: 0, end: "max", onUpdate: (self) => apply(self.scroll()) });
   }, []);
 }
 
@@ -104,3 +107,26 @@ export function useHeroEntrance(scope: React.RefObject<HTMLElement | null>, enab
 }
 
 export { gsap, ScrollTrigger };
+
+/**
+ * "Add to cart" micro-animation: a small dot flies from the button to the cart icon and the badge bumps. Transform and opacity only, over the page
+ * (position fixed, removed afterwards), so nothing moves. Does nothing with reduced motion or when the cart icon is not on screen.
+ */
+export function flyToCart(from: HTMLElement) {
+  if (window.matchMedia(NO_MOTION).matches) return;
+  const target = document.querySelector<HTMLElement>("[data-cart-icon]");
+  if (!target || target.offsetParent === null) return;
+  const a = from.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const dot = document.createElement("span");
+  dot.setAttribute("aria-hidden", "true");
+  dot.style.cssText = `position:fixed;left:${a.left + a.width / 2 - 8}px;top:${a.top + a.height / 2 - 8}px;width:16px;height:16px;border-radius:9999px;background:var(--brand);z-index:60;pointer-events:none`;
+  document.body.appendChild(dot);
+  gsap
+    .timeline({ onComplete: () => dot.remove() })
+    .to(dot, { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2), scale: 0.4, duration: 0.6, ease: "power2.inOut" })
+    .add(() => {
+      const badge = document.querySelector<HTMLElement>("[data-cart-badge]") ?? target;
+      gsap.fromTo(badge, { scale: 1.5 }, { scale: 1, duration: 0.35, ease: "back.out(2)", clearProps: "transform" });
+    });
+}

@@ -56,8 +56,11 @@ export default function AddToCart({ p }: { p: Product }) {
       </div>
       <button
         className="btn w-full sm:w-auto" data-testid="add-to-cart"
-        onClick={() => {
+        onClick={(e) => {
           cart.add(p, pack.unit, qty);
+          // a small "fly to cart" and a badge bump (GSAP is loaded now, not before; nothing happens with reduced motion)
+          const from = e.currentTarget;
+          import("@/lib/motion").then((m) => m.flyToCart(from)).catch(() => {});
           setDone(true);
           setTimeout(() => setDone(false), 1800);
         }}

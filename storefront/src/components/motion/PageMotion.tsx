@@ -19,7 +19,14 @@ export default function PageMotion() {
     registerMotion();
     const on = () => setTick((n) => n + 1);
     window.addEventListener("sf:content", on);
-    return () => window.removeEventListener("sf:content", on);
+    // Safety net: if the animation code did not start, nothing may stay hidden (content is never hidden before this code runs, but be sure).
+    const net = setTimeout(() => {
+      if ((window as unknown as { __sfMotion?: string }).__sfMotion !== "ok") document.querySelectorAll<HTMLElement>("[data-reveal],[data-stagger] > *").forEach((el) => { el.style.opacity = ""; el.style.transform = ""; });
+    }, 5000);
+    return () => {
+      window.removeEventListener("sf:content", on);
+      clearTimeout(net);
+    };
   }, []);
 
   useHeaderShrink();
