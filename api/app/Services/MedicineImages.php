@@ -34,19 +34,20 @@ class MedicineImages
     public function __construct(private AuditLogger $audit) {}
 
     /**
-     * Checks a picture and makes its variants in memory.
+     * Checks a picture and makes its variants in memory. $sizes / $minSide: the storefront banners use wider variants (see StorefrontImages).
      *
      * @return array{variants:array<int,string>,width:int,height:int}
      */
-    public function process(string $bytes): array
+    public function process(string $bytes, ?array $sizes = null, int $minSide = self::MIN_SIDE): array
     {
+        $sizes ??= self::WIDTHS;
         $info = @getimagesizefromstring($bytes);
         if (! $info || ! in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) {
             throw ValidationException::withMessages(['file' => 'This is not a picture (PNG, JPEG or WebP).']);
         }
         [$w, $h] = $info;
-        if ($w < self::MIN_SIDE || $h < self::MIN_SIDE || $w > self::MAX_SIDE || $h > self::MAX_SIDE) {
-            throw ValidationException::withMessages(['file' => 'The picture must be between '.self::MIN_SIDE.' and '.self::MAX_SIDE.' pixels on each side.']);
+        if ($w < $minSide || $h < $minSide || $w > self::MAX_SIDE || $h > self::MAX_SIDE) {
+            throw ValidationException::withMessages(['file' => 'The picture must be between '.$minSide.' and '.self::MAX_SIDE.' pixels on each side.']);
         }
         $src = @imagecreatefromstring($bytes);
         if (! $src) {
@@ -54,8 +55,8 @@ class MedicineImages
         }
 
         // widths no larger than the picture itself; always at least one
-        $widths = array_values(array_filter(self::WIDTHS, fn ($x) => $x <= $w)) ?: [$w];
-        if ($w < max(self::WIDTHS) && ! in_array($w, $widths, true) && $w > min($widths)) {
+        $widths = array_values(array_filter($sizes, fn ($x) => $x <= $w)) ?: [$w];
+        if ($w < max($sizes) && ! in_array($w, $widths, true) && $w > min($widths)) {
             $widths[] = $w;
         }
         sort($widths);

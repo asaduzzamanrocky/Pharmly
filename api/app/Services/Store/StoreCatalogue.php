@@ -115,6 +115,75 @@ class StoreCatalogue
         return $page;
     }
 
+    /**
+     * The medicines a storefront section (a medicine row) may show. The safety rule is applied HERE, every time a section is drawn: active, not
+     * controlled (flag or controlled list), not held by the catalogue-review gate, and prescription-only only when online prescriptions are on.
+     * A medicine that became controlled after it was picked simply disappears.
+     *
+     * @param  array{medicine_ids?:array<int>,category_id?:?int,brand_id?:?int}  $opt
+     * @return list<array>
+     */
+    public function sectionMedicines(string $source, array $opt, int $limit): array
+    {
+        $q = $this->sectionQuery();
+        $ids = array_map('intval', $opt['medicine_ids'] ?? []);
+
+        switch ($source) {
+            case 'manual':
+                if (! $ids) {
+                    return [];
+                }
+                $q->whereIn('medicines.id', $ids);
+                break;
+            case 'newest':
+                $q->where('medicines.is_online', true)->whereRaw('COALESCE(s.stock_qty, 0) > 0')->orderByDesc('medicines.id');
+                break;
+            case 'most_requested':
+                $req = DB::table('medicine_requests')->selectRaw('medicine_id, COUNT(*) AS n')->whereNotNull('medicine_id')->where('status', '!=', 'cancelled')->groupBy('medicine_id');
+                $q->joinSub($req, 'r', 'r.medicine_id', '=', 'medicines.id')->orderByDesc('r.n')->orderBy('medicines.name');
+                break;
+            case 'category':
+                $cat = (int) ($opt['category_id'] ?? 0);
+                $q->whereIn('medicines.category_id', Category::where('id', $cat)->orWhere('parent_id', $cat)->pluck('id'));
+                break;
+            case 'brand':
+                $q->where('medicines.brand_id', (int) ($opt['brand_id'] ?? 0));
+                break;
+            default:
+                return [];
+        }
+        if ($source !== 'newest' && $source !== 'most_requested') {
+            $q->orderByRaw('CASE WHEN COALESCE(s.stock_qty, 0) > 0 THEN 0 ELSE 1 END')->orderBy('medicines.name');
+        }
+
+        $rows = $q->limit(max(1, min(24, $limit)))->get();
+        if ($source === 'manual') {
+            $rows = $rows->sortBy(fn (Medicine $m) => array_search($m->id, $ids, true))->values();
+        }
+
+        return $rows->map(fn (Medicine $m) => $this->present($m))->all();
+    }
+
+    /** Of these medicine ids, the ones a storefront section may show (same rule as sectionMedicines). @param array<int> $ids @return list<int> */
+    public function sectionAllowedIds(array $ids): array
+    {
+        if (! $ids) {
+            return [];
+        }
+
+        return $this->sectionQuery()->whereIn('medicines.id', $ids)->pluck('medicines.id')->map(fn ($i) => (int) $i)->all();
+    }
+
+    private function sectionQuery(): Builder
+    {
+        $q = $this->query(inStockOnly: false, onlineOnly: false);
+        if (! $this->rxEnabled()) {
+            $q->where('medicines.requires_prescription', false);
+        }
+
+        return $q;
+    }
+
     /** Newest stocked products for the home page. */
     public function featured(int $limit = 8): array
     {

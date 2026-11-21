@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Services\Storefront;
+
+use App\Models\Batch;
+use App\Models\Category;
+use App\Models\Medicine;
+use App\Models\StorefrontImage;
+use App\Models\StorefrontVersion;
+use App\Services\ControlledList;
+use App\Services\Store\StoreCatalogue;
+use App\Support\Lang;
+use App\Support\SafeHtml;
+
+/**
+ * Turns a storefront version into what the storefront draws, in one language. Text falls back to English when the Bangla is empty. Medicines are
+ * looked up (and the safety rule applied) every time, never copied into the config, so a medicine that became controlled disappears at once.
+ */
+class StorefrontRenderer
+{
+    public function __construct(private StorefrontContent $content, private StoreCatalogue $catalogue, private ControlledList $controlled, private Theme $theme) {}
+
+    /** @return array<string,mixed> */
+    public function render(StorefrontVersion $v, string $lang): array
+    {
+        $lang = Lang::normalize($lang);
+        $v->loadMissing(['sections', 'menuItems']);
+        $pick = fn (array $a, string $k) => $lang === 'bn' && trim((string) ($a["{$k}_bn"] ?? '')) !== '' ? $a["{$k}_bn"] : ($a["{$k}_en"] ?? '');
+
+        $sections = [];
+        foreach ($v->sections as $s) {
+            if (! $s->enabled) {
+                continue;
+            }
+            $one = $this->section($s->type, $s->settings ?? [], $lang, $pick);
+            if ($one !== null) {
+                $sections[] = ['id' => $s->id, 'type' => $s->type] + $one;
+            }
+        }
+        $seo = $v->seo ?: [];
+
+        return [
+            'version' => ['id' => $v->id, 'status' => $v->status, 'sample' => (bool) $v->is_sample, 'published_at' => $v->published_at?->toIso8601String()],
+            'theme' => $this->themeOut($v->theme ?: []),
+            'seo' => [
+                'title' => $pick($seo, 'default_title'),
+                'description' => $pick($seo, 'default_description'),
+                'share_image' => $this->image($seo['share_image'] ?? null, $lang),
+            ],
+            'menus' => ['header' => $this->menu($v, 'header', $lang), 'footer' => $this->menu($v, 'footer', $lang)],
+            'sections' => $sections,
+        ];
+    }
+
+    /** @param array<string,mixed> $t @return array<string,mixed> */
+    private function themeOut(array $t): array
+    {
+        $t = array_merge(Theme::DEFAULTS, $t);
+        // Never trust stored values blindly: a colour that fails the contrast rule falls back to the default.
+        $brand = $this->theme->hex($t['brand_color']);
+        if ($brand === null || $this->theme->contrast($brand, '#ffffff') < Theme::AA) {
+            $brand = Theme::DEFAULTS['brand_color'];
+        }
+        $accent = $this->theme->hex($t['accent_color']);
+        if ($accent === null || $this->theme->contrast($accent, $brand) < Theme::AA) {
+            $accent = Theme::DEFAULTS['accent_color'];
+            if ($this->theme->contrast($accent, $brand) < Theme::AA) {
+                $accent = '#ffffff';
+            }
+        }
+
+        return ['brand_color' => $brand, 'accent_color' => $accent, 'button_style' => in_array($t['button_style'], Theme::STYLES, true) ? $t['button_style'] : 'rounded', 'font_scale' => max(Theme::MIN_SCALE, min(Theme::MAX_SCALE, (float) $t['font_scale']))];
+    }
+
+    /** @return list<array<string,mixed>> */
+    private function menu(StorefrontVersion $v, string $loc, string $lang): array
+    {
+        $label = fn ($m) => $lang === 'bn' && trim($m['label_bn']) !== '' ? $m['label_bn'] : $m['label_en'];
+
+        return array_map(fn ($m) => ['label' => $label($m), 'url' => $m['url'], 'children' => array_map(fn ($c) => ['label' => $label($c), 'url' => $c['url']], $m['children'])], $this->content->menuTree($v, $loc));
+    }
+
+    /** @param array<string,mixed> $s */
+    private function section(string $type, array $s, string $lang, callable $pick): ?array
+    {
+        switch ($type) {
+            case 'hero':
+                return ['slides' => array_map(fn ($sl) => ['title' => $pick($sl, 'title'), 'subtext' => $pick($sl, 'subtext'), 'button' => $pick($sl, 'button'), 'link' => $sl['link'] ?? null, 'image' => $this->image($sl['image'] ?? null, $lang)], $s['slides'] ?? [])];
+            case 'announcement':
+                $today = Batch::today();
+                if ((! empty($s['start_date']) && $today < $s['start_date']) || (! empty($s['end_date']) && $today > $s['end_date'])) {
+                    return null;
+                }
+
+                return ['text' => $pick($s, 'text'), 'link' => $s['link'] ?? null];
+            case 'trust_strip':
+                return ['items' => array_map(fn ($i) => ['icon' => $i['icon'], 'title' => $pick($i, 'title'), 'text' => $pick($i, 'text')], $s['items'] ?? [])];
+            case 'category_tiles':
+                $tiles = [];
+                foreach ($s['tiles'] ?? [] as $t) {
+                    $cat = Category::find($t['category_id']);
+                    if ($cat) {
+                        $tiles[] = ['category_id' => $cat->id, 'name' => $cat->name, 'image' => $this->image($t['image'] ?? null, $lang)];
+                    }
+                }
+
+                return $tiles ? ['title' => $pick($s, 'title'), 'tiles' => $tiles] : null;
+            case 'medicine_row':
+                $products = $this->catalogue->sectionMedicines((string) ($s['source'] ?? ''), $s, (int) ($s['limit'] ?? 8));
+
+                return $products ? ['title' => $pick($s, 'title'), 'source' => $s['source'], 'products' => $products] : null;
+            case 'request_banner':
+                return ['title' => $pick($s, 'title'), 'text' => $pick($s, 'text'), 'button' => $pick($s, 'button'), 'link' => '/request'];
+            case 'delivery_strip':
+                return ['text' => $pick($s, 'text'), 'link' => '/delivery-information'];
+            case 'text_block':
+                $usedBn = $lang === 'bn' && trim(strip_tags((string) ($s['body_bn'] ?? ''))) !== '';
+
+                // cleaned again on output, in case a row was written some other way
+                return ['title' => $pick($s, 'title'), 'body' => SafeHtml::clean((string) ($usedBn ? $s['body_bn'] : ($s['body_en'] ?? '')), 8000)];
+            case 'contact_hours':
+                return ['title' => $pick($s, 'title')];
+            case 'faq_list':
+                return ['title' => $pick($s, 'title'), 'items' => array_map(function ($i) use ($lang, $pick) {
+                    $usedBn = $lang === 'bn' && trim(strip_tags((string) ($i['a_bn'] ?? ''))) !== '';
+
+                    return ['question' => $pick($i, 'q'), 'answer' => SafeHtml::clean((string) ($usedBn ? $i['a_bn'] : ($i['a_en'] ?? '')), 4000)];
+                }, $s['items'] ?? [])];
+        }
+
+        return null;
+    }
+
+    /** @return array<string,mixed>|null the picture as the storefront draws it (srcset, size, alt text) */
+    public function image(?string $token, string $lang): ?array
+    {
+        if (! $token) {
+            return null;
+        }
+        $img = StorefrontImage::where('token', $token)->first();
+        if (! $img) {
+            return null;                          // the storefront draws its clear placeholder
+        }
+        $widths = array_map('intval', (array) $img->widths);
+        $url = fn (int $w) => '/api/store/storefront-images/'.$img->token.'/'.$w;
+        $alt = $lang === 'bn' && trim($img->alt_bn) !== '' ? $img->alt_bn : $img->alt_en;
+
+        return ['src' => $url(max($widths)), 'srcset' => implode(', ', array_map(fn ($w) => $url($w).' '.$w.'w', $widths)), 'width' => (int) $img->width, 'height' => (int) $img->height, 'alt' => $alt];
+    }
+}

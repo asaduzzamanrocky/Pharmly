@@ -106,6 +106,17 @@ final class SafeHtml
         }
     }
 
+    /** A link for a button or a menu: http(s), mailto, tel, or (when $internal) a path inside the shop such as /products. Anything else gives null. */
+    public static function link(?string $raw, bool $internal = false): ?string
+    {
+        $raw = trim((string) $raw);
+        if ($internal && strlen($raw) <= 300 && preg_match('#^/(?!/)[A-Za-z0-9\-._~/?=&%\#]*$#', $raw)) {
+            return $raw;
+        }
+
+        return self::href($raw);
+    }
+
     /** Only https, http, mailto and tel links; anything else (javascript:, data:, vbscript: ...) is refused. */
     private static function href(string $raw): ?string
     {

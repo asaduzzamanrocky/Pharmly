@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StockAdjustmentController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockTransferController;
+use App\Http\Controllers\Api\StorefrontController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\SupplierDuesController;
 use App\Http\Controllers\Api\SupplierReturnController;
@@ -110,6 +111,17 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::put('settings/business', [BusinessSettingsController::class, 'update']);
     // Shop identity (Admin only, audited): names, contact, hours, social links, logo and favicon.
     // Content pages (Admin and Manager edit; only an Admin marks a page as reviewed).
+    // The editable storefront (Admin and Manager; theme and SEO defaults Admin only, checked inside).
+    Route::get('storefront/draft', [StorefrontController::class, 'draft']);
+    Route::put('storefront/draft', [StorefrontController::class, 'save']);
+    Route::post('storefront/draft/discard', [StorefrontController::class, 'discard']);
+    Route::post('storefront/publish', [StorefrontController::class, 'publish']);
+    Route::get('storefront/versions', [StorefrontController::class, 'versions']);
+    Route::post('storefront/versions/{id}/restore', [StorefrontController::class, 'restore'])->whereNumber('id');
+    Route::post('storefront/preview', [StorefrontController::class, 'preview']);
+    Route::post('storefront/images', [StorefrontController::class, 'uploadImage']);
+    Route::put('storefront/images/{token}', [StorefrontController::class, 'imageAlt']);
+    Route::get('storefront/medicines', [StorefrontController::class, 'medicines']);
     Route::get('content-pages', [ContentPageController::class, 'index']);
     Route::get('content-pages/{slug}', [ContentPageController::class, 'show']);
     Route::put('content-pages/{slug}', [ContentPageController::class, 'update']);
@@ -242,6 +254,8 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::get('pages', [Store\PageController::class, 'index']);
     Route::get('pages/{slug}', [Store\PageController::class, 'show']);
     Route::get('medicine-images/{token}/{width}', [Store\MedicineImageController::class, 'show'])->whereNumber('width');
+    Route::get('config', [Store\ConfigController::class, 'show']);
+    Route::get('storefront-images/{token}/{width}', [Store\ConfigController::class, 'image'])->whereNumber('width');
     // Order tracking by order number + phone, no login; rate-limited; the invoice link is signed and lasts 15 minutes.
     Route::post('orders/track', [Store\TrackController::class, 'show'])->middleware('throttle:track');
     Route::get('track/invoice/{order}', [Store\TrackController::class, 'invoice'])->whereNumber('order')->name('store.track.invoice')->middleware('signed:relative');
