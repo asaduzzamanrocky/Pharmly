@@ -36,6 +36,8 @@ export interface Theme {
   accent_color: string;
   button_style: "square" | "rounded";
   font_scale: number;
+  /** A Lottie animation from the brand library (empty cart, order confirmation), or "none". */
+  animation?: string;
 }
 
 export interface Seo {
@@ -134,6 +136,12 @@ export function blankSettings(type: string): Settings {
       return { ...pair("title") };
     case "faq_list":
       return { ...pair("title"), items: [{ ...pair("q"), a_en: "", a_bn: "" }] };
+    case "promo_banner":
+      return { ...pair("title"), ...pair("text"), ...pair("button"), link: "", image: null, align: "left" };
+    case "callouts":
+      return { items: [{ icon: "package", ...pair("title"), ...pair("text"), ...pair("button"), link: "" }] };
+    case "form_tiles":
+      return { ...pair("title"), tiles: [{ form: "Tablet", ...pair("label"), image: null }] };
     default:
       return {};
   }

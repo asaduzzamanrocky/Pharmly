@@ -251,6 +251,65 @@ export default function SectionForm({ type, settings, onChange, errors, path, ic
           />
         </div>
       );
+    case "promo_banner":
+      return (
+        <div className="space-y-3">
+          <TextPair label="Headline" value={settings} name="title" onChange={set} errors={errors} path={path} />
+          <TextPair label="Text" value={settings} name="text" rows={2} onChange={set} errors={errors} path={path} />
+          <TextPair label="Button text (optional)" value={settings} name="button" onChange={set} errors={errors} path={path} />
+          <LinkField label="Button link" value={settings.link} onChange={(link) => set({ link })} error={err("link")} path={`${path}.link`} />
+          <ImageField label="Picture (upload, or choose from the brand library)" value={settings.image} onChange={(image) => set({ image })} error={err("image")} testId="promo-image" />
+          <div className="space-y-1">
+            <Label>{t("Picture side")}</Label>
+            <select className={select} value={settings.align ?? "left"} onChange={(e) => set({ align: e.target.value })} aria-label={t("Picture side")}>
+              <option value="left">{t("Text on the left, picture on the right")}</option>
+              <option value="right">{t("Picture on the left, text on the right")}</option>
+            </select>
+          </div>
+        </div>
+      );
+    case "callouts":
+      return (
+        <ListEditor
+          items={settings.items ?? []} max={3} addLabel="Add a call-out" onChange={(items) => set({ items })}
+          blank={() => blankSettings("callouts").items[0]}
+          render={(s, patch, i) => (
+            <>
+              <div className="space-y-1">
+                <Label>{t("Icon")}</Label>
+                <select className={select} value={s.icon} onChange={(e) => patch({ icon: e.target.value })} aria-label={t("Icon")}>
+                  {icons.map((ic) => <option key={ic} value={ic}>{ic}</option>)}
+                </select>
+                <FieldError message={errors[`${path}.items.${i}.icon`]} />
+              </div>
+              <TextPair label="Title" value={s} name="title" onChange={patch} errors={errors} path={`${path}.items.${i}`} />
+              <TextPair label="Text" value={s} name="text" onChange={patch} errors={errors} path={`${path}.items.${i}`} />
+              <TextPair label="Button text" value={s} name="button" onChange={patch} errors={errors} path={`${path}.items.${i}`} />
+              <LinkField label="Button link" value={s.link} onChange={(link) => patch({ link })} error={errors[`${path}.items.${i}.link`]} path={`${path}.items.${i}.link`} />
+            </>
+          )}
+        />
+      );
+    case "form_tiles":
+      return (
+        <div className="space-y-3">
+          <TextPair label="Title (optional)" value={settings} name="title" onChange={set} errors={errors} path={path} />
+          <ListEditor
+            items={settings.tiles ?? []} max={12} addLabel="Add a dosage form" onChange={(tiles) => set({ tiles })}
+            blank={() => blankSettings("form_tiles").tiles[0]}
+            render={(tile, patch, i) => (
+              <>
+                <div className="space-y-1">
+                  <Label>{t("Dosage form (as in the catalogue, e.g. Tablet, Capsule, Syrup)")}</Label>
+                  <Input value={tile.form ?? ""} onChange={(e) => patch({ form: e.target.value })} aria-label={t("Dosage form")} />
+                  <FieldError message={errors[`${path}.tiles.${i}.form`]} />
+                </div>
+                <TextPair label="Label" value={tile} name="label" onChange={patch} errors={errors} path={`${path}.tiles.${i}`} />
+              </>
+            )}
+          />
+        </div>
+      );
     default:
       return null;
   }

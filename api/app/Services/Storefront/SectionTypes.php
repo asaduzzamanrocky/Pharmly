@@ -16,7 +16,7 @@ use Carbon\Carbon;
  */
 class SectionTypes
 {
-    public const TYPES = ['hero', 'announcement', 'trust_strip', 'category_tiles', 'medicine_row', 'request_banner', 'delivery_strip', 'text_block', 'contact_hours', 'faq_list'];
+    public const TYPES = ['hero', 'announcement', 'trust_strip', 'category_tiles', 'medicine_row', 'request_banner', 'delivery_strip', 'text_block', 'contact_hours', 'faq_list', 'promo_banner', 'callouts', 'form_tiles'];
 
     /** The icons a trust strip item may use (drawn by the storefront; a fixed list, never an uploaded or typed icon). */
     public const ICONS = ['truck', 'shield-check', 'clock', 'phone', 'pill', 'heart-pulse', 'badge-check', 'map-pin', 'credit-card', 'headset', 'package', 'star'];
@@ -39,6 +39,7 @@ class SectionTypes
     public const LABELS = [
         'hero' => 'Hero banner', 'announcement' => 'Announcement bar', 'trust_strip' => 'Trust strip', 'category_tiles' => 'Category tiles', 'medicine_row' => 'Medicine row',
         'request_banner' => 'Request banner', 'delivery_strip' => 'Delivery information strip', 'text_block' => 'Text block', 'contact_hours' => 'Contact and hours', 'faq_list' => 'FAQ list',
+        'promo_banner' => 'Picture banner', 'callouts' => 'Call-outs (for example upload a prescription)', 'form_tiles' => 'Dosage form tiles',
     ];
 
     /** @param array<string,string> $errors */
@@ -57,6 +58,9 @@ class SectionTypes
             'text_block' => $this->textBlock($s, $path, $errors),
             'contact_hours' => $this->pair($s, $path, $errors, ['title' => [120, false]]),
             'faq_list' => $this->faq($s, $path, $errors),
+            'promo_banner' => $this->promo($s, $path, $errors),
+            'callouts' => $this->callouts($s, $path, $errors),
+            'form_tiles' => $this->formTiles($s, $path, $errors),
             default => [],
         };
     }
@@ -184,6 +188,55 @@ class SectionTypes
         return $out;
     }
 
+    /** A picture with a headline, a text and a button: for category banners, delivery, about and pickup. The picture is an upload or one from the brand library. */
+    private function promo(array $s, string $p, array &$e): array
+    {
+        $out = $this->pair($s, $p, $e, ['title' => [120, true], 'text' => [240, false], 'button' => [40, false]]);
+        $out['link'] = $this->link($s['link'] ?? null, "$p.link", $e, required: trim((string) ($out['button_en'] ?? '')) !== '');
+        $out['image'] = $this->image($s['image'] ?? null, "$p.image", $e);
+        $out['align'] = in_array($s['align'] ?? 'left', ['left', 'right'], true) ? ($s['align'] ?? 'left') : 'left';
+
+        return $out;
+    }
+
+    /** One to three cards with an icon, a text and a button (for example "Upload a prescription", "Request a medicine"). */
+    private function callouts(array $s, string $p, array &$e): array
+    {
+        $items = $this->list($s['items'] ?? [], 3, "$p.items", $e, 1);
+        $out = [];
+        foreach ($items as $i => $item) {
+            $row = $this->pair($item, "$p.items.$i", $e, ['title' => [80, true], 'text' => [200, false], 'button' => [40, true]]);
+            $icon = (string) ($item['icon'] ?? '');
+            if (! in_array($icon, self::ICONS, true)) {
+                $e["$p.items.$i.icon"] = 'Choose an icon from the list.';
+            }
+            $row['icon'] = $icon;
+            $row['link'] = $this->link($item['link'] ?? null, "$p.items.$i.link", $e, required: true);
+            $out[] = $row;
+        }
+
+        return ['items' => $out];
+    }
+
+    /** Tiles for dosage forms (tablet, capsule, syrup ...): each opens the medicine list filtered by that form. */
+    private function formTiles(array $s, string $p, array &$e): array
+    {
+        $tiles = $this->list($s['tiles'] ?? [], 12, "$p.tiles", $e, 1);
+        $out = [];
+        $seen = [];
+        foreach ($tiles as $i => $tile) {
+            $row = $this->pair($tile, "$p.tiles.$i", $e, ['label' => [40, true]]);
+            $form = $this->text($tile['form'] ?? '', 60, true, "$p.tiles.$i.form", $e);
+            if (isset($seen[mb_strtolower($form)])) {
+                $e["$p.tiles.$i.form"] = 'This dosage form is already in the list.';
+            }
+            $seen[mb_strtolower($form)] = true;
+            $out[] = $row + ['form' => $form, 'image' => $this->image($tile['image'] ?? null, "$p.tiles.$i.image", $e)];
+        }
+
+        return $this->pair($s, $p, $e, ['title' => [120, false]]) + ['tiles' => $out];
+    }
+
     private function faq(array $s, string $p, array &$e): array
     {
         $items = $this->list($s['items'] ?? [], self::MAX_FAQ, "$p.items", $e, 1);
@@ -281,6 +334,15 @@ class SectionTypes
         $v = trim(is_scalar($v) ? (string) $v : '');
         if ($v === '') {
             return null;
+        }
+        if (BrandImages::isRef($v)) {
+            if (! app(BrandImages::class)->has($v)) {
+                $e[$path] = 'This picture is not in the brand library.';
+
+                return null;
+            }
+
+            return $v;
         }
         if (! preg_match('/^[a-z0-9]{32}$/', $v) || ! StorefrontImage::where('token', $v)->exists()) {
             $e[$path] = 'This picture was not found. Upload it again.';

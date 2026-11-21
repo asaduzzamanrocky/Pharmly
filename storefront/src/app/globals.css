@@ -7,6 +7,26 @@
  * colour that fails 4.5 : 1 against white, so text on --brand (--brand-contrast) is always readable.
  */
 
+/*
+ * Hidophin (bought by the owner from Twinletter): headings and the brand name, Latin letters only (it has no Bangla and no taka sign: those fall back to
+ * Hind Siliguri). Two weights, self-hosted WOFF2 with a WOFF fallback; only the Bold file is preloaded (the first screen heading uses it).
+ * The OTF / TTF files are never sent to the browser.
+ */
+@font-face {
+  font-family: "Hidophin";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/hidophin/Hidophin-SemiBold.woff2") format("woff2"), url("/fonts/hidophin/Hidophin-SemiBold.woff") format("woff");
+}
+@font-face {
+  font-family: "Hidophin";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/hidophin/Hidophin-Bold.woff2") format("woff2"), url("/fonts/hidophin/Hidophin-Bold.woff") format("woff");
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -56,7 +76,10 @@
 
   --topbar-h: 2.25rem;
   --row-h: 2rem;
+  /* body, prices and small text: Montserrat (readable at small sizes) then Hind Siliguri for Bangla */
   --font-sans-stack: var(--font-montserrat), var(--font-hind), "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+  /* headings and the brand: Hidophin for Latin letters, then the body stack, so mixed Bangla and English text never shows boxes */
+  --font-display-stack: "Hidophin", var(--font-montserrat), var(--font-hind), "Nirmala UI", "Segoe UI", system-ui, sans-serif;
 }
 
 html {
@@ -71,7 +94,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4 {
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display-stack);
   font-weight: 700;
   line-height: 1.25;
   color: #2b2b2b;
@@ -129,6 +153,7 @@ html[lang="bn"] .section-title {
   }
 
   .section-title {
+    font-family: var(--font-display-stack);
     position: relative;
     text-transform: uppercase;
     letter-spacing: 0.1em;

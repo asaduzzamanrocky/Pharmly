@@ -11,6 +11,9 @@ import type { ShopSettings } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MotionLoader from "@/components/motion/MotionLoader";
+import MobileBar from "@/components/MobileBar";
+import { CartDrawerProvider } from "@/components/CartDrawer";
+import { ThemeConfigProvider } from "@/lib/themeConfig";
 import { shopName } from "@/lib/shop";
 import { siteUrl } from "@/lib/site";
 
@@ -82,14 +85,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={lang} style={style} data-button={button_style} className={`${montserrat.variable} ${hind.variable}`}>
+      <head>
+        {/* the heading font of the first screen (Bold only) */}
+        <link rel="preload" href="/fonts/hidophin/Hidophin-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body className="min-h-screen flex flex-col antialiased">
         <I18nProvider initial={lang}>
           <AuthProvider>
             <CartProvider>
+             <ThemeConfigProvider value={{ animation: config.theme.animation ?? "none" }}>
+              <CartDrawerProvider>
               <Header shop={shop} menu={config.menus.header} preview={preview} announcement={announcement && announcement.type === "announcement" ? { text: announcement.text, link: announcement.link } : null} />
-              <main className="flex-1 w-full container-x py-6">{children}</main>
+              <main className="flex-1 w-full container-x py-6 pb-24 md:pb-6">{children}</main>
               <Footer shop={shop} menu={config.menus.footer} />
+              <MobileBar />
               <MotionLoader />
+              </CartDrawerProvider>
+             </ThemeConfigProvider>
             </CartProvider>
           </AuthProvider>
         </I18nProvider>

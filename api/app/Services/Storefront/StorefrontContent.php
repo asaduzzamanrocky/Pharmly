@@ -198,6 +198,11 @@ class StorefrontContent
         foreach ($node as $key => $value) {
             if (is_array($value)) {
                 $this->scanImages($value, $where, $out);
+            } elseif ($key === 'image' && is_string($value) && BrandImages::isRef($value)) {
+                $b = app(BrandImages::class)->all()[substr($value, strlen(BrandImages::PREFIX))] ?? null;
+                if ($b && trim((string) ($b['alt_bn'] ?? '')) === '') {
+                    $out[] = ['kind' => 'alt_missing', 'where' => $where, 'message' => 'A library picture has no alt text in Bangla.'];
+                }
             } elseif ($key === 'image' && is_string($value) && $value !== '') {
                 $img = StorefrontImage::where('token', $value)->first();
                 if ($img && (trim($img->alt_en) === '' || trim($img->alt_bn) === '')) {
@@ -314,7 +319,7 @@ class StorefrontContent
                 continue;
             }
             $count[$type] = ($count[$type] ?? 0) + 1;
-            if (in_array($type, ['hero', 'announcement', 'request_banner', 'delivery_strip', 'contact_hours'], true) && $count[$type] > 1) {
+            if (in_array($type, ['hero', 'announcement', 'request_banner', 'delivery_strip', 'contact_hours', 'callouts', 'form_tiles'], true) && $count[$type] > 1) {
                 $errors["sections.$i.type"] = 'The '.strtolower(SectionTypes::LABELS[$type]).' can be added only once.';
             }
             $out[] = ['type' => $type, 'enabled' => ! array_key_exists('enabled', $s) || filter_var($s['enabled'], FILTER_VALIDATE_BOOLEAN), 'settings' => $this->types->clean($type, $s['settings'] ?? [], "sections.$i.settings", $errors)];
@@ -379,7 +384,7 @@ class StorefrontContent
             }
         }
         $img = trim((string) ($in['share_image'] ?? ''));
-        if ($img !== '' && (! preg_match('/^[a-z0-9]{32}$/', $img) || ! StorefrontImage::where('token', $img)->exists())) {
+        if ($img !== '' && ! (BrandImages::isRef($img) && app(BrandImages::class)->has($img)) && (! preg_match('/^[a-z0-9]{32}$/', $img) || ! StorefrontImage::where('token', $img)->exists())) {
             $errors['seo.share_image'] = 'This picture was not found. Upload it again.';
             $img = '';
         }
@@ -509,18 +514,27 @@ class StorefrontContent
 
     private function fillStarter(StorefrontVersion $v): void
     {
+        $e = fn (string $en, string $bn = '') => ['en' => $en, 'bn' => $bn];
+        $pair = fn (string $name, string $en) => ["{$name}_en" => $en, "{$name}_bn" => ''];
         $sections = [
-            ['hero', ['slides' => [['title_en' => 'Genuine medicines, delivered to your door', 'title_bn' => '', 'subtext_en' => 'Order online from a licensed pharmacy. Pay on delivery, bKash, Nagad or card.', 'subtext_bn' => '', 'button_en' => 'Shop medicines', 'button_bn' => '', 'link' => '/products', 'image' => null]]]],
+            ['hero', ['slides' => [['title_en' => 'Genuine medicines, delivered to your door', 'title_bn' => '', 'subtext_en' => 'Order online from a licensed pharmacy. Pay on delivery, bKash, Nagad or card.', 'subtext_bn' => '', 'button_en' => 'Shop medicines', 'button_bn' => '', 'link' => '/products', 'image' => 'brand:pharmacy-interior']]]],
+            ['callouts', ['items' => [
+                ['icon' => 'badge-check'] + $pair('title', 'Upload a prescription') + $pair('text', 'Prescription medicines need a valid prescription. See how it works.') + $pair('button', 'How it works') + ['link' => '/prescription-medicine-policy'],
+                ['icon' => 'package'] + $pair('title', 'Request a medicine') + $pair('text', 'Cannot find it? Tell us and we will contact you when it is available.') + $pair('button', 'Request') + ['link' => '/request'],
+            ]]],
+            ['form_tiles', $pair('title', 'Shop by form') + ['tiles' => array_map(fn ($f) => ['form' => $f[0]] + $pair('label', $f[1]) + ['image' => null], [['Tablet', 'Tablets'], ['Capsule', 'Capsules'], ['Syrup', 'Syrups'], ['Injection', 'Injections'], ['Cream', 'Creams'], ['Drops', 'Drops'], ['Inhaler', 'Inhalers']])]],
             ['trust_strip', ['items' => [
-                ['icon' => 'badge-check', 'title_en' => 'Licensed pharmacy', 'title_bn' => '', 'text_en' => 'Genuine medicines from approved suppliers.', 'text_bn' => ''],
-                ['icon' => 'truck', 'title_en' => 'Home delivery', 'title_bn' => '', 'text_en' => 'Delivered to your door.', 'text_bn' => ''],
-                ['icon' => 'headset', 'title_en' => 'Ask a pharmacist', 'title_bn' => '', 'text_en' => 'Call or message us with any question.', 'text_bn' => ''],
+                ['icon' => 'badge-check'] + $pair('title', 'Licensed pharmacy') + $pair('text', 'Genuine medicines from approved suppliers.'),
+                ['icon' => 'headset'] + $pair('title', 'Pharmacist on call') + $pair('text', 'Call or message us with any question.'),
+                ['icon' => 'truck'] + $pair('title', 'Home delivery') + $pair('text', 'Delivered to your door.'),
+                ['icon' => 'shield-check'] + $pair('title', 'Secure ordering') + $pair('text', 'Your details stay private.'),
             ]]],
             ['medicine_row', ['title_en' => 'Available now', 'title_bn' => '', 'source' => 'newest', 'limit' => 8, 'medicine_ids' => [], 'category_id' => null, 'brand_id' => null]],
+            ['promo_banner', $pair('title', 'Delivery to your door') + $pair('text', 'Delivery charges and times depend on your area. You can also collect your order from the pharmacy.') + $pair('button', 'Delivery information') + ['link' => '/delivery-information', 'image' => 'brand:pharmacy-shelves-white', 'align' => 'left']],
             ['request_banner', ['title_en' => "Can't find your medicine?", 'title_bn' => '', 'text_en' => 'Tell us what you need and we will contact you when it is available.', 'text_bn' => '', 'button_en' => 'Request a medicine', 'button_bn' => '']],
-            ['delivery_strip', ['text_en' => 'Delivery charges and times depend on your area. See the delivery information page.', 'text_bn' => '']],
             ['contact_hours', ['title_en' => 'Visit or call us', 'title_bn' => '']],
         ];
+        unset($e);
         foreach ($sections as $i => [$type, $settings]) {
             StorefrontSection::create(['version_id' => $v->id, 'type' => $type, 'position' => $i, 'enabled' => true, 'settings' => $settings]);
         }

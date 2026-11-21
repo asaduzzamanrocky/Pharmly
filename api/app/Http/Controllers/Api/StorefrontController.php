@@ -7,6 +7,7 @@ use App\Models\Medicine;
 use App\Models\StorefrontImage;
 use App\Services\MedicineImages;
 use App\Services\Store\StoreCatalogue;
+use App\Services\Storefront\BrandImages;
 use App\Services\Storefront\StorefrontContent;
 use App\Services\Storefront\StorefrontImages;
 use App\Services\Storefront\StorefrontRenderer;
@@ -117,6 +118,15 @@ class StorefrontController extends Controller
         $img = StorefrontImage::where('token', $token)->firstOrFail();
 
         return response()->json($this->images->adminData($this->images->updateAlt($img, $data['alt_en'], $data['alt_bn'] ?? '', $request->user())));
+    }
+
+    /** GET /api/storefront/brand-images - the owner's brand picture library and animations, for the image picker in the editor. */
+    public function brandImages(Request $request): JsonResponse
+    {
+        $this->allow($request);
+        $b = app(BrandImages::class);
+
+        return response()->json(['images' => $b->library(), 'animations' => $b->animations()]);
     }
 
     /** GET /api/storefront/images/{token} - alt text and size, for the editor. */

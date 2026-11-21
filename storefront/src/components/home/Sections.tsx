@@ -1,19 +1,12 @@
 import Link from "next/link";
-import type { CfgImage, CfgSection, ShopSettings } from "@/lib/types";
+import type { CfgSection, ShopSettings } from "@/lib/types";
 import ProductCard from "@/components/ProductCard";
 import ContactCard from "@/components/ContactCard";
 import Icon from "@/components/home/Icon";
+import Picture from "@/components/Picture";
 import HeroSearch from "@/components/home/HeroSearch";
 import MedicineTabs from "@/components/home/MedicineTabs";
 import { shopName } from "@/lib/shop";
-
-/** A picture from the config: real size, srcset and alt text from the server, lazy loading unless it is the first thing on the page. */
-function Picture({ image, sizes, className, eager }: { image: CfgImage; sizes: string; className?: string; eager?: boolean }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={image.src} srcSet={image.srcset} sizes={sizes} width={image.width} height={image.height} alt={image.alt} loading={eager ? "eager" : "lazy"} className={className} />
-  );
-}
 
 const safeHref = (h: string | null) => (h && /^(\/(?!\/)|https?:\/\/|tel:|mailto:)/i.test(h) ? h : "/products");
 
@@ -167,6 +160,49 @@ function Section({ s, shop, first }: { s: CfgSection; shop: ShopSettings | null;
         <section data-section="contact_hours" className="sf-contact_hours card p-6 space-y-2" data-reveal>
           {s.title && <h2 className="sf-contact_hours__title section-title">{s.title}</h2>}
           <ContactCard shop={shop} />
+        </section>
+      );
+    case "callouts":
+      return (
+        <section data-section="callouts" className="sf-callouts grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal>
+          {s.items.map((it, i) => (
+            <div key={i} className="sf-callouts__item card p-5 flex gap-4 items-start">
+              <span className="sf-callouts__icon text-[var(--brand)] shrink-0"><Icon name={it.icon} className="h-8 w-8" /></span>
+              <div className="space-y-2">
+                <p className="sf-callouts__title font-display font-bold text-lg">{it.title}</p>
+                {it.text && <p className="sf-callouts__text text-sm text-[var(--ink-soft)]">{it.text}</p>}
+                {it.link && <Anchor href={safeHref(it.link)} className="sf-callouts__button btn btn-outline btn-sm">{it.button}</Anchor>}
+              </div>
+            </div>
+          ))}
+        </section>
+      );
+    case "form_tiles":
+      return (
+        <section data-section="form_tiles" className="sf-form_tiles" data-reveal>
+          {s.title && <h2 className="sf-form_tiles__title section-title is-center">{s.title}</h2>}
+          <div className="sf-form_tiles__grid flex flex-wrap justify-center gap-3">
+            {s.tiles.map((tile) => (
+              <Link key={tile.form} href={`/products?form=${encodeURIComponent(tile.form)}`} className="sf-form_tiles__tile card sf-card px-5 py-4 min-w-32 text-center hover:border-[var(--brand)]">
+                <span className="sf-form_tiles__label caps text-xs">{tile.label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      );
+    case "promo_banner":
+      return (
+        <section data-section="promo_banner" className={`sf-promo_banner grid md:grid-cols-2 bg-[var(--surface)] border border-[var(--line)] overflow-hidden ${s.align === "right" ? "" : ""}`} data-reveal>
+          <div className={`sf-promo_banner__text p-6 sm:p-10 flex flex-col justify-center gap-3 ${s.align === "right" ? "md:order-2" : ""}`}>
+            <h2 className="sf-promo_banner__title font-display font-bold text-2xl sm:text-3xl">{s.title}</h2>
+            {s.text && <p className="sf-promo_banner__body text-[var(--ink-soft)]">{s.text}</p>}
+            {s.button && s.link && <div><Anchor href={safeHref(s.link)} className="sf-promo_banner__button btn">{s.button}</Anchor></div>}
+          </div>
+          {s.image && (
+            <div className={`sf-promo_banner__image ${s.align === "right" ? "md:order-1" : ""}`}>
+              <Picture image={s.image} sizes="(min-width: 768px) 50vw, 100vw" className="w-full h-full object-cover" />
+            </div>
+          )}
         </section>
       );
     case "faq_list":

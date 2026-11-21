@@ -70,7 +70,7 @@ class StorefrontRenderer
             }
         }
 
-        return ['brand_color' => $brand, 'accent_color' => $accent, 'button_style' => in_array($t['button_style'], Theme::STYLES, true) ? $t['button_style'] : 'rounded', 'font_scale' => max(Theme::MIN_SCALE, min(Theme::MAX_SCALE, (float) $t['font_scale']))];
+        return ['brand_color' => $brand, 'accent_color' => $accent, 'button_style' => in_array($t['button_style'], Theme::STYLES, true) ? $t['button_style'] : 'rounded', 'font_scale' => max(Theme::MIN_SCALE, min(Theme::MAX_SCALE, (float) $t['font_scale'])), 'animation' => ($t['animation'] === 'none' || in_array($t['animation'], app(BrandImages::class)->animations(), true)) ? $t['animation'] : 'none'];
     }
 
     /** @return list<array<string,mixed>> */
@@ -132,6 +132,12 @@ class StorefrontRenderer
                 return ['title' => $pick($s, 'title'), 'body' => SafeHtml::clean((string) ($usedBn ? $s['body_bn'] : ($s['body_en'] ?? '')), 8000)];
             case 'contact_hours':
                 return ['title' => $pick($s, 'title')];
+            case 'promo_banner':
+                return ['title' => $pick($s, 'title'), 'text' => $pick($s, 'text'), 'button' => $pick($s, 'button'), 'link' => $s['link'] ?? null, 'image' => $this->image($s['image'] ?? null, $lang), 'align' => $s['align'] ?? 'left'];
+            case 'callouts':
+                return ['items' => array_map(fn ($i) => ['icon' => $i['icon'], 'title' => $pick($i, 'title'), 'text' => $pick($i, 'text'), 'button' => $pick($i, 'button'), 'link' => $i['link'] ?? null], $s['items'] ?? [])];
+            case 'form_tiles':
+                return ['title' => $pick($s, 'title'), 'tiles' => array_map(fn ($t) => ['form' => $t['form'], 'label' => $pick($t, 'label'), 'image' => $this->image($t['image'] ?? null, $lang)], $s['tiles'] ?? [])];
             case 'faq_list':
                 return ['title' => $pick($s, 'title'), 'items' => array_map(function ($i) use ($lang, $pick) {
                     $usedBn = $lang === 'bn' && trim(strip_tags((string) ($i['a_bn'] ?? ''))) !== '';
@@ -148,6 +154,9 @@ class StorefrontRenderer
     {
         if (! $token) {
             return null;
+        }
+        if (BrandImages::isRef($token)) {
+            return app(BrandImages::class)->present($token, $lang);
         }
         $img = StorefrontImage::where('token', $token)->first();
         if (! $img) {

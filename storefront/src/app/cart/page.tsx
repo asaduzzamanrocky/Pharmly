@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import { useShop } from "@/lib/useShop";
+import { EmptyCartArt } from "@/components/CartDrawer";
 
 export default function CartPage() {
   const { t } = useI18n();
@@ -14,6 +15,7 @@ export default function CartPage() {
     return (
       <div className="card p-8 text-center space-y-3">
         <h1 className="text-xl font-bold">{t("cart.title")}</h1>
+        <EmptyCartArt />
         <p className="text-muted-foreground">{t("cart.empty")}</p>
         <Link href="/products" className="btn">{t("cart.continue")}</Link>
       </div>

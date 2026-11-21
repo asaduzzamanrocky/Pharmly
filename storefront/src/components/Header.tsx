@@ -10,6 +10,7 @@ import { menuLabel } from "@/lib/menu";
 import { shopName } from "@/lib/shop";
 import type { CfgMenuItem, ShopSettings } from "@/lib/types";
 import PreviewBanner from "@/components/PreviewBanner";
+import { useCartDrawer } from "@/components/CartDrawer";
 
 const isInternal = (h: string) => /^\/(?!\/)/.test(h);
 const isLink = (h: string | null | undefined): h is string => !!h && /^(\/(?!\/)|https?:\/\/|tel:|mailto:)/i.test(h);
@@ -43,6 +44,7 @@ export default function Header({ shop, menu: items, preview = false, announcemen
   const { t, lang, setLang } = useI18n();
   const { customer, logout } = useAuth();
   const { count } = useCart();
+  const { show: showCart } = useCartDrawer();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [drawer, setDrawer] = useState(false);
@@ -200,16 +202,16 @@ export default function Header({ shop, menu: items, preview = false, announcemen
               // eslint-disable-next-line @next/next/no-img-element
               <img src={shop.logo_url} alt="" width={96} height={32} className="h-8 w-24 object-contain object-left shrink-0" data-testid="shop-logo" />
             )}
-            <span className="font-bold text-lg uppercase tracking-wider text-[#2b2b2b] truncate max-w-[9rem] sm:max-w-[16rem]" data-testid="header-name">{shopName(shop, lang)}</span>
+            <span className="font-display font-bold text-lg uppercase tracking-wider text-[#2b2b2b] truncate max-w-[9rem] sm:max-w-[16rem]" data-testid="header-name">{shopName(shop, lang)}</span>
           </Link>
           <nav className="sf-nav hidden md:flex items-center gap-6 mx-auto" aria-label={t("nav.menu")}>{links()}</nav>
           <div className="hidden lg:block w-64">{searchBox("search-desktop")}</div>
           <div className="flex items-center gap-3 ml-auto md:ml-0">
             <span className="md:hidden">{langButton}</span>
-            <Link href="/cart" className="relative inline-flex h-11 w-11 items-center justify-center hover:text-[var(--brand)]" aria-label={t("nav.cart")} data-cart-icon data-testid="cart-link">
+            <button type="button" onClick={showCart} className="relative inline-flex h-11 w-11 items-center justify-center hover:text-[var(--brand)]" aria-label={t("nav.cart")} data-cart-icon data-testid="cart-link">
               <Icon d={BAG} className="h-6 w-6" />
               {count > 0 && <span className="absolute top-0.5 right-0 min-w-5 h-5 px-1 rounded-full bg-[var(--brand)] text-[var(--brand-contrast)] text-[11px] font-bold flex items-center justify-center" data-testid="cart-count" data-cart-badge>{count}</span>}
-            </Link>
+            </button>
             <button ref={opener} className="md:hidden inline-flex h-11 w-11 items-center justify-center" onClick={() => setDrawer(true)} aria-label={t("nav.menu")} aria-expanded={drawer} aria-controls="mobile-drawer" data-testid="menu-open">
               <Icon d={MENU} className="h-6 w-6" />
             </button>

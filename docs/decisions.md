@@ -777,3 +777,10 @@ Safety tag `cleanup-before`; every removal is a separate commit and recoverable 
 - **Bulk attach now needs a "Source and permission" note** (at least 5 characters), kept in the audit log with the action. Changed API contract: `source_note` is required on `POST /api/medicine-images/bulk/apply`.
 - **Manufacturer / distributor pictures** (optional, documented): `php artisan medicine:images-import <folder> [--csv=map.csv] [--replace] [--apply --source="who gave them and under what permission" --user=<Admin or Manager e-mail>]`. It reads a local folder only (no download), matches by an optional CSV (`file` plus `medicine_id` or `barcode`) and otherwise by file name (barcode, or name with strength) as in the bulk tool; only a single clear match is attached; dry run by default; the source note (at least 10 characters) is required to save and is written, with the counts, to the audit log (`medicine_image.import`). Keep the permission itself (an e-mail or letter) with the shop's records.
 - Placeholders by dosage form stay for everything else; controlled medicines never show a photo online (unchanged).
+
+## Storefront assets (Part 0 of storefront-assets-redesign)
+
+- **Brand library:** `tools/media/optimise.mjs` turns the owner's `Media/` photos into AVIF / WebP at 640 / 1280 / 1920 px plus a tiny blur placeholder, and writes `api/resources/brand-images.json` and `brand-animations.json`. A picture in a section can be an uploaded image or a `brand:<slug>` reference; `BrandImages` resolves it. Admin's picture field has a "brand library" chooser. Originals are never shipped.
+- **New section types:** `promo_banner` (repeatable), `callouts` and `form_tiles` (once each), edited in Storefront > Home. The animation for the empty cart and order confirmation is a theme field (Admin only; "none" shows a plain drawing).
+- **Fonts:** Hidophin for Latin headings and brand only (two weights, Bold preloaded); body stays Montserrat, Bangla stays Hind Siliguri. Licence needs owner confirmation (docs/licences.md).
+- No stock, money, controlled-drug, prescription or delivery rule was changed.

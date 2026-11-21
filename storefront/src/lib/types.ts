@@ -208,6 +208,10 @@ export interface PlacedOrder {
 export interface CfgImage {
   src: string;
   srcset: string;
+  /** AVIF sources (brand library pictures); the browser takes them when it can. */
+  avif_srcset?: string;
+  /** A tiny blurred copy (data address) drawn behind the picture while it loads. */
+  blur?: string | null;
   width: number;
   height: number;
   alt: string;
@@ -239,11 +243,14 @@ export type CfgSection = { id: number | string; type: string } & (
   | { type: "text_block"; title: string; body: string }
   | { type: "contact_hours"; title: string }
   | { type: "faq_list"; title: string; items: { question: string; answer: string }[] }
+  | { type: "promo_banner"; title: string; text: string; button: string; link: string | null; image: CfgImage | null; align: "left" | "right" }
+  | { type: "callouts"; items: { icon: string; title: string; text: string; button: string; link: string | null }[] }
+  | { type: "form_tiles"; title: string; tiles: { form: string; label: string; image: CfgImage | null }[] }
 );
 
 export interface StoreConfig {
   version: { id: number; status: string; sample: boolean; published_at: string | null };
-  theme: { brand_color: string; accent_color: string; button_style: "square" | "rounded"; font_scale: number };
+  theme: { brand_color: string; accent_color: string; button_style: "square" | "rounded"; font_scale: number; animation?: string };
   seo: { title: string; description: string; share_image: CfgImage | null };
   menus: { header: CfgMenuItem[]; footer: CfgMenuItem[] };
   sections: CfgSection[];

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/data-table-parts";
 import { useAuth } from "@/components/providers/AuthProvider";
 import DraftBar from "@/components/storefront/DraftBar";
-import { ImageField, TextPair } from "@/components/storefront/fields";
+import { ImageField, TextPair, useBrandLibrary } from "@/components/storefront/fields";
 import { useLang } from "@/lib/i18n";
 import { contrast, isHex, useStorefrontDraft, type Seo, type Theme } from "@/lib/storefront";
 
@@ -21,6 +21,7 @@ export default function ThemeEditor() {
   const [theme, setTheme] = useState<Theme | null>(null);
   const [seo, setSeo] = useState<Seo | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const lib = useBrandLibrary();
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -88,6 +89,15 @@ export default function ThemeEditor() {
             <input id="font_scale" type="range" min={0.9} max={1.15} step={0.05} value={theme.font_scale} onChange={(e) => setTheme({ ...theme, font_scale: Number(e.target.value) })} className="w-full" />
             <FieldError message={errors["theme.font_scale"]} />
           </div>
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor="animation">{t("Animation (empty cart and order confirmation)")}</Label>
+          <select id="animation" className="rounded-md border border-border bg-background px-3 py-2 text-sm w-full max-w-sm" value={theme.animation ?? "none"} onChange={(e) => setTheme({ ...theme, animation: e.target.value })} data-testid="animation-select">
+            <option value="none">{t("None (a plain drawing)")}</option>
+            {(lib?.animations ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <FieldError message={errors["theme.animation"]} />
         </div>
 
         <div className="rounded-lg border border-border p-4 space-y-3" data-testid="theme-preview" style={{ fontSize: `${theme.font_scale}rem` }}>

@@ -11,6 +11,10 @@ export default function NotFoundText({ kind, onRetry }: { kind: "notFound" | "er
       <p className="text-6xl font-bold text-[var(--brand)]" aria-hidden="true">{kind === "notFound" ? "404" : "!"}</p>
       <h1>{t(kind === "notFound" ? "err.notFoundTitle" : "err.errorTitle")}</h1>
       <p className="text-[var(--ink-soft)]">{t(kind === "notFound" ? "err.notFoundText" : "err.errorText")}</p>
+      <form role="search" action="/products" method="get" className="flex max-w-md mx-auto" data-testid="not-found-search">
+        <input name="search" className="field flex-1 min-w-0" placeholder={t("search.placeholder")} aria-label={t("err.search")} />
+        <button className="btn" type="submit">{t("hero.search")}</button>
+      </form>
       <div className="flex flex-wrap justify-center gap-3 pt-2">
         {onRetry && <button className="btn" onClick={onRetry}>{t("err.retry")}</button>}
         <Link href="/" className="btn btn-outline">{t("err.home")}</Link>

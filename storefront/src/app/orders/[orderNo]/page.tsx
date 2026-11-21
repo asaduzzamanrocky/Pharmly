@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import RequireLogin from "@/components/RequireLogin";
 import { api, ApiError, openInvoice } from "@/lib/api";
+import { OrderSuccessArt } from "@/components/OrderSuccessArt";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import type { Order, PlacedOrder } from "@/lib/types";
 
@@ -65,7 +66,12 @@ function OrderPage() {
         <h1 className="text-2xl font-bold">
           {t("ord.number")} <span className="font-mono">{order.order_no}</span>
         </h1>
-        {params.get("placed") && <p className="text-success font-medium">{t("ord.thanks")}</p>}
+        {params.get("placed") && (
+          <div className="flex items-center gap-4" data-testid="order-placed">
+            <OrderSuccessArt />
+            <p className="text-success font-medium">{t("ord.thanks")}</p>
+          </div>
+        )}
         {pay === "success" && <p className="text-success font-medium">{t("ord.payOk")}</p>}
         {pay === "failed" && <p className="text-destructive font-medium">{t("ord.payFail")}</p>}
         {msg && <p role="alert" className="text-destructive">{msg}</p>}

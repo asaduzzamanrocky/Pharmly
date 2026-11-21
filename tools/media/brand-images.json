@@ -1,0 +1,11 @@
+{
+  "_note": "Maps the start of a source file name (in design-reference/media) to the slug, alt text and the way the picture may be used. Add a line here for every new picture, then run: node tools/media/optimise.mjs",
+  "bright-pharmacy-interior": { "slug": "pharmacy-interior", "alt_en": "A bright, modern pharmacy with shelves of health products", "use": "hero, about, pickup" },
+  "colorful-assortment": { "slug": "medicine-assortment", "alt_en": "Assorted tablets and capsules in blister packs", "use": "section banner" },
+  "blue-and-white-pill-capsules": { "slug": "capsules-blister", "alt_en": "Blue and white capsules in a silver blister pack", "use": "section banner" },
+  "assorted-pills-and-capsules": { "slug": "pills-white-surface", "alt_en": "Pills and capsules on a white surface", "use": "section banner" },
+  "pharmacy-shelves-stocked-with-medications-in-white": { "slug": "pharmacy-shelves-white", "alt_en": "Pharmacy shelves stocked with medicines in white packaging", "use": "about, delivery" },
+  "pharmacy-shelves-stocked-with-medications-and-heal": { "slug": "pharmacy-shelves-tall", "alt_en": "Tall pharmacy shelves stocked with medicines and health products", "use": "about" },
+  "vaccines-and-medications": { "slug": "medical-supplies", "alt_en": "Vials, syringes, tablets and a stethoscope", "use": "section banner" },
+  "infant-receiving-medicine": { "slug": "infant-medicine", "alt_en": "A caregiver giving an infant medicine from a dropper", "use": "category banner" }
+}

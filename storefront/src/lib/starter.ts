@@ -6,7 +6,7 @@ import type { StoreConfig } from "@/lib/types";
  */
 export const STARTER: StoreConfig = {
   version: { id: 0, status: "fallback", sample: true, published_at: null },
-  theme: { brand_color: "#c8323c", accent_color: "#fff1f0", button_style: "square", font_scale: 1 },
+  theme: { brand_color: "#c8323c", accent_color: "#fff1f0", button_style: "square", font_scale: 1, animation: "none" },
   seo: { title: "", description: "", share_image: null },
   menus: {
     header: [

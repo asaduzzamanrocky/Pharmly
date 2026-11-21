@@ -8,7 +8,7 @@ namespace App\Services\Storefront;
  */
 class Theme
 {
-    public const DEFAULTS = ['brand_color' => '#c8323c', 'accent_color' => '#fff1f0', 'button_style' => 'square', 'font_scale' => 1.0];
+    public const DEFAULTS = ['brand_color' => '#c8323c', 'accent_color' => '#fff1f0', 'button_style' => 'square', 'font_scale' => 1.0, 'animation' => 'pharmacy-bag-with-medicines'];
 
     public const STYLES = ['square', 'rounded'];
 
@@ -21,7 +21,7 @@ class Theme
     /**
      * @param  array<string,mixed>  $in
      * @param  array<string,string>  $errors
-     * @return array{brand_color:string,accent_color:string,button_style:string,font_scale:float}
+     * @return array{brand_color:string,accent_color:string,button_style:string,font_scale:float,animation:string}
      */
     public function clean(array $in, array &$errors): array
     {
@@ -41,6 +41,14 @@ class Theme
                 $out['button_style'] = $in['button_style'];
             } else {
                 $errors['theme.button_style'] = 'Choose square or rounded.';
+            }
+        }
+        if (isset($in['animation'])) {
+            // the Lottie animation shown on the empty cart and the order confirmation: one from the brand library, or none
+            if ($in['animation'] === 'none' || in_array($in['animation'], app(BrandImages::class)->animations(), true)) {
+                $out['animation'] = $in['animation'];
+            } else {
+                $errors['theme.animation'] = 'Choose an animation from the list, or none.';
             }
         }
         if (isset($in['font_scale'])) {

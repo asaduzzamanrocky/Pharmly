@@ -11,7 +11,7 @@ import { useLang } from "@/lib/i18n";
 import { blankSettings, useStorefrontDraft, type Section } from "@/lib/storefront";
 
 /** These can be on the home page only once. */
-const ONCE = ["hero", "announcement", "request_banner", "delivery_strip", "contact_hours"];
+const ONCE = ["hero", "announcement", "request_banner", "delivery_strip", "contact_hours", "callouts", "form_tiles"];
 
 interface Item {
   key: string;

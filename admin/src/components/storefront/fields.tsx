@@ -16,6 +16,34 @@ import type { Settings } from "@/lib/storefront";
 
 export type Errors = Record<string, string>;
 
+interface LibraryImage {
+  ref: string;
+  slug: string;
+  alt_en: string;
+  use: string;
+  preview: string;
+}
+let libraryCache: { images: LibraryImage[]; animations: string[] } | null = null;
+
+/** The owner brand picture library (optimised stock photos) and Lottie animations, loaded once. */
+export function useBrandLibrary() {
+  const [lib, setLib] = useState(libraryCache);
+  useEffect(() => {
+    if (libraryCache) return;
+    let alive = true;
+    api.get<{ images: LibraryImage[]; animations: string[] }>("/api/storefront/brand-images").then((r) => {
+      libraryCache = r;
+      if (alive) setLib(r);
+    }).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return lib;
+}
+
+const STOREFRONT = process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001";
+
 /** The error message for a field path, or any message under it (for lists). */
 export const errorFor = (errors: Errors, path: string) => errors[path];
 
@@ -90,11 +118,13 @@ export function ImageField({ label, value, onChange, error, testId }: { label: s
   const [altBn, setAltBn] = useState("");
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<{ url: string; alt_en: string; alt_bn: string } | null>(null);
+  const lib = useBrandLibrary();
+  const brand = value?.startsWith("brand:") ? lib?.images.find((i) => i.ref === value) ?? null : null;
 
   useEffect(() => {
     let alive = true;
     const id = setTimeout(() => {
-      if (!value) {
+      if (!value || value.startsWith("brand:")) {
         setInfo(null);
         return;
       }
@@ -144,7 +174,10 @@ export function ImageField({ label, value, onChange, error, testId }: { label: s
       <Label>{t(label)}</Label>
       <div className="flex items-center gap-3">
         <div className="h-16 w-28 rounded-md border border-border bg-muted flex items-center justify-center overflow-hidden text-[11px] text-muted-foreground">
-          {info ? (
+          {brand ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`${STOREFRONT}${brand.preview}`} alt={brand.alt_en} className="max-h-16 max-w-28 object-contain" />
+          ) : info ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={info.url} alt={info.alt_en} className="max-h-16 max-w-28 object-contain" />
           ) : (
@@ -163,6 +196,22 @@ export function ImageField({ label, value, onChange, error, testId }: { label: s
         )}
       </div>
 
+      {lib && lib.images.length > 0 && !file && (
+        <div className="space-y-1">
+          <Label htmlFor={`lib-${testId ?? label}`} className="text-xs">{t("Or choose from the brand library")}</Label>
+          <select
+            id={`lib-${testId ?? label}`}
+            className="rounded-md border border-border bg-background px-3 py-2 text-sm w-full"
+            value={value?.startsWith("brand:") ? value : ""}
+            onChange={(e) => onChange(e.target.value || null)}
+            data-testid={testId ? `${testId}-library` : undefined}
+          >
+            <option value="">{t("Choose...")}</option>
+            {lib.images.map((i) => <option key={i.ref} value={i.ref}>{i.alt_en}{i.use ? ` (${i.use})` : ""}</option>)}
+          </select>
+        </div>
+      )}
+
       {file && (
         <div className="space-y-2 rounded-md bg-muted/50 p-3">
           <p className="text-xs text-muted-foreground">{file.name}: {t("describe the picture for people who cannot see it (alt text).")}</p>
@@ -177,6 +226,7 @@ export function ImageField({ label, value, onChange, error, testId }: { label: s
         </div>
       )}
 
+      {brand && !file && <p className="text-[11px] text-muted-foreground">{t("Library picture. Its alt text:")} {brand.alt_en}</p>}
       {info && !file && (
         <div className="grid sm:grid-cols-2 gap-2">
           <Input value={info.alt_en} aria-label={t("Alt text (English)")} onChange={(e) => setInfo({ ...info, alt_en: e.target.value })} onBlur={saveAlt} />

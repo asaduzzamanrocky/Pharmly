@@ -50,6 +50,12 @@ export default function SectionPreview({ type, settings, theme }: { type: string
       return <div className={box}><b>{plain(settings.title_en)}</b> {t("Phone, address and opening hours")}</div>;
     case "faq_list":
       return <div className={box}><b>{plain(settings.title_en)}</b> {t("{n} questions", { n: (settings.items ?? []).length })}</div>;
+    case "promo_banner":
+      return <div className={box}><b>{plain(settings.title_en)}</b> {plain(settings.text_en).slice(0, 80)} · {settings.image ? t("picture") : t("no picture")}</div>;
+    case "callouts":
+      return <div className={box}>{(settings.items ?? []).map((i: Settings, k: number) => <p key={k}><b>{plain(i.title_en)}</b> {btn(plain(i.button_en))}</p>)}</div>;
+    case "form_tiles":
+      return <div className={box}><b>{plain(settings.title_en)}</b> {(settings.tiles ?? []).map((x: Settings) => plain(x.label_en)).join(" · ")}</div>;
     default:
       return null;
   }
