@@ -729,3 +729,11 @@ Backend feature tests cover identity (hours, overlaps, legacy shape, audit), con
 - **What does not move:** cart, checkout, login, register, OTP, forgot password, account, orders, order tracking and the request page (calm pages, no decorative animation). No scroll hijacking, no smooth-scroll library.
 - **Safety:** only transform and opacity; content is visible in the HTML and is hidden only by the animation code at the moment it creates the tween (a 5-second safety net clears it if the code did not start); reduced motion (`gsap.matchMedia`) leaves everything as is; tweens and triggers are reverted on unmount; a hidden tab pauses the timeline; `ScrollTrigger.refresh()` runs after fonts and load.
 - **Tests:** Playwright runs with `reducedMotion: "reduce"` for stability; `07-motion.spec.ts` runs with motion on (reveals finish, page height unchanged, header shrinks, drawer focus trap and Escape, add to cart) and with reduced motion (no inline opacity or transform left).
+
+## Storefront restyle, Step 4 (quality checks)
+
+- Lighthouse numbers and fixes: `docs/lighthouse-results.md` (accessibility 100 on every page, mobile performance 99 to 100, CLS 0).
+- Screenshots at 360 / 768 / 1280 px in English and Bangla: `SHOTS=1 npx playwright test e2e/screenshots.spec.ts` (saved to `docs/screenshots/`, git-ignored). The run fails on any sideways scrolling; none was found.
+- Storefront e2e now: `01` store flows (catalogue, out-of-stock alternatives, OTP sign-up and COD order, prescription order), `02` Bangla switch and no clipped text, `03` placeholders, `04` contact and tracking, `05` SEO, `06` editable storefront, `07` motion on and reduced motion (drawer focus trap, no layout change), `08` medicine request with OTP and delivery zones (area charge and time, no-delivery fallback with the pickup choice).
+- Keyboard: every control is a native button, link or input with a label; focus is visible (2 px brand outline); the drawer traps focus and Escape closes it; medicine tabs use arrow keys.
+- Not built (decision for the owner): sorting the medicine list (needs an additive `sort` parameter in the API), a wishlist, a blog, a newsletter pop-up, the other nine home variants.

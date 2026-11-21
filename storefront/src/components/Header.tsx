@@ -137,7 +137,7 @@ export default function Header({ shop, menu: items, preview = false, announcemen
   );
 
   const langButton = (
-    <button onClick={() => setLang(lang === "en" ? "bn" : "en")} className="border border-[var(--line)] px-2 py-0.5 text-xs font-semibold hover:border-[var(--brand)] hover:text-[var(--brand)]" aria-label={t("nav.switchLang")} data-testid="lang-switch">
+    <button onClick={() => setLang(lang === "en" ? "bn" : "en")} className="border border-[var(--line)] px-2 py-0.5 text-xs font-semibold hover:border-[var(--brand)] hover:text-[var(--brand)]" aria-label={`${lang === "en" ? "বাংলা" : "English"} - ${t("nav.switchLang")}`} data-testid="lang-switch">
       {lang === "en" ? "বাংলা" : "English"}
     </button>
   );

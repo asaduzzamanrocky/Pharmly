@@ -172,7 +172,7 @@ export default function ProductList() {
         </aside>
 
         <div className="space-y-4 min-w-0">
-          {data && <p className="text-sm text-[var(--ink-soft)]" data-testid="result-count">{data.total} {t("list.count")}</p>}
+          <p className="text-sm text-[var(--ink-soft)] min-h-5" data-testid="result-count">{data ? `${data.total} ${t("list.count")}` : ""}</p>
 
           {error ? (
             <div className="card p-5 text-center space-y-2">
@@ -180,7 +180,12 @@ export default function ProductList() {
               <button className="btn" onClick={() => setReloadKey((k) => k + 1)}>{t("common.retry")}</button>
             </div>
           ) : loading && !data ? (
-            <p className="text-muted-foreground">{t("common.loading")}</p>
+            // placeholders the size of real cards, so the page does not jump when the medicines arrive
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4" aria-busy="true" aria-label={t("common.loading")}>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="card h-72 sm:h-80 bg-[var(--surface)]" aria-hidden="true" />
+              ))}
+            </div>
           ) : data && data.data.length === 0 ? (
             <p className="text-muted-foreground">{t("list.none")}</p>
           ) : (

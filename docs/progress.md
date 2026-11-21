@@ -12,3 +12,4 @@
 - 2026-11-21 | storefront-restyle Step 1 (foundation: tokens, fonts, header, drawer, footer, badges, motion module) | see git log | storefront e2e green, tsc/lint/build ok
 - 2026-11-21 | storefront-restyle Step 2 (pages) | see git log | storefront e2e 28/28, tsc/lint/build ok
 - 2026-11-21 | storefront-restyle Step 3 (GSAP animation) | see git log | motion spec 5/5, tsc/lint ok
+- 2026-11-21 | storefront-restyle Step 4 (quality checks: Lighthouse, screenshots, e2e 07 and 08) | see git log | Lighthouse a11y 100, mobile perf 99-100; storefront e2e + backend + admin e2e at end of item 3
