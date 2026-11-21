@@ -17,3 +17,4 @@
 - 2026-11-21 | work item 5: docs/desktop-plan.md (plan only, no code) | see git log | docs only
 - 2026-11-21 | work item 6: preflight run (PASS 14, FAIL 24, WARN 4 on the dev PC) and docs/remaining-work.md; preflight no longer crashes before the storefront migration (isSample guard); dev DB migrated | see git log | backend tests, pint ok
 - 2026-11-21 | pos-catalogue-descriptions Parts 1+2 (catalogue stock entry, suggested prices, MRP cap) | see git log | backend 835, admin e2e 53/53
+- 2026-11-22 | cleanup of unneeded files (tag cleanup-before; Media/ untracked, template-backup and stray files removed, 1.35 GB regenerable output deleted) | see git log | backend 835 tests, storefront e2e 35/35, admin e2e 52/53 then 11/11 on rerun of the failing spec group (a slow cold-cache run); pint fails only on the unfinished WIP file api/app/Services/Monographs.php

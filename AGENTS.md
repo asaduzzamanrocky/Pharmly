@@ -316,6 +316,8 @@ Agent rules:
 
 **Finish-all autopilot is complete (docs/prompts/finish-all.md; commit ids in docs/progress.md):** shop basics, the editable storefront, the Schön restyle with GSAP, the regenerated Bangla review pack, docs/desktop-plan.md (plan only) and docs/remaining-work.md (every remaining preflight FAIL / WARN grouped by who must act). Read docs/remaining-work.md first; nothing else is queued.
 
+**Cleanup (2026-11-22, docs/cleanup-report.md):** unused files and generated output were removed under tag `cleanup-before` (recoverable from git); `Media/` and `Fonts/` are git-ignored and never to be committed; `docs/template-backup/` now lives only in git history. `npm run e2e` deletes its `.next-e2e` cache when it ends. **In progress:** Part 3 of docs/prompts/pos-catalogue-descriptions.md (monographs; a local, unpushed commit "WIP Part 3 monographs" holds the unfinished start), then Parts 4 and 5, then docs/prompts/storefront-assets-redesign.md. Parts 1 and 2 are done.
+
 **Next step to do:** the owner reads the **Final report** (end of the last chat message and the Part F notes in `docs/decisions.md`: "Decisions for the
 owner", bugs found by the tests, MySQL result, speed numbers), then works through the "Before going live" checklist in `docs/deploy.md`.
 Parts A to F are finished: 490+ feature / unit tests pass on SQLite and MariaDB, `pint --test` passes, both Next.js apps build, and the

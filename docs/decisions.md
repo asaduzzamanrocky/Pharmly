@@ -752,3 +752,7 @@ Backend feature tests cover identity (hours, overlaps, legacy shape, audit), con
 ## e2e runs remove their build cache
 
 `npm run e2e` (admin and storefront) now goes through `e2e/run.mjs`: it runs Playwright and then deletes `.next-e2e` (the Turbopack dev cache, 1 to 3 GB each) whether the run passed or failed, so it no longer piles up on the C: drive. Running `npx playwright test` directly skips the cleanup. The next run rebuilds the cache (a slower first page load).
+
+## Cleanup of unneeded files (2026-11-22)
+
+Safety tag `cleanup-before`; every removal is a separate commit and recoverable from git history (`git show cleanup-before:<path>`). Removed: an empty stray file (`e2e_dummy`) and an unneeded `.gitkeep`; `docs/template-backup/` (copies of the original PharmaLy template pages, which the older entries in this file refer to: they are now only in git history); two one-off Bangla helper scripts (`tools/bangla/wrap_php.py`, `wrap_tsx.py`); six unused template helpers in `admin/src/lib/utils.ts` and the unused `RequestBadge`; the unused `VITE_APP_NAME` key of `api/.env.example`; regenerable output (`.next` of both apps, tsbuildinfo files, PHPUnit cache, generated screenshots and Lighthouse reports, 1.35 GB). `Media/` (licensed stock photos) is no longer tracked by git (the files stay on disk, `Media/` and `Fonts/` are git-ignored); it is still in the older history, which was not rewritten. Kept on purpose: `docs/build-plan.md`, `laravel/pail`, `BROADCAST_CONNECTION`, `BCRYPT_ROUNDS`. Full list and reasons: docs/cleanup-report.md.
