@@ -57,6 +57,8 @@ function LookupFilter({ kind, label, value, onPick }: { kind: "brands" | "generi
   );
 }
 
+const FORMS = ["Tablet", "Capsule", "Syrup", "Suspension", "Injection", "Cream", "Ointment", "Drops", "Inhaler", "Sachet"];
+
 export default function ProductList() {
   const { t } = useI18n();
   const router = useRouter();
@@ -67,6 +69,10 @@ export default function ProductList() {
   const brand = params.get("brand") ?? "";
   const generic = params.get("generic") ?? "";
   const stock = params.get("stock") ?? "";
+  const form = params.get("form") ?? "";
+  const priceMin = params.get("price_min") ?? "";
+  const priceMax = params.get("price_max") ?? "";
+  const sort = params.get("sort") ?? "";
   const pageNo = Math.min(Math.max(Number(params.get("page") ?? "1") || 1, 1), 100);
 
   const [data, setData] = useState<Page<Product> | null>(null);
@@ -85,7 +91,7 @@ export default function ProductList() {
       setLoading(true);
       setError(null);
       api
-        .get<Page<Product>>("products", { search, category_id: category, brand_id: brand, generic_id: generic, stock, rx, page: pageNo })
+        .get<Page<Product>>("products", { search, category_id: category, brand_id: brand, generic_id: generic, stock, rx, form, price_min: priceMin, price_max: priceMax, sort, page: pageNo })
         .then((d) => current && setData(d))
         .catch((e) => current && setError(e instanceof ApiError ? e.message : t("common.loadFailed")))
         .finally(() => current && setLoading(false));
@@ -94,10 +100,10 @@ export default function ProductList() {
       current = false;
       clearTimeout(t0);
     };
-  }, [search, category, rx, brand, generic, stock, pageNo, reloadKey]);
+  }, [search, category, rx, brand, generic, stock, form, priceMin, priceMax, sort, pageNo, reloadKey]);
 
   const go = (next: Record<string, string>) => {
-    const q = new URLSearchParams({ search, category, rx, brand, generic, stock, page: "1", ...next });
+    const q = new URLSearchParams({ search, category, rx, brand, generic, stock, form, price_min: priceMin, price_max: priceMax, sort, page: "1", ...next });
     for (const [k, v] of [...q.entries()]) if (!v || (k === "page" && v === "1")) q.delete(k);
     router.push(`/products${q.toString() ? `?${q}` : ""}`);
   };
@@ -139,6 +145,23 @@ export default function ProductList() {
         <p className="caps text-xs">{t("list.generic")}</p>
         <LookupFilter kind="generics" label={t("list.generic")} value={generic} onPick={(id) => go({ generic: id })} />
       </div>
+      <div className="space-y-1.5">
+        <label htmlFor="flt-form" className="caps text-xs">{t("filter.form")}</label>
+        <select id="flt-form" className="field" value={form} onChange={(e) => go({ form: e.target.value })}>
+          <option value="">{t("list.all")}</option>
+          {FORMS.map((f) => <option key={f} value={f}>{f}</option>)}
+        </select>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1.5">
+          <label htmlFor="flt-pmin" className="caps text-xs">{t("filter.priceMin")}</label>
+          <input id="flt-pmin" key={"min" + priceMin} type="number" min={0} inputMode="decimal" className="field" defaultValue={priceMin} onBlur={(e) => e.currentTarget.value !== priceMin && go({ price_min: e.currentTarget.value })} onKeyDown={(e) => e.key === "Enter" && go({ price_min: e.currentTarget.value })} />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="flt-pmax" className="caps text-xs">{t("filter.priceMax")}</label>
+          <input id="flt-pmax" key={"max" + priceMax} type="number" min={0} inputMode="decimal" className="field" defaultValue={priceMax} onBlur={(e) => e.currentTarget.value !== priceMax && go({ price_max: e.currentTarget.value })} onKeyDown={(e) => e.key === "Enter" && go({ price_max: e.currentTarget.value })} />
+        </div>
+      </div>
       <fieldset className="space-y-1.5">
         <legend className="caps text-xs mb-1.5">{t("p.inStock")}</legend>
         {([["", "list.stockAll"], ["in", "list.stockIn"], ["out", "list.stockOut"]] as const).map(([v, k]) => (
@@ -152,7 +175,7 @@ export default function ProductList() {
         <input type="checkbox" checked={rx === "only"} onChange={(e) => go({ rx: e.target.checked ? "only" : "" })} />
         {t("list.rxOnly")}
       </label>
-      {(brand || generic || stock || category || rx || search) && (
+      {(brand || generic || stock || category || rx || search || form || priceMin || priceMax || sort) && (
         <button className="btn btn-outline btn-sm" onClick={() => router.push("/products")}>{t("list.clear")}</button>
       )}
     </div>
@@ -172,7 +195,15 @@ export default function ProductList() {
         </aside>
 
         <div className="space-y-4 min-w-0">
-          <p className="text-sm text-[var(--ink-soft)] min-h-5" data-testid="result-count">{data ? `${data.total} ${t("list.count")}` : ""}</p>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-sm text-[var(--ink-soft)] min-h-5" data-testid="result-count">{data ? `${data.total} ${t("list.count")}` : ""}</p>
+            <label className="flex items-center gap-2 text-sm">
+              {t("sort.label")}
+              <select className="field !w-auto" value={sort} onChange={(e) => go({ sort: e.target.value })} data-testid="sort">
+                {(["", "price_asc", "price_desc", "newest"] as const).map((v) => <option key={v} value={v}>{t(v ? `sort.${v}` : "sort.relevance")}</option>)}
+              </select>
+            </label>
+          </div>
 
           {error ? (
             <div className="card p-5 text-center space-y-2">
@@ -189,7 +220,7 @@ export default function ProductList() {
           ) : data && data.data.length === 0 ? (
             <p className="text-muted-foreground">{t("list.none")}</p>
           ) : (
-            <div key={pageNo + search + category + brand + generic + stock + rx} data-stagger className={`grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 ${loading ? "opacity-60" : ""}`}>
+            <div key={pageNo + search + category + brand + generic + stock + rx + form + priceMin + priceMax + sort} data-stagger className={`grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 ${loading ? "opacity-60" : ""}`}>
               {data?.data.map((p) => <ProductCard key={p.id} p={p} />)}
             </div>
           )}

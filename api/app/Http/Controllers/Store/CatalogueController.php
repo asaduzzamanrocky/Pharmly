@@ -57,7 +57,7 @@ class CatalogueController extends Controller
         return response()->json($this->catalogue->lookup($type === 'brands' ? 'brand' : 'generic', $data['q'] ?? ''));
     }
 
-    /** GET /api/store/products?search=&category_id=&brand_id=&generic_id=&stock=in|out&rx=only|none&page= */
+    /** GET /api/store/products?search=&category_id=&brand_id=&generic_id=&stock=in|out&rx=only|none&form=&&price_min=&price_max=&sort=relevance|name|price_asc|price_desc|newest&page= */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -67,6 +67,10 @@ class CatalogueController extends Controller
             'generic_id' => ['nullable', 'integer'],
             'stock' => ['nullable', 'in:in,out'],
             'rx' => ['nullable', 'in:only,none'],
+            'form' => ['nullable', 'string', 'max:60'],
+            'price_min' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'price_max' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'sort' => ['nullable', 'in:relevance,name,price_asc,price_desc,newest'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
             // A customer cannot page deeper than this: with a catalogue of tens of thousands, search is the way to find a medicine.
             'page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PAGE],

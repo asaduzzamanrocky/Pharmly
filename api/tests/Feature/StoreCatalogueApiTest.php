@@ -238,4 +238,23 @@ class StoreCatalogueApiTest extends TestCase
 
         $this->getJson('/api/store/products')->assertOk()->assertJsonPath('limited', false)->assertJsonPath('max_page', 100);
     }
+
+    public function test_form_price_range_and_sort_filters(): void
+    {
+        $a = $this->medicine('Alpha', ['dosage_form' => 'Tablet', 'selling_price' => 5]);
+        $b = $this->medicine('Bravo', ['dosage_form' => 'Syrup', 'selling_price' => 50]);
+        $c = $this->medicine('Charlie', ['dosage_form' => 'Tablet', 'selling_price' => 20]);
+        foreach ([$a, $b, $c] as $m) {
+            $this->batch($m, 100);
+        }
+
+        $names = fn (string $qs) => collect($this->getJson('/api/store/products?'.$qs)->assertOk()->json('data'))->pluck('name')->all();
+
+        $this->assertSame(['Alpha', 'Charlie'], $names('form=Tablet'));
+        $this->assertSame(['Bravo', 'Charlie'], $names('price_min=10'));
+        $this->assertSame(['Alpha'], $names('price_max=10'));
+        $this->assertSame(['Bravo', 'Charlie', 'Alpha'], $names('sort=price_desc'));
+        $this->assertSame(['Alpha', 'Charlie', 'Bravo'], $names('sort=price_asc'));
+        $this->getJson('/api/store/products?sort=bogus')->assertStatus(422);
+    }
 }

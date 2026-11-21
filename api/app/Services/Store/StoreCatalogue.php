@@ -90,6 +90,17 @@ class StoreCatalogue
             $q->whereIn('medicines.category_id', $ids);
         }
 
+        if ($form = trim((string) ($filters['form'] ?? ''))) {
+            $q->where('medicines.dosage_form', $form);
+        }
+        // Prices are per smallest unit (one tablet), the same figure the product card shows.
+        if (isset($filters['price_min']) && $filters['price_min'] !== '') {
+            $q->where('medicines.selling_price', '>=', $filters['price_min']);
+        }
+        if (isset($filters['price_max']) && $filters['price_max'] !== '') {
+            $q->where('medicines.selling_price', '<=', $filters['price_max']);
+        }
+
         if (($filters['rx'] ?? null) === 'only') {
             $q->where('medicines.requires_prescription', true);
         } elseif (($filters['rx'] ?? null) === 'none') {
@@ -108,8 +119,15 @@ class StoreCatalogue
             }
         }
 
-        // In stock first, then by name.
-        $page = $q->orderByRaw('CASE WHEN COALESCE(s.stock_qty, 0) > 0 THEN 0 ELSE 1 END')->orderBy('medicines.name')
+        // In stock first, then the chosen order (default: by name).
+        $q->orderByRaw('CASE WHEN COALESCE(s.stock_qty, 0) > 0 THEN 0 ELSE 1 END');
+        match ($filters['sort'] ?? 'relevance') {
+            'price_asc' => $q->orderBy('medicines.selling_price')->orderBy('medicines.name'),
+            'price_desc' => $q->orderByDesc('medicines.selling_price')->orderBy('medicines.name'),
+            'newest' => $q->orderByDesc('medicines.id'),
+            default => $q->orderBy('medicines.name'),
+        };
+        $page = $q
             ->paginate($perPage)->withQueryString();
         $page->getCollection()->transform(fn (Medicine $m) => $this->present($m));
 
