@@ -33,3 +33,16 @@ Production build against the e2e API, page `/products/<id>` of a medicine whose 
 |---|---|---|---|---|---|---|---|---|
 | Medicine detail with description tabs | mobile | 100 | 100 | 100 | 100 | 0.8 s | 0 | 60 ms |
 | Medicine detail with description tabs | desktop | 100 | 100 | 100 | 100 | 0.2 s | 0 | 0 ms |
+
+## Redesign with pictures (2026-11-22)
+
+Production build (`NEXT_DIST_DIR=.next-lh`), e2e API with demo data, Edge, Lighthouse mobile with simulated throttling. Raw JSON in `docs/lighthouse/` (git-ignored).
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|
+| Home | **83-87 (target 90, missed)** | 100 | 100 | 100 | 4.0-4.6 s simulated | 0 | 90 ms |
+| Medicine list | 100 | 100 | 100 | 100 | 0.8 s | 0 | 80 ms |
+| Medicine detail | 100 | 100 | 100 | 100 | 0.8 s | 0 | 60 ms |
+| Checkout (not signed in) | 100 | 100 | 100 | 63 (on purpose: disallowed in robots.txt) | 0.8 s | 0.004 | 40 ms |
+
+**Home miss, honestly:** the real (observed) LCP is 0.32 s and layout shift is 0; the score drops because the simulated slow-4G run charges the hero picture for about 470 KiB downloaded in parallel (five script files about 170 KB, three fonts, the picture). The hero picture itself is 37 KB (limit 200 KB) and is eager with high priority. Three attempts: (1) the Bengali fonts are no longer preloaded (83 to 87); (2) the taka sign U+09F3 was removed from the Hind Siliguri range so English pages stop downloading Bengali fonts for one glyph (the language button label still loads one weight); (3) no further change. Ideas not done: a smaller hero on phones, fewer chunks. First-load JavaScript is under 300 KB.

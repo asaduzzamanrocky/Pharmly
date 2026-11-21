@@ -21,3 +21,13 @@
 - 2026-11-22 | pos-catalogue-descriptions Part 3 (generic monographs: queue, editor, openFDA drafts, storefront tabs, POS panel) | see git log | backend 850, admin e2e 19-monographs 3/3, storefront e2e 09-monographs 2/2
 - 2026-11-22 | pos-catalogue-descriptions Part 4 (photos: receiving step with camera, missing report, source note, folder import) | see git log | backend photos tests 17, admin e2e 20-photos-part4 2/2
 - 2026-11-22 | pos-catalogue-descriptions Part 5 (docs, Bangla review pack regenerated, e2e, Lighthouse for the medicine page) | see git log | backend 854, storefront e2e 37/37, admin e2e 57/57, Lighthouse detail page 100/100/100/100
+
+## Storefront assets and redesign: what existed, what was added, what is still missing (2026-11-22)
+
+Inspected before building (Part 6 of docs/prompts/storefront-assets-redesign.md).
+
+Already there: header with top bar and mobile drawer from editable menus, footer with licence, home sections from the published config, product list with category / brand / generic / stock / Rx filters, product page with tabs, alternatives and JSON-LD, cart page, checkout (pickup and delivery zones), order page and tracking by order number + phone (rate limited, no login), account (phone + password, OTP verify and reset), addresses, order history, prescriptions upload, medicine requests, refill reminders (opt-in), contact page, 404, sitemap, robots, Open Graph image, GSAP motion (reduced motion aware), English / Bangla.
+
+Added in this work: Hidophin headings (licence to confirm), optimised brand pictures and a lazy Lottie, brand library chooser in the admin editor, promo banner / call-outs / dosage-form tiles sections, hero with live search suggestions, cart drawer, sticky mobile bottom bar, 404 search box, dosage form and price range filters, API `sort` parameter (name, price, newest) with a sort box, Pharmacy structured data on the home page, order-success art.
+
+Still missing (recorded as defaults in docs/decisions.md and docs/remaining-work.md): cart saved on the server for signed-in customers (the cart stays in the browser); sign-in by phone OTP alone (password plus OTP verification and reset exist; OTP-only sign-in needs a real SMS gateway to be meaningful); OTP-protected tracking (order number + phone with rate limit stays); analytics (none is installed, so there is no consent banner to build); GSAP page transitions (not added: calm pages stay untouched); manufacturer filter (manufacturers are the brands: the brand filter does it).

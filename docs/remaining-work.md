@@ -53,3 +53,10 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 5. Run the MySQL trigger SQL on the real MySQL 8 (it passes on MariaDB 10.4 and SQLite only); XAMPP's own MariaDB on the development PC needs the manual start command in docs/setup.md.
 6. Add the optional medicine-list `sort` parameter if the owner asks; monitoring and alerting on the VPS; encrypted off-site backups; Bangla for the admin screens that still show English (the review pack `docs/bangla-review.csv` is ready for the Bangla reviewer, nothing from it is applied yet).
 7. Real SMS delivery reports, customer dues shown to linked accounts (open Phase 4 items).
+
+## Storefront redesign: still to do
+
+- Confirm the Hidophin licence allows web embedding and use for several clients (docs/licences.md); keep the repository private until then.
+- Saved cart for signed-in customers (API + sync).
+- OTP-only sign-in and OTP-protected tracking (after a real SMS gateway exists).
+- Consent-based analytics, if the owner wants any.

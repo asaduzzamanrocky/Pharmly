@@ -784,3 +784,12 @@ Safety tag `cleanup-before`; every removal is a separate commit and recoverable 
 - **New section types:** `promo_banner` (repeatable), `callouts` and `form_tiles` (once each), edited in Storefront > Home. The animation for the empty cart and order confirmation is a theme field (Admin only; "none" shows a plain drawing).
 - **Fonts:** Hidophin for Latin headings and brand only (two weights, Bold preloaded); body stays Montserrat, Bangla stays Hind Siliguri. Licence needs owner confirmation (docs/licences.md).
 - No stock, money, controlled-drug, prescription or delivery rule was changed.
+
+## Storefront redesign: defaults chosen (Part 6)
+
+- **Manufacturer filter = brand filter.** The medicines table has no manufacturer column; manufacturers are stored as brands. No new column.
+- **Sort:** `sort=relevance|name|price_asc|price_desc|newest` on `GET /api/store/products`. In-stock items always come first. Price sort is by price per smallest unit.
+- **Tracking stays order number + phone** (rate limited, signed invoice links). Phone-OTP tracking and OTP-only sign-in are not built: they need a real SMS gateway to be meaningful and the fake driver only logs codes. Safe default, easy to add later behind `MessageProvider`.
+- **Saved cart for signed-in customers is not built**; the cart stays in the browser. It would change nothing about stock or money, so it is queued in docs/remaining-work.md.
+- **Analytics:** none installed; if one is added later it must load only after consent.
+- **Structured data:** the home page emits `Pharmacy` JSON-LD from shop settings only (name, address, phone, e-mail, logo, map, licence, social). Nothing is invented: empty fields are left out; no ratings or reviews.
