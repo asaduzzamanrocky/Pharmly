@@ -24,3 +24,12 @@ First run: medicine list on mobile scored performance 79 with a layout shift of 
 - The language button's accessible name starts with its visible text ("বাংলা - Switch language").
 
 How to repeat: build with `NEXT_DIST_DIR=.next-lh`, run `next start -p 3011` against the e2e API (`node e2e/api-server.mjs`), then `npx lighthouse http://localhost:3011/ --preset=desktop` (omit the preset for mobile). The JSON reports are in `docs/lighthouse/` (git-ignored).
+
+## Medicine page with a reviewed description and tabs (2026-11-22)
+
+Production build against the e2e API, page `/products/<id>` of a medicine whose generic has a reviewed description (overview, indications, dosage, warnings, storage; plus the always-present Pack and price, Manufacturer and Other brands tabs).
+
+| Page | Mode | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|---|
+| Medicine detail with description tabs | mobile | 100 | 100 | 100 | 100 | 0.8 s | 0 | 60 ms |
+| Medicine detail with description tabs | desktop | 100 | 100 | 100 | 100 | 0.2 s | 0 | 0 ms |
