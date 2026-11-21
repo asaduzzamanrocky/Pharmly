@@ -5,6 +5,7 @@ import RequestMedicine from "@/components/RequestMedicine";
 import ProductCard from "@/components/ProductCard";
 import { RxBadge, StockBadge } from "@/components/Badges";
 import PageHeader from "@/components/PageHeader";
+import ProductTabs from "@/components/ProductTabs";
 import { taka, useI18n, type Key } from "@/lib/i18n";
 import { useShop } from "@/lib/useShop";
 import ContactButtons from "@/components/ContactButtons";
@@ -63,6 +64,8 @@ export default function ProductView({ p }: { p: Product }) {
           {p.can_request && !p.store_only && <RequestMedicine medicine={{ id: p.id, name: p.name }} />}
         </div>
       </div>
+
+      {!p.store_only && <ProductTabs p={p} />}
 
       {!p.in_stock && !p.store_only && (
         <section className="space-y-3">

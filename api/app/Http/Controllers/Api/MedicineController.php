@@ -113,6 +113,10 @@ class MedicineController extends Controller
             'reorder_level' => ['nullable', 'integer', 'min:0'],
             'is_online' => ['boolean'],
             'is_active' => ['boolean'],
+            // optional brand-level texts (shown on the storefront only together with a reviewed generic monograph, except the pack details)
+            'short_description' => ['nullable', 'string', 'max:1000'],
+            'pack_details' => ['nullable', 'string', 'max:1000'],
+            'storage_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $data = array_filter($data, fn ($v, $k) => ! (in_array($k, ['units_per_strip', 'strips_per_box'], true) && $v === null), ARRAY_FILTER_USE_BOTH);
@@ -153,6 +157,9 @@ class MedicineController extends Controller
             'reorder_level' => ['nullable', 'integer', 'min:0'],
             'is_online' => ['boolean'],
             'is_active' => ['boolean'],
+            'short_description' => ['nullable', 'string', 'max:1000'],
+            'pack_details' => ['nullable', 'string', 'max:1000'],
+            'storage_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $data = array_filter($data, fn ($v, $k) => ! (in_array($k, ['units_per_strip', 'strips_per_box'], true) && $v === null), ARRAY_FILTER_USE_BOTH);

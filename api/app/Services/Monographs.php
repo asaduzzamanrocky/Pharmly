@@ -8,6 +8,7 @@ use App\Models\GenericMonograph;
 use App\Models\Medicine;
 use App\Models\User;
 use App\Support\SafeHtml;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -228,7 +229,7 @@ class Monographs
      *
      * @param  array{status?:?string,q?:?string,priority?:?bool,per_page?:int}  $f
      */
-    public function queue(array $f): \Illuminate\Pagination\LengthAwarePaginator
+    public function queue(array $f): LengthAwarePaginator
     {
         $since = now()->subDays(90);
         $sales = DB::table('sale_items')->join('sales', 'sales.id', '=', 'sale_items.sale_id')->join('medicines', 'medicines.id', '=', 'sale_items.medicine_id')

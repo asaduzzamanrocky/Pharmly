@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { serverGet } from "@/lib/api";
 import type { Product } from "@/lib/types";
@@ -7,7 +8,9 @@ import ProductView from "@/components/ProductView";
 type Props = { params: Promise<{ id: string }> };
 
 async function load(id: string) {
-  return /^\d+$/.test(id) ? serverGet<Product>(`products/${id}`) : null;
+  // the visitor's language: the reviewed description comes in Bangla where a Bangla text exists
+  const lang = (await cookies()).get("lang")?.value === "bn" ? "bn" : "en";
+  return /^\d+$/.test(id) ? serverGet<Product>(`products/${id}`, undefined, lang) : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -19,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${p.name} ${detail}`.trim(),
     alternates: { canonical: `/products/${p.id}` },
-    description: `Buy ${p.name}${p.generic_name ? ` (${p.generic_name})` : ""} online. ${p.in_stock ? "In stock." : "Currently out of stock."}`,
+    description: (p.description?.sections.find((s) => s.key === "overview")?.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160)) || `Buy ${p.name}${p.generic_name ? ` (${p.generic_name})` : ""} online. ${p.in_stock ? "In stock." : "Currently out of stock."}`,
   };
 }
 
@@ -34,6 +37,8 @@ export default async function ProductPage({ params }: Props) {
     "@type": "Product",
     name: [p.name, p.strength].filter(Boolean).join(" "),
     category: p.category?.name,
+    // the reviewed overview only: nothing is claimed for a medicine without a reviewed description
+    description: p.description?.sections.find((s) => s.key === "overview")?.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || undefined,
     brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
     offers: {
       "@type": "Offer",

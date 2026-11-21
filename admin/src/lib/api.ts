@@ -218,6 +218,9 @@ export interface Medicine {
   strips_per_box: number;
   is_online: boolean;
   is_active: boolean;
+  short_description?: string | null;
+  pack_details?: string | null;
+  storage_note?: string | null;
   brand?: Brand | null;
   category?: Category | null;
   unit?: Unit | null;

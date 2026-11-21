@@ -10,6 +10,7 @@ use App\Models\Medicine;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
 use App\Services\MedicineImages;
+use App\Services\Monographs;
 use App\Services\PosSearchService;
 use App\Support\Lang;
 use App\Support\Money;
@@ -328,12 +329,38 @@ class StoreCatalogue
             'packs' => $packs,
         ];
 
+        if ($detail) {
+            // Facts from the catalogue are always shown. The DESCRIPTION (generic monograph, and the brand texts that go with it) only when a Pharmacist or an
+            // Admin has marked the monograph reviewed: a draft is never shown to customers.
+            $data['facts'] = ['manufacturer' => $m->brand?->name, 'pack_details' => $m->pack_details];
+            $desc = $m->generic_id ? app(Monographs::class)->publicFor($m, Lang::normalize(app()->getLocale())) : null;
+            if ($desc) {
+                $desc['short_description'] = $m->short_description;
+                $desc['storage_note'] = $m->storage_note;
+            }
+            $data['description'] = $desc;
+            $data['other_brands'] = $m->generic_id ? $this->otherBrands($m) : [];
+        }
+
         if ($detail && $stock <= 0) {
             $data['alternatives'] = $this->alternatives($m);
             $data['alternatives_note'] = $rx ? 'Prescription medicine: a pharmacist will confirm any substitute.' : null;
         }
 
         return $data;
+    }
+
+    /** Other brands of the same generic, from the catalogue (the usual visibility rules: not controlled, not held by the review gate). @return list<array<string,mixed>> */
+    private function otherBrands(Medicine $m): array
+    {
+        return $this->query(inStockOnly: false, onlineOnly: false)
+            ->where('medicines.generic_id', $m->generic_id)->where('medicines.id', '!=', $m->id)
+            ->orderByRaw('CASE WHEN COALESCE(s.stock_qty, 0) > 0 THEN 0 ELSE 1 END')->orderBy('medicines.name')->limit(12)->get()
+            ->map(function (Medicine $o) {
+                $p = $this->present($o);
+
+                return ['id' => $p['id'], 'name' => $p['name'], 'strength' => $p['strength'], 'dosage_form' => $p['dosage_form'], 'brand' => $p['brand'], 'packs' => $p['packs'], 'in_stock' => $p['in_stock'], 'price_per_unit' => $p['price_per_unit']];
+            })->all();
     }
 
     /** Sellable stock (smallest units) per medicine id. */

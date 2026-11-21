@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\MedicineImageController;
 use App\Http\Controllers\Api\MedicineImportController;
 use App\Http\Controllers\Api\MedicineRequestController;
+use App\Http\Controllers\Api\MonographController;
 use App\Http\Controllers\Api\OnlineOrderController;
 use App\Http\Controllers\Api\PackReviewController;
 use App\Http\Controllers\Api\PosController;
@@ -106,6 +107,14 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 
     Route::get('pos/search', [PosController::class, 'search']);
     Route::get('pos/suggested', [PosController::class, 'suggested']);
+    // Generic monographs (drug-reference texts): Admin / Manager / Pharmacist read; Admin / Pharmacist edit, review and import (checked inside).
+    Route::get('monographs', [MonographController::class, 'index']);
+    Route::post('monographs/bulk-review', [MonographController::class, 'bulkReview']);
+    Route::post('monographs/import-openfda', [MonographController::class, 'importOpenFda'])->middleware('throttle:6,1');
+    Route::get('monographs/generic/{generic}', [MonographController::class, 'show']);
+    Route::put('monographs/generic/{generic}', [MonographController::class, 'update']);
+    Route::post('monographs/generic/{generic}/review', [MonographController::class, 'review']);
+    Route::get('pos/medicines/{medicine}/monograph', [MonographController::class, 'forPos']);
     Route::get('catalogue/search', [CatalogueController::class, 'search']);
     Route::get('catalogue/similar', [CatalogueController::class, 'similar']);
     Route::post('catalogue/medicines', [CatalogueController::class, 'store']);

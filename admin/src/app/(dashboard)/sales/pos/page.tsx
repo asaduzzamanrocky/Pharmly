@@ -1,6 +1,7 @@
 "use client";
 
 import { useLang } from "@/lib/i18n";
+import DescriptionDialog from "@/components/pos/DescriptionDialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -138,6 +139,7 @@ function MedicineCard({
   onSimilar: (m: PosMedicine) => void;
 }) {
   const { t } = useLang();
+  const [showInfo, setShowInfo] = useState(false);
   return (
     <div className={cn("bg-card rounded-2xl border border-border p-3.5 flex flex-col gap-2.5", !m.in_stock && "bg-muted/30")}>
       <div className="flex items-start justify-between gap-2">
@@ -151,6 +153,8 @@ function MedicineCard({
         </div>
         <div className="flex gap-1 shrink-0"><Badges m={m} /></div>
       </div>
+      <button type="button" onClick={() => setShowInfo(true)} className="self-start text-[11px] font-semibold text-accent hover:underline" data-testid="pos-info">{t("Description")}</button>
+      <DescriptionDialog medicine={showInfo ? m : null} onClose={() => setShowInfo(false)} />
 
       {m.in_stock ? (
         <>

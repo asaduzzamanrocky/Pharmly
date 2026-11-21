@@ -39,6 +39,27 @@ export interface Product {
   alt_level?: 1 | 2;
   alternatives?: Product[];
   alternatives_note?: string | null;
+  /** Catalogue facts, always present on a detail page. */
+  facts?: { manufacturer: string | null; pack_details: string | null };
+  /** The reviewed generic description (null unless a pharmacist reviewed it). Other brands of the generic come from the catalogue. */
+  description?: MedicineDescription | null;
+  other_brands?: { id: number; name: string; strength: string; dosage_form: string; brand: string | null; packs: Pack[]; in_stock: boolean; price_per_unit: string | null }[];
+}
+
+export interface DescSection {
+  key: string;
+  title: string;
+  html: string;
+}
+
+export interface MedicineDescription {
+  generic: string;
+  notice: string | null;
+  source: string | null;
+  sections: DescSection[];
+  components: { generic: string; notice: string | null; sections: DescSection[] }[];
+  short_description?: string | null;
+  storage_note?: string | null;
 }
 
 export interface Category {

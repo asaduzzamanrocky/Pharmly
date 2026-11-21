@@ -42,12 +42,16 @@ interface MedicineForm {
   is_controlled: boolean;
   is_online: boolean;
   is_active: boolean;
+  short_description: string;
+  pack_details: string;
+  storage_note: string;
 }
 
 const emptyForm: MedicineForm = {
   name: "", generic_name: "", brand_id: "", category_id: "", dosage_form: "Tablet", strength: "",
   unit_id: "", barcode: "", mrp: "", selling_price: "", tax_rate: "0", reorder_level: "10", units_per_strip: "1", strips_per_box: "1",
   requires_prescription: false, is_controlled: false, is_online: false, is_active: true,
+  short_description: "", pack_details: "", storage_note: "",
 };
 
 function toForm(m: Medicine): MedicineForm {
@@ -70,6 +74,9 @@ function toForm(m: Medicine): MedicineForm {
     is_controlled: m.is_controlled,
     is_online: m.is_online,
     is_active: m.is_active,
+    short_description: m.short_description ?? "",
+    pack_details: m.pack_details ?? "",
+    storage_note: m.storage_note ?? "",
   };
 }
 
@@ -94,6 +101,9 @@ function toPayload(f: MedicineForm) {
     is_controlled: f.is_controlled,
     is_online: f.is_online,
     is_active: f.is_active,
+    short_description: f.short_description.trim() || null,
+    pack_details: f.pack_details.trim() || null,
+    storage_note: f.storage_note.trim() || null,
   };
 }
 
@@ -490,6 +500,21 @@ export default function MedicinesPage() {
                 <Input id="strips_per_box" type="number" min="1" value={form.strips_per_box} onChange={(e) => set("strips_per_box", e.target.value)} placeholder="e.g. 10 strips" />
                 <p className="text-[11px] text-muted-foreground mt-1">1 = not sold by box</p>
                 <FieldError message={errors.strips_per_box} />
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="pack_details">Pack details (optional)</Label>
+                <Input id="pack_details" value={form.pack_details} onChange={(e) => set("pack_details", e.target.value)} placeholder="e.g. 10 strips of 10 tablets" />
+                <FieldError message={errors.pack_details} />
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="short_description">Short description of this brand (optional, shown with a reviewed generic text)</Label>
+                <Input id="short_description" value={form.short_description} onChange={(e) => set("short_description", e.target.value)} />
+                <FieldError message={errors.short_description} />
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="storage_note">Storage note of this brand (optional)</Label>
+                <Input id="storage_note" value={form.storage_note} onChange={(e) => set("storage_note", e.target.value)} />
+                <FieldError message={errors.storage_note} />
               </div>
               <div>
                 <Label htmlFor="barcode">Barcode</Label>
