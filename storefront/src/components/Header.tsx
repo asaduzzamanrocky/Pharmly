@@ -196,11 +196,11 @@ export default function Header({ shop, menu: items, preview = false, announcemen
 
       <div className="sf-header__main bg-white border-b border-[var(--line)]">
         <div className="container-x flex items-center gap-4 py-3 md:py-4">
-          <Link href="/" className="sf-header__logo flex items-center gap-2 min-w-0 shrink-0">
+          <Link href="/" className="sf-header__logo flex items-center gap-2 min-w-0 shrink">
             {shop?.logo_url && (
               // fixed height and width: the logo never moves the page when it loads
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={shop.logo_url} alt="" width={96} height={32} className="h-8 w-24 object-contain object-left shrink-0" data-testid="shop-logo" />
+              <img src={shop.logo_url} alt="" width={96} height={32} className="h-8 w-16 sm:w-24 object-contain object-left shrink-0" data-testid="shop-logo" />
             )}
             <span className="font-display font-bold text-lg uppercase tracking-wider text-[#2b2b2b] truncate max-w-[9rem] sm:max-w-[16rem]" data-testid="header-name">{shopName(shop, lang)}</span>
           </Link>

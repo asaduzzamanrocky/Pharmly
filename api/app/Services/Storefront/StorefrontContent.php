@@ -532,6 +532,7 @@ class StorefrontContent
             ['medicine_row', ['title_en' => 'Available now', 'title_bn' => '', 'source' => 'newest', 'limit' => 8, 'medicine_ids' => [], 'category_id' => null, 'brand_id' => null]],
             ['promo_banner', $pair('title', 'Delivery to your door') + $pair('text', 'Delivery charges and times depend on your area. You can also collect your order from the pharmacy.') + $pair('button', 'Delivery information') + ['link' => '/delivery-information', 'image' => 'brand:pharmacy-shelves-white', 'align' => 'left']],
             ['request_banner', ['title_en' => "Can't find your medicine?", 'title_bn' => '', 'text_en' => 'Tell us what you need and we will contact you when it is available.', 'text_bn' => '', 'button_en' => 'Request a medicine', 'button_bn' => '']],
+            ['delivery_strip', $pair('text', 'Track any order with its order number and your phone number.')],
             ['contact_hours', ['title_en' => 'Visit or call us', 'title_bn' => '']],
         ];
         unset($e);
