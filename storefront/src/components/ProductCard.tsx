@@ -4,28 +4,18 @@ import Link from "next/link";
 import { taka, useI18n } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import MedicineImage from "@/components/MedicineImage";
+import { RxBadge, StockBadge } from "@/components/Badges";
 
-export function StockBadge({ p }: { p: Product }) {
-  const { t } = useI18n();
-  if (p.store_only) return <span className="text-xs font-medium text-muted-foreground">{t("p.storeOnly")}</span>;
-  if (!p.in_stock) return <span className="text-xs font-medium text-destructive">{t("p.out")}</span>;
-  if (p.low_stock) return <span className="text-xs font-medium text-warning">{t("p.low")}</span>;
-  return <span className="text-xs font-medium text-success">{t("p.inStock")}</span>;
-}
-
-export function RxBadge() {
-  const { t } = useI18n();
-  return <span className="inline-block rounded bg-destructive/10 text-destructive text-[11px] font-semibold px-1.5 py-0.5">{t("p.rx")}</span>;
-}
+export { StockBadge, RxBadge };
 
 export default function ProductCard({ p }: { p: Product }) {
   const { t } = useI18n();
   const cheapest = p.packs[0];
 
   return (
-    <Link href={`/products/${p.id}`} className="card p-3 flex flex-col gap-1.5 hover:shadow-md transition-shadow">
-      <MedicineImage p={p} size="card" />
-      <p className="font-semibold leading-tight">{p.name}</p>
+    <Link href={`/products/${p.id}`} className="card sf-card p-3 flex flex-col gap-1.5" data-testid="product-card" data-reveal-item>
+      <div className="sf-card__image"><MedicineImage p={p} size="card" /></div>
+      <p className="font-semibold leading-tight text-[#2b2b2b]">{p.name}</p>
       <p className="text-xs text-muted-foreground">
         {[p.strength, p.dosage_form].filter(Boolean).join(" · ")}
         {p.generic_name ? ` — ${p.generic_name}` : ""}

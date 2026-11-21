@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { CartProvider } from "@/lib/cart";
@@ -9,10 +10,30 @@ import { loadConfig } from "@/lib/config";
 import type { ShopSettings } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import AnnouncementBar from "@/components/AnnouncementBar";
-import PreviewBanner from "@/components/PreviewBanner";
+import MotionLoader from "@/components/motion/MotionLoader";
 import { shopName } from "@/lib/shop";
 import { siteUrl } from "@/lib/site";
+
+// Self-hosted fonts (files from the npm packages, copied into the build by next/font): no call to Google at run time, which also fits the CSP.
+const montserrat = localFont({
+  src: "../../node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2",
+  weight: "100 900",
+  variable: "--font-montserrat",
+  display: "swap",
+  fallback: ["system-ui", "Segoe UI", "sans-serif"],
+});
+// Hind Siliguri only for Bangla letters; Latin text uses Montserrat.
+const hind = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/hind-siliguri/files/hind-siliguri-bengali-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/hind-siliguri/files/hind-siliguri-bengali-600-normal.woff2", weight: "600" },
+    { path: "../../node_modules/@fontsource/hind-siliguri/files/hind-siliguri-bengali-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-hind",
+  display: "swap",
+  declarations: [{ prop: "unicode-range", value: "U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC" }],
+  fallback: ["Nirmala UI", "sans-serif"],
+});
 
 const DEFAULT_DESCRIPTION = "Order genuine medicines online from a licensed pharmacy and get them delivered to your door.";
 
@@ -53,24 +74,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   // Colours come from the config as #rrggbb (checked by the API and again here); they only set CSS variables.
   const style = {
-    "--primary": brand_color,
+    "--brand": brand_color,
     "--accent": accent_color,
-    "--accent-foreground": brand_color,
     "--btn-radius": button_style === "square" ? "0.125rem" : "0.5rem",
     fontSize: `${Math.round(Math.max(0.9, Math.min(1.15, font_scale)) * 100)}%`,
   } as React.CSSProperties;
 
   return (
-    <html lang={lang} style={style} data-button={button_style}>
+    <html lang={lang} style={style} data-button={button_style} className={`${montserrat.variable} ${hind.variable}`}>
       <body className="min-h-screen flex flex-col antialiased">
         <I18nProvider initial={lang}>
           <AuthProvider>
             <CartProvider>
-              {preview && <PreviewBanner />}
-              {announcement && announcement.type === "announcement" && <AnnouncementBar text={announcement.text} link={announcement.link} />}
-              <Header shop={shop} menu={config.menus.header} />
-              <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-5">{children}</main>
+              <Header shop={shop} menu={config.menus.header} preview={preview} announcement={announcement && announcement.type === "announcement" ? { text: announcement.text, link: announcement.link } : null} />
+              <main className="flex-1 w-full container-x py-6">{children}</main>
               <Footer shop={shop} menu={config.menus.footer} />
+              <MotionLoader />
             </CartProvider>
           </AuthProvider>
         </I18nProvider>

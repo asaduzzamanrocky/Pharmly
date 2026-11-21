@@ -25,8 +25,8 @@ export default function ContactButtons({ shop, className = "", tone = "dark" }: 
 
   if (!shop || (!shop.phone_tel && !shop.whatsapp_link)) return null;
 
-  const base = "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold border";
-  const call = tone === "dark" ? "border-white/40 text-primary-foreground hover:bg-white/10" : "border-primary/40 text-primary hover:bg-primary/5";
+  const base = "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs uppercase tracking-wider font-semibold border";
+  const call = tone === "dark" ? "border-white/40 text-primary-foreground hover:bg-white/10" : "border-primary text-primary hover:bg-primary hover:text-primary-foreground";
   const wa = "bg-[#25D366] border-[#25D366] text-[#053b1c] hover:brightness-95";
 
   return (

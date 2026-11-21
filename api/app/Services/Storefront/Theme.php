@@ -8,7 +8,7 @@ namespace App\Services\Storefront;
  */
 class Theme
 {
-    public const DEFAULTS = ['brand_color' => '#003032', 'accent_color' => '#c9f15a', 'button_style' => 'rounded', 'font_scale' => 1.0];
+    public const DEFAULTS = ['brand_color' => '#c8323c', 'accent_color' => '#fff1f0', 'button_style' => 'square', 'font_scale' => 1.0];
 
     public const STYLES = ['square', 'rounded'];
 
@@ -30,7 +30,7 @@ class Theme
             if (array_key_exists($k, $in)) {
                 $hex = $this->hex($in[$k]);
                 if ($hex === null) {
-                    $errors["theme.$k"] = 'Use a colour like #003032.';
+                    $errors["theme.$k"] = 'Use a colour like #c8323c.';
                 } else {
                     $out[$k] = $hex;
                 }

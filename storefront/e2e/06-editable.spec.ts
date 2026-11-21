@@ -73,7 +73,7 @@ test("header and footer links come from the config, with a level under a link, a
     await page.goto("/");
     await expect(page.locator("header").getByRole("link", { name: "E2E Shop" })).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 30_000 });
-  await expect(page.locator("header").getByRole("link", { name: "E2E Child", includeHidden: true })).toHaveAttribute("href", "/track");
+  await expect(page.locator("header").getByRole("link", { name: "E2E Child", includeHidden: true }).first()).toHaveAttribute("href", "/track");
   await expect(page.locator("footer").getByRole("link", { name: "E2E Footer Link" })).toHaveAttribute("href", "/about");
   for (const type of ["hero", "contact_hours"]) await expect(page.locator(`[data-section="${type}"]`)).toHaveCount(1);
 });
@@ -151,7 +151,7 @@ test("the theme colours from the config reach the page as CSS variables, and the
   await publish(request, { sections: [hero("E2E Theme Page")], theme: { brand_color: "#1a365d", accent_color: "#bfe3ff", button_style: "square", font_scale: 1.1 } });
   await expect(async () => {
     await page.goto("/");
-    await expect(page.locator("html")).toHaveCSS("--primary", "#1a365d", { timeout: 1000 });
+    await expect(page.locator("html")).toHaveCSS("--brand", "#1a365d", { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
   await expect(page.locator("html")).toHaveAttribute("data-button", "square");
   await expect(page.locator("html")).toHaveCSS("--accent", "#bfe3ff");

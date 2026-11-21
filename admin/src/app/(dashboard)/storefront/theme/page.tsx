@@ -47,7 +47,7 @@ export default function ThemeEditor() {
         <input type="color" aria-label={t(label)} value={isHex(theme[key]) ? theme[key] : "#000000"} onChange={(e) => setTheme({ ...theme, [key]: e.target.value })} className="h-10 w-12 rounded border border-border" />
         <Input id={key} value={theme[key]} data-testid={key} onChange={(e) => setTheme({ ...theme, [key]: e.target.value })} className="max-w-[9rem]" />
         <span className={`text-xs ${ok ? "text-success" : "text-destructive"}`} data-testid={`${key}-contrast`}>
-          {ratio !== null ? `${ratio.toFixed(1)} : 1 ${ok ? "OK" : t("too low")}` : t("Use a colour like #003032")}
+          {ratio !== null ? `${ratio.toFixed(1)} : 1 ${ok ? "OK" : t("too low")}` : t("Use a colour like #c8323c")}
         </span>
       </div>
       <p className="text-[11px] text-muted-foreground">{t(help)}</p>
@@ -92,14 +92,14 @@ export default function ThemeEditor() {
 
         <div className="rounded-lg border border-border p-4 space-y-3" data-testid="theme-preview" style={{ fontSize: `${theme.font_scale}rem` }}>
           <p className="text-xs text-muted-foreground">{t("Preview")}</p>
-          <div className="rounded-lg p-4" style={{ background: isHex(theme.brand_color) ? theme.brand_color : "#003032", color: "#fff" }}>
+          <div className="rounded-lg p-4" style={{ background: isHex(theme.brand_color) ? theme.brand_color : "#c8323c", color: "#fff" }}>
             <p className="font-bold">{t("Genuine medicines, delivered to your door")}</p>
             <p className="opacity-80 text-sm">{t("Order online from a licensed pharmacy.")}</p>
-            <span className="inline-block mt-2 px-4 py-2 font-semibold text-sm" style={{ background: isHex(theme.accent_color) ? theme.accent_color : "#c9f15a", color: isHex(theme.brand_color) ? theme.brand_color : "#003032", borderRadius: radius }}>{t("Shop medicines")}</span>
+            <span className="inline-block mt-2 px-4 py-2 font-semibold text-sm" style={{ background: isHex(theme.accent_color) ? theme.accent_color : "#fff1f0", color: isHex(theme.brand_color) ? theme.brand_color : "#c8323c", borderRadius: radius }}>{t("Shop medicines")}</span>
           </div>
           <div className="flex gap-2">
-            <span className="px-4 py-2 text-sm font-semibold" style={{ background: isHex(theme.brand_color) ? theme.brand_color : "#003032", color: "#fff", borderRadius: radius }}>{t("Add to cart")}</span>
-            <span className="px-4 py-2 text-sm font-semibold border" style={{ color: isHex(theme.brand_color) ? theme.brand_color : "#003032", borderRadius: radius }}>{t("Details")}</span>
+            <span className="px-4 py-2 text-sm font-semibold" style={{ background: isHex(theme.brand_color) ? theme.brand_color : "#c8323c", color: "#fff", borderRadius: radius }}>{t("Add to cart")}</span>
+            <span className="px-4 py-2 text-sm font-semibold border" style={{ color: isHex(theme.brand_color) ? theme.brand_color : "#c8323c", borderRadius: radius }}>{t("Details")}</span>
           </div>
         </div>
         {(!brandOk || !accentOk) && <p className="text-sm text-destructive" role="alert">{t("These colours make some text hard to read. Saving will be refused until the contrast is high enough.")}</p>}

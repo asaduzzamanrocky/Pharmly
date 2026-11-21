@@ -51,3 +51,12 @@ Also: **do not ship the development test catalogue** (unknown licence, see `docs
 7. Whether the **SIL OFL** font may be embedded in PDFs and receipts we give to customers (normally yes: OFL allows embedding; keep the licence file).
 8. Brand and trademark: names such as "bKash", "Nagad", "Pathao" shown in the product.
 9. The shop's own legal duties for **storing prescription images and customer phone numbers** (privacy law, DGDA record keeping, retention periods): the retention settings in the system are technical, the right numbers are legal.
+
+## Storefront restyle: fonts, GSAP and the design reference
+
+| Item | Licence | Shipped? | Note |
+|---|---|---|---|
+| **GSAP** (`gsap`, `@gsap/react`, ScrollTrigger) | GreenSock Standard "no charge" licence, https://gsap.com/standard-license | Yes (in the storefront bundle) | Free for commercial use, including the plugins used here. It is NOT free to use GSAP inside a product that competes with Webflow-style visual animation builders; a pharmacy shop is not that. Re-read the licence when the use changes. |
+| **Montserrat** (`@fontsource-variable/montserrat`) | SIL Open Font License 1.1 | Yes, self-hosted through `next/font` | No call to Google at run time. |
+| **Hind Siliguri** (`@fontsource/hind-siliguri`, Bengali subset) | SIL Open Font License 1.1 | Yes, self-hosted | Same font family the invoices already use. |
+| **"Schön" HTML template** (Envato) | Envato licence | **No.** Design reference only | Unzipped into `design-reference/` (git-ignored). No CSS, JS, font, icon or image of it is copied; the look was rebuilt in React + Tailwind. |

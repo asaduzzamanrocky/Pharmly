@@ -53,7 +53,7 @@ class StorefrontEditorTest extends TestCase
         $this->assertContains('request_banner', $types);
         $this->assertNotEmpty($res->json('menus.header'));
         $this->assertNotEmpty($res->json('menus.footer'));
-        $this->assertSame('#003032', $res->json('theme.brand_color'));
+        $this->assertSame('#c8323c', $res->json('theme.brand_color'));
         $this->assertStringContainsString('max-age=10', (string) $res->headers->get('Cache-Control'));
         $this->assertSame(1, StorefrontVersion::where('status', 'published')->count());
         $this->assertSame(1, StorefrontVersion::where('status', 'draft')->count());
@@ -79,7 +79,7 @@ class StorefrontEditorTest extends TestCase
         $this->save(['seo' => ['default_title_en' => 'Hello']], $manager)->assertForbidden();
         // sending the unchanged values back is not a change
         $this->save(['theme' => Theme::DEFAULTS], $manager)->assertOk();
-        $this->assertSame('#003032', $this->asStaff($manager)->getJson('/api/storefront/draft')->json('theme.brand_color'));
+        $this->assertSame('#c8323c', $this->asStaff($manager)->getJson('/api/storefront/draft')->json('theme.brand_color'));
     }
 
     // ---- validation and sanitising ----
@@ -135,7 +135,7 @@ class StorefrontEditorTest extends TestCase
         $this->save(['theme' => ['font_scale' => 2]], $admin)->assertUnprocessable()->assertJsonValidationErrors('theme.font_scale');
         $this->save(['theme' => ['button_style' => 'pill']], $admin)->assertUnprocessable()->assertJsonValidationErrors('theme.button_style');
         $this->save(['theme' => ['brand_color' => '#1a365d', 'accent_color' => '#bfe3ff', 'button_style' => 'square', 'font_scale' => 1.1]], $admin)->assertOk()->assertJsonPath('theme.brand_color', '#1a365d');
-        $this->assertGreaterThan(4.5, (new Theme)->contrast('#003032', '#ffffff'));
+        $this->assertGreaterThan(4.5, (new Theme)->contrast('#c8323c', '#ffffff'));
     }
 
     // ---- draft, publish, restore ----
@@ -334,7 +334,7 @@ class StorefrontEditorTest extends TestCase
         }
         $theme = AuditLog::where('action', 'storefront.theme.changed')->firstOrFail();
         $this->assertSame($admin->id, $theme->user_id);
-        $this->assertSame('#003032', $theme->meta['changes']['brand_color']['old']);
+        $this->assertSame('#c8323c', $theme->meta['changes']['brand_color']['old']);
         $this->assertSame('#1a365d', $theme->meta['changes']['brand_color']['new']);
         $this->assertStringNotContainsString('Secret long headline', json_encode(AuditLog::where('action', 'storefront.draft.saved')->firstOrFail()->meta));
     }

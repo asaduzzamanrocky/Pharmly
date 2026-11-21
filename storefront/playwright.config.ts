@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     channel: "msedge",
+    // stable tests: no scroll reveals or movement (the motion code shows everything at once; one spec runs with motion on)
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
