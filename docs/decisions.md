@@ -664,3 +664,7 @@ kept after delivery) needs a decision under the DGDA rules. Failed-login emails 
 - **Product data (JSON-LD).** Only when the medicine can be ordered online right now (`can_order_online`), with name, BDT price and availability. Never for controlled medicines, whose page is `noindex` and has no price.
 - **Canonical and languages.** The language is chosen by a cookie, not by the address, so English and Bangla share one URL. We therefore publish one canonical URL per page, set `<html lang>` and `og:locale` from the visitor's language, and do NOT publish hreflang alternates (they would point to the same address). If the owner wants Bangla pages found in search, separate `/bn/...` addresses are a later, larger change.
 - **Site address.** `NEXT_PUBLIC_SITE_URL` (`lib/site.ts`) feeds canonical links, the sitemap and the share image.
+
+## Step 7: tests for the shop basics
+
+Backend feature tests cover identity (hours, overlaps, legacy shape, audit), content pages (sanitiser, review rules, public list `indexable`), image checks (content, size, pixels, controlled never shown), tracking limits and privacy, and the product list the sitemap reads. Admin e2e `14-shop-identity`, `15-content-pages`, `16-medicine-photos`; storefront e2e `04-contact-and-tracking`, `05-seo`. Bangla in the e2e uses ASCII marker text only (no Bangla is written).

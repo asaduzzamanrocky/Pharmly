@@ -123,6 +123,8 @@ Each step has its own test and its own "undo" in `docs/deploy.md`, section 14. T
 2. ______________________________________________
 3. ______________________________________________
 
+- [ ] **Shop basics:** Settings > Shop identity filled in (name, phone, WhatsApp, address, hours, DGDA licence, logo); all eight content pages edited and marked reviewed by an Admin (the sitemap lists only reviewed pages); `/robots.txt`, `/sitemap.xml` and a shared home page card checked on the real domain (docs/deploy.md 7b).
+
 ---
 
 **Go-live decision:** all boxes in A to H ticked, preflight shows no FAIL.   Signed: ______________   Date: ______________

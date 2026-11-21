@@ -1002,3 +1002,16 @@ Both default `0`. They record the owner's / accountant's confirmation (docs/go-l
 
 ### Headers and limits
 Every API answer carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and (not on PDFs) `Content-Security-Policy: default-src 'none'`; `Strict-Transport-Security` over HTTPS and in production. Staff login is locked after 20 wrong tries in 15 minutes per account (HTTP 429 with `Retry-After`). Prescription uploads are checked by content (JPEG, PNG, PDF; 5 MB).
+
+## Shop basics (identity, content pages, photos, tracking, SEO)
+
+Staff (Sanctum session or token):
+- `GET/PUT /api/settings/identity` (Admin): shop name (English / Bangla), address, phone, WhatsApp, email, map link, social links, DGDA licence, BIN, opening hours (per day `closed | 24h | hours`, at most two ranges, a close not after the open means after midnight, overlaps refused). `POST/DELETE /api/settings/identity/{logo|favicon}`. Audited (who, old, new).
+- `GET /api/content-pages`, `GET/PUT /api/content-pages/{slug}` (Admin, Manager), `POST /api/content-pages/{slug}/review` (Admin only). Text is cleaned on save and on output; an edit clears the review; a page still holding the TEMPLATE notice cannot be reviewed.
+- `POST /api/medicines/{id}/image`, `PUT` (alt text), `DELETE` (Admin, Manager); bulk: `POST /api/medicine-images/bulk/preview`, `GET /api/medicine-images/bulk/{batch}/{key}`, `POST /api/medicine-images/bulk/apply`.
+
+Public (`/api/store/*`, rate limited):
+- `GET /api/store/settings` shop details; `GET /api/store/pages` (`slug`, `title`, `indexable` = reviewed); `GET /api/store/pages/{slug}` (language from `X-Language` or the saved language).
+- `GET /api/store/medicine-images/{token}/{width}` (immutable cache). Controlled medicines never have a photo.
+- `POST /api/store/orders/track {order_no, phone}`: no login. Limits: per address 10 a minute and 40 an hour, per order number 8 an hour, per phone 15 an hour (HTTP 429). Any mismatch gives the same 404 text. Shows status, items, area and district (never the street), courier tracking and a 15-minute signed invoice link `GET /api/store/track/invoice/{order}`.
+- Storefront (not the API): `/sitemap.xml`, `/robots.txt`, `/opengraph-image`; see docs/decisions.md "Step 5".

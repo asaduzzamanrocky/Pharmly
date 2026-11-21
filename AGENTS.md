@@ -310,6 +310,8 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
+**Autopilot in progress (docs/prompts/finish-all.md):** shop-basics Steps 0 to 7 are done (see docs/progress.md for commit ids). Resume with "Continue from docs/progress.md and AGENTS.md section 9": next are storefront-editable.md Steps 1-4, storefront-schon-restyle.md Steps 1-4, the Bangla review CSV regeneration, docs/desktop-plan.md, then the preflight and docs/remaining-work.md.
+
 **Next step to do:** the owner reads the **Final report** (end of the last chat message and the Part F notes in `docs/decisions.md`: "Decisions for the
 owner", bugs found by the tests, MySQL result, speed numbers), then works through the "Before going live" checklist in `docs/deploy.md`.
 Parts A to F are finished: 490+ feature / unit tests pass on SQLite and MariaDB, `pint --test` passes, both Next.js apps build, and the
