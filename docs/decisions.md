@@ -793,3 +793,8 @@ Safety tag `cleanup-before`; every removal is a separate commit and recoverable 
 - **Saved cart for signed-in customers is not built**; the cart stays in the browser. It would change nothing about stock or money, so it is queued in docs/remaining-work.md.
 - **Analytics:** none installed; if one is added later it must load only after consent.
 - **Structured data:** the home page emits `Pharmacy` JSON-LD from shop settings only (name, address, phone, e-mail, logo, map, licence, social). Nothing is invented: empty fields are left out; no ratings or reviews.
+
+## Audit and dead-code pass (2026-11-22)
+
+- Kept on purpose although knip lists them: Playwright specs, the two fontsource packages (read by path in `layout.tsx`), shadcn building blocks, and exports used only inside their own file. Unused English i18n keys were not removed because some keys are built dynamically.
+- No safety code was removed or flagged as unused (pack-size confirmation, controlled checks, stock guards, audit logging, privacy scrub, rate limits, OTP).

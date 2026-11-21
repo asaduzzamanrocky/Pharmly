@@ -17,7 +17,7 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 11. Ten demo stock batches from `pos:demo` exist: ask for the cleanup step and confirm before they are removed; real stock is received through Receive Stock (FAIL `demo stock`).
 12. Decide whether prescription medicines may be sold online (`online_rx_enabled` stays off until DGDA confirms) and whether the sample delivery zones are replaced with the real zones and rates from the delivery price list.
 13. Choose the SMS provider and give its official API documentation and a test account (no provider is chosen yet; see "SMS provider" below).
-14. Decide on the optional items: sorting the medicine list (needs an API change), the desktop / offline edition (docs/desktop-plan.md, section 12), and whether the two accidentally committed prompt files `docs/prompts/storefront-editable.md` and `storefront-schon-restyle.md` stay in the repository.
+14. Decide on the optional items: the desktop / offline edition (docs/desktop-plan.md, section 12), and whether the two accidentally committed prompt files `docs/prompts/storefront-editable.md` and `storefront-schon-restyle.md` stay in the repository.
 15. Pay for or arrange: the domain and server, a code-signing certificate and a lawyer's hours if the desktop edition goes ahead (docs/desktop-plan.md).
 
 ## Accountant
@@ -51,7 +51,7 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 3. Set `CHAT_CHANNEL_DRIVER` and `AGENTS_DRIVER` to real drivers when WhatsApp / Messenger chat and the AI agents are launched (WARN `chat driver`, `AI driver`; needs the owner's keys).
 4. Build the SMS gateway class when the provider documentation arrives; verify the payment and courier drivers against sandboxes.
 5. Run the MySQL trigger SQL on the real MySQL 8 (it passes on MariaDB 10.4 and SQLite only); XAMPP's own MariaDB on the development PC needs the manual start command in docs/setup.md.
-6. Add the optional medicine-list `sort` parameter if the owner asks; monitoring and alerting on the VPS; encrypted off-site backups; Bangla for the admin screens that still show English (the review pack `docs/bangla-review.csv` is ready for the Bangla reviewer, nothing from it is applied yet).
+6. monitoring and alerting on the VPS; encrypted off-site backups; Bangla for the admin screens that still show English (the review pack `docs/bangla-review.csv` is ready for the Bangla reviewer, nothing from it is applied yet).
 7. Real SMS delivery reports, customer dues shown to linked accounts (open Phase 4 items).
 
 ## Storefront redesign: still to do
@@ -60,3 +60,5 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 - Saved cart for signed-in customers (API + sync).
 - OTP-only sign-in and OTP-protected tracking (after a real SMS gateway exists).
 - Consent-based analytics, if the owner wants any.
+
+See docs/audit-report.md (2026-11-22) for the full checklist with proof and the next ten steps in order.
