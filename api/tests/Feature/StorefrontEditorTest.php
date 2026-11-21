@@ -336,4 +336,22 @@ class StorefrontEditorTest extends TestCase
         $this->assertSame('#1a365d', $theme->meta['changes']['brand_color']['new']);
         $this->assertStringNotContainsString('Secret long headline', json_encode(AuditLog::where('action', 'storefront.draft.saved')->firstOrFail()->meta));
     }
+
+    public function test_the_editor_can_name_picked_medicines_and_marks_the_ones_that_are_no_longer_allowed(): void
+    {
+        $ok = $this->medicine('Named Ok');
+        $bad = $this->medicine('Named Controlled', ['is_controlled' => true]);
+        $rows = collect($this->asStaff($this->staff('Manager'))->getJson("/api/storefront/medicines?ids={$ok->id},{$bad->id}")->assertOk()->json())->keyBy('name');
+        $this->assertTrue($rows['Named Ok']['allowed']);
+        $this->assertFalse($rows['Named Controlled']['allowed']);
+    }
+
+    public function test_the_preview_response_carries_the_storefront_address_and_a_picture_can_be_read_back_for_its_alt_text(): void
+    {
+        $admin = $this->staff('Admin');
+        $this->assertStringContainsString('/?preview=', $this->asStaff($admin)->postJson('/api/storefront/preview')->assertOk()->json('url'));
+        $token = $this->asStaff($admin)->post('/api/storefront/images', ['file' => UploadedFile::fake()->image('a.jpg', 900, 500), 'alt_en' => 'Alt'], ['Accept' => 'application/json'])->assertCreated()->json('token');
+        $this->asStaff($admin)->getJson("/api/storefront/images/$token")->assertOk()->assertJsonPath('alt_en', 'Alt');
+        $this->asStaff($this->staff('Cashier'))->getJson("/api/storefront/images/$token")->assertForbidden();
+    }
 }

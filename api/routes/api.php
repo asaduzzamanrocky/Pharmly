@@ -120,6 +120,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::post('storefront/versions/{id}/restore', [StorefrontController::class, 'restore'])->whereNumber('id');
     Route::post('storefront/preview', [StorefrontController::class, 'preview']);
     Route::post('storefront/images', [StorefrontController::class, 'uploadImage']);
+    Route::get('storefront/images/{token}', [StorefrontController::class, 'image']);
     Route::put('storefront/images/{token}', [StorefrontController::class, 'imageAlt']);
     Route::get('storefront/medicines', [StorefrontController::class, 'medicines']);
     Route::get('content-pages', [ContentPageController::class, 'index']);

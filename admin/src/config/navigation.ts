@@ -161,6 +161,18 @@ export const navigation: NavItem[] = [
     ],
   },
   {
+    title: "Storefront",
+    href: "/storefront",
+    icon: Globe,
+    roles: ["Admin", "Manager"],
+    children: [
+      { title: "Overview", href: "/storefront", icon: Globe },
+      { title: "Home page", href: "/storefront/home", icon: LayoutDashboard },
+      { title: "Header and footer", href: "/storefront/menus", icon: Layers },
+      { title: "Theme and sharing", href: "/storefront/theme", icon: Tags, roles: ["Admin"] },
+    ],
+  },
+  {
     title: "AI Agents",
     href: "/agents",
     icon: Bot,

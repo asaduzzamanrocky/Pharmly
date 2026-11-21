@@ -682,3 +682,12 @@ Backend feature tests cover identity (hours, overlaps, legacy shape, audit), con
 - **Public config** `GET /api/store/config` is cached for 10 seconds (medicine rows follow stock); Step 3 adds immediate revalidation on publish.
 - **Pictures:** same checks as the medicine photos (content, 5 MB, 200 to 8000 px), redrawn as JPEG 480 / 960 / 1600 px on the private disk with random names, English alt text required, Bangla alt text warned about.
 - **Starter content** is created by `StorefrontContent::ensure()` on first use (marked `is_sample`), replaced by the first publish.
+
+## Editable storefront, Step 2 (admin editor screens)
+
+- **Menu "Storefront"** (Admin, Manager): Overview (cards, versions, Restore previous), Home page, Header and footer, Theme and sharing (Admin only). The existing Settings > Content pages screen is linked from the overview, not moved.
+- **Draft bar** on every screen: where the draft stands against what is live, Preview, Discard draft, Publish. Publish is disabled while a screen has unsaved edits. Warnings (Bangla missing, alt text missing) are listed in a dialog; only an Admin gets "Publish anyway". Medicines removed at publish are reported.
+- **Home editor:** reorder by drag handle or up / down buttons (keyboard), show / hide, add from the fixed types, duplicate (not for the once-only types), delete, open one section at a time, a small live picture of each section (text and colours only; Preview shows the real storefront). Saving sends the whole list; the server's cleaned values replace what was typed.
+- **Medicine picker** searches with the storefront catalogue search and offers only allowed medicines; a picked medicine that is no longer allowed is marked and is removed at publish.
+- **Preview** opens `<STOREFRONT_URL>/?preview=<30-minute token>`; the storefront reads the draft with that token (Step 3).
+- Admin e2e `17-storefront-editor`: hero English / Bangla (ASCII markers), medicine row, reorder, preview address, publish with the warnings dialog, restore previous, Manager limits, theme contrast refusal.

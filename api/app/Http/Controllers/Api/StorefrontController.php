@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Medicine;
 use App\Models\StorefrontImage;
 use App\Services\MedicineImages;
 use App\Services\Store\StoreCatalogue;
@@ -93,7 +94,7 @@ class StorefrontController extends Controller
         $token = Str::lower(Str::random(40));
         Cache::put('storefront-preview:'.$token, $draft->id, now()->addMinutes(30));
 
-        return response()->json(['token' => $token, 'expires_in_minutes' => 30]);
+        return response()->json(['token' => $token, 'expires_in_minutes' => 30, 'url' => rtrim((string) config('store.storefront_url'), '/').'/?preview='.$token]);
     }
 
     /** POST /api/storefront/images - multipart file + alt_en (required) + alt_bn. */
@@ -115,13 +116,32 @@ class StorefrontController extends Controller
         return response()->json($this->images->adminData($this->images->updateAlt($img, $data['alt_en'], $data['alt_bn'] ?? '', $request->user())));
     }
 
-    /** GET /api/storefront/medicines?q= - the medicines a section may show (the safety rule): for the picker in the editor. */
+    /** GET /api/storefront/images/{token} - alt text and size, for the editor. */
+    public function image(Request $request, string $token): JsonResponse
+    {
+        $this->allow($request);
+
+        return response()->json($this->images->adminData(StorefrontImage::where('token', $token)->firstOrFail()));
+    }
+
+    /**
+     * GET /api/storefront/medicines?q= - the medicines a section may show (the safety rule): for the picker in the editor.
+     * With ids=1,2,3 it names those medicines instead and says which of them are no longer allowed (they are taken out at publish).
+     */
     public function medicines(Request $request): JsonResponse
     {
         $this->allow($request);
-        $q = trim((string) $request->query('q', ''));
-        $page = app(StoreCatalogue::class)->paginate(['search' => $q], 12);
+        $catalogue = app(StoreCatalogue::class);
+        $row = fn ($m, bool $allowed) => ['id' => $m->id, 'name' => $m->name, 'strength' => $m->strength, 'generic_name' => $m->generic?->name, 'dosage_form' => $m->dosage_form, 'allowed' => $allowed];
 
-        return response()->json(collect($page->items())->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'strength' => $p['strength'], 'generic_name' => $p['generic_name'], 'dosage_form' => $p['dosage_form']])->all());
+        if ($request->filled('ids')) {
+            $ids = array_slice(array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids'))))), 0, 24);
+            $allowed = $catalogue->sectionAllowedIds($ids);
+
+            return response()->json(Medicine::with('generic:id,name')->whereIn('id', $ids)->get()->map(fn ($m) => $row($m, in_array($m->id, $allowed, true)))->all());
+        }
+        $page = $catalogue->paginate(['search' => trim((string) $request->query('q', ''))], 12);
+
+        return response()->json(collect($page->items())->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'strength' => $p['strength'], 'generic_name' => $p['generic_name'], 'dosage_form' => $p['dosage_form'], 'allowed' => true])->all());
     }
 }
