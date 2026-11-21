@@ -44,9 +44,6 @@ export function useBrandLibrary() {
 
 const STOREFRONT = process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001";
 
-/** The error message for a field path, or any message under it (for lists). */
-export const errorFor = (errors: Errors, path: string) => errors[path];
-
 /**
  * An English and a Bangla field side by side. The Bangla one shows a "Bangla missing" badge when the English is filled and the Bangla is empty
  * (the storefront then shows the English text).

@@ -106,8 +106,6 @@ export function useHeroEntrance(scope: React.RefObject<HTMLElement | null>, enab
   );
 }
 
-export { gsap, ScrollTrigger };
-
 /**
  * "Add to cart" micro-animation: a small dot flies from the button to the cart icon and the badge bumps. Transform and opacity only, over the page
  * (position fixed, removed afterwards), so nothing moves. Does nothing with reduced motion or when the cart icon is not on screen.

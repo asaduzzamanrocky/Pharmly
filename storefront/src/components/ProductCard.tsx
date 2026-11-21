@@ -6,8 +6,6 @@ import type { Product } from "@/lib/types";
 import MedicineImage from "@/components/MedicineImage";
 import { RxBadge, StockBadge } from "@/components/Badges";
 
-export { StockBadge, RxBadge };
-
 export default function ProductCard({ p }: { p: Product }) {
   const { t } = useI18n();
   const cheapest = p.packs[0];

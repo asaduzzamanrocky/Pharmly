@@ -117,11 +117,6 @@ class CatalogueImporter
         return sha1($n($name).'|'.$n($strength).'|'.$n($form).'|'.$n($manufacturer).'|'.$n($identity));
     }
 
-    private static function norm(string $s): string
-    {
-        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)));
-    }
-
     private static function bool(string $v): ?bool
     {
         $v = mb_strtolower(trim($v));
