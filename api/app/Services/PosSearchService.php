@@ -75,6 +75,29 @@ class PosSearchService
         return $this->present($medicines);
     }
 
+    /**
+     * What the POS shows before anything is typed: stocked medicines sold most often in the last 30 days, then the most recently sold, then recently
+     * received ones. Only medicines with sellable stock; never the whole catalogue.
+     */
+    public function suggested(int $limit = 12): array
+    {
+        $since = now()->subDays(30);
+        $sold = DB::table('sale_items')->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->where('sales.status', 'completed')->where('sales.created_at', '>=', $since)
+            ->groupBy('sale_items.medicine_id')
+            ->orderByRaw('COUNT(DISTINCT sale_items.sale_id) DESC')->orderByRaw('MAX(sales.id) DESC')
+            ->limit($limit * 3)->pluck('sale_items.medicine_id')->all();
+
+        $query = $this->baseQuery(inStockOnly: true);
+        $ordered = $sold ? (clone $query)->whereIn('medicines.id', $sold)->get()->sortBy(fn (Medicine $m) => array_search($m->id, $sold, true))->values() : collect();
+        if ($ordered->count() < $limit) {
+            $rest = (clone $query)->whereNotIn('medicines.id', $ordered->pluck('id')->all() ?: [0])->orderByDesc('medicines.id')->limit($limit - $ordered->count())->get();
+            $ordered = $ordered->concat($rest);
+        }
+
+        return $this->present($ordered->take($limit)->values());
+    }
+
     /** One ControlledList per search service, so its list is read once per request, not once per result row. */
     private ?ControlledList $controlledList = null;
 

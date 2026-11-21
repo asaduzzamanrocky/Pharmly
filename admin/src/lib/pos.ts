@@ -102,6 +102,9 @@ export interface SalePayload {
 export const searchMedicines = (q: string) =>
   api.get<{ data: PosMedicine[] }>("/api/pos/search", { q, limit: 24 }).then((r) => r.data);
 
+/** What the POS shows before anything is typed: stocked medicines sold most often lately. */
+export const suggestedMedicines = () => api.get<{ data: PosMedicine[] }>("/api/pos/suggested").then((r) => r.data);
+
 export const getAlternatives = (medicineId: number) =>
   api.get<Alternatives>(`/api/pos/medicines/${medicineId}/alternatives`);
 
@@ -156,6 +159,10 @@ export interface ReceiveBatchPayload {
   purchase_price: number;
   /** In the smallest unit (tablets), never boxes or strips. */
   qty: number;
+  /** The selling price of this stock per smallest unit (the catalogue price is suggested); above the MRP needs price_override_reason. */
+  selling_price?: number;
+  price_override_reason?: string;
+  set_current_price?: boolean;
   /** The answer to the pack-size question for a medicine whose pack size was never checked. */
   pack_confirm?: { units_per_strip: number; strips_per_box: number; confirm_stock_change?: boolean };
 }

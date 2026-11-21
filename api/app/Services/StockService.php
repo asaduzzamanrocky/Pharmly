@@ -29,6 +29,9 @@ class StockService
                 'mfg_date' => $data['mfg_date'] ?? null,
                 'expiry_date' => $data['expiry_date'],
                 'purchase_price' => $data['purchase_price'] ?? 0,
+                // the batch keeps the MRP and the selling price it came with (per smallest unit); a past sale never reads them
+                'mrp' => $data['mrp'] ?? $medicine->mrp,
+                'selling_price' => $data['selling_price'] ?? $medicine->selling_price,
                 'qty_received' => $data['qty'],
                 'qty_available' => $data['qty'],
             ]);

@@ -4,11 +4,14 @@
 export class ApiError extends Error {
   status: number;
   errors: Record<string, string[]>;
+  /** The whole error body (for answers that carry more than messages, e.g. a list of close matches). */
+  data: Record<string, unknown>;
 
-  constructor(status: number, message: string, errors: Record<string, string[]> = {}) {
+  constructor(status: number, message: string, errors: Record<string, string[]> = {}, data: Record<string, unknown> = {}) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.data = data;
   }
 
   /** First validation message for a field, if any. */
@@ -109,7 +112,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- plain module, no router here; a full reload also clears stale state
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
     }
-    throw new ApiError(res.status, message, body.errors ?? {});
+    throw new ApiError(res.status, message, body.errors ?? {}, body as Record<string, unknown>);
   }
 
   return data as T;

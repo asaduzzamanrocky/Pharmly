@@ -20,6 +20,14 @@ class PosController extends Controller
         $this->middleware('auth:sanctum');
     }
 
+    /** GET /api/pos/suggested - stocked medicines sold most often lately (what the POS shows before anything is typed). */
+    public function suggested(): JsonResponse
+    {
+        $this->authorize('viewAny', Medicine::class);
+
+        return response()->json(['data' => $this->search->suggested(12)]);
+    }
+
     /** GET /api/pos/search?q=napa&limit=20 */
     public function search(Request $request): JsonResponse
     {

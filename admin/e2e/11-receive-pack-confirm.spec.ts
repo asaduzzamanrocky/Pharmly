@@ -15,7 +15,7 @@ const inAYear = () => {
 async function addLine(page: Page, name: string, batch: string) {
   await page.goto("/purchases/goods-received");
   await page.locator("select").first().selectOption({ label: "E2E Distributors" });
-  await page.getByPlaceholder(/Search medicine by name/).fill(name);
+  await page.getByPlaceholder(/Search the catalogue/).fill(name);
   await page.getByRole("button", { name: new RegExp(name) }).first().click();
   await page.getByLabel("Batch no").fill(batch);
   await page.getByLabel("Expiry date").fill(inAYear());

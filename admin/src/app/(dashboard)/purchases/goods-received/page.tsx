@@ -7,7 +7,9 @@ import { CheckCircle2, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { selectClass } from "@/components/ui/data-table-parts";
-import MedicinePicker from "@/components/purchasing/MedicinePicker";
+import CatalogueSearch from "@/components/stock/CatalogueSearch";
+import PriceFields from "@/components/stock/PriceFields";
+import { newPriceState, pricePayload, type CatalogueItem, type PriceState } from "@/lib/catalogue";
 import PackConfirmDialog, { type PackAnswer, type PackLines, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
 import { effectiveUnit } from "@/lib/packSummary";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -27,6 +29,9 @@ interface Line {
   batch_no: string;
   mfg_date: string;
   expiry_date: string;
+  /** From the catalogue search: suggested price, last purchase price. Lines made from a purchase order have none. */
+  item?: CatalogueItem;
+  price: PriceState;
 }
 
 interface Receipt {
@@ -77,6 +82,7 @@ function ReceiveForm() {
               batch_no: "",
               mfg_date: "",
               expiry_date: "",
+              price: newPriceState(),
             })),
         );
       })
@@ -137,6 +143,7 @@ function ReceiveForm() {
           purchase_unit: l.purchase_unit,
           quantity: parseInt(l.quantity, 10) || 0,
           pack_cost: Number(l.pack_cost || 0),
+          ...(l.item ? pricePayload(l.item, l.price) : {}),
           ...(answers[l.medicine.id] ? { pack_confirm: answers[l.medicine.id] } : {}),
         })),
       });
@@ -217,7 +224,16 @@ function ReceiveForm() {
 
       {!po && (
         <div className="bg-card rounded-xl border border-border p-4">
-          <MedicinePicker onPick={(m) => setLines((ls) => [...ls, { medicine: m, purchase_order_item_id: null, purchase_unit: unitSizes(m).box ? "box" : unitSizes(m).strip ? "strip" : "unit", quantity: "1", pack_cost: "", batch_no: "", mfg_date: "", expiry_date: "" }])} />
+          <CatalogueSearch
+            supplierId={supplierId ? Number(supplierId) : null}
+            onPick={(m) => {
+              const sizes = unitSizes(m);
+              const unit: PurchaseUnit = sizes.box ? "box" : sizes.strip ? "strip" : "unit";
+              // the cost per pack starts from the last purchase price (this supplier's when there is one)
+              const cost = m.last_purchase_price ? (Number(m.last_purchase_price) * (sizes[unit] ?? 1)).toFixed(2) : "";
+              setLines((ls) => [...ls, { medicine: m, item: m, price: newPriceState(), purchase_order_item_id: null, purchase_unit: unit, quantity: "1", pack_cost: cost, batch_no: "", mfg_date: "", expiry_date: "" }]);
+            }}
+          />
         </div>
       )}
 
@@ -250,6 +266,11 @@ function ReceiveForm() {
                 <input type="number" min={0} step="0.01" className={cn(selectClass, "mt-1 w-full")} value={l.pack_cost} onChange={(e) => setLine(i, { pack_cost: e.target.value })} />
               </label>
               {!po && <button type="button" className="col-span-1 text-destructive justify-self-end pb-2" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label={t("Remove line")}><Trash2 className="h-4 w-4" /></button>}
+              {l.item && (
+                <div className="col-span-12">
+                  <PriceFields item={l.item} value={l.price} onChange={(price) => setLine(i, { price })} purchasePerUnit={Number(l.pack_cost) > 0 ? Number(l.pack_cost) / size : null} />
+                </div>
+              )}
               <p className="col-span-12 text-[11px] text-muted-foreground">{(parseInt(l.quantity, 10) || 0) * size} in the smallest unit · {formatCurrency(lineTotal(l))}</p>
             </div>
           );

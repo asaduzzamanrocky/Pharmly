@@ -16,6 +16,8 @@ import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
 
 import { useLang } from "@/lib/i18n";
+import CatalogueSearch from "@/components/stock/CatalogueSearch";
+import Link from "next/link";
 interface AdjustmentRow {
   id: number;
   at: string;
@@ -138,7 +140,10 @@ function AdjustDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
         </DialogHeader>
         <div className="space-y-3 text-sm">
           {!batch ? (
-            <div className="relative">
+            <div className="relative space-y-2">
+              {/* A positive adjustment starts from the whole catalogue: pick the medicine, then one of its batches (no batch yet: receive it as new stock) */}
+              <CatalogueSearch testId="adjust-catalogue" onPick={(m) => setTerm(m.name)} />
+              <p className="text-[11px] text-muted-foreground">{t("No batch of it yet?")} <Link href="/inventory/receive-stock" className="underline text-accent">{t("Receive it as new stock")}</Link></p>
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-background" placeholder={t("Search medicine or batch number...")} value={term} onChange={(e) => setTerm(e.target.value)} aria-label={t("Search batch")} />
               {found.length > 0 && (

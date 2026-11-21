@@ -47,6 +47,8 @@ class Batch extends Model
         'mfg_date',
         'expiry_date',
         'purchase_price',
+        'mrp',
+        'selling_price',
         'qty_received',
         'qty_available',
     ];
@@ -55,6 +57,8 @@ class Batch extends Model
         'mfg_date' => 'date:Y-m-d',
         'expiry_date' => 'date:Y-m-d',
         'purchase_price' => 'decimal:2',
+        'mrp' => 'decimal:2',
+        'selling_price' => 'decimal:2',
         'qty_received' => 'integer',
         'qty_available' => 'integer',
     ];

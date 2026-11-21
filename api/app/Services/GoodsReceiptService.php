@@ -91,7 +91,10 @@ class GoodsReceiptService
                     }
                 }
 
+                $price = app(PriceRules::class)->apply($medicine, $line, $user, $field);
                 $batch = $this->stock->receive($medicine, [
+                    'selling_price' => $price['selling_price'] ?? $medicine->selling_price,
+                    'mrp' => $price['mrp'],
                     'batch_no' => $line['batch_no'],
                     'mfg_date' => $line['mfg_date'] ?? null,
                     'expiry_date' => $line['expiry_date'],

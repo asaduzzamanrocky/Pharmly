@@ -11,7 +11,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { ApiError, type Customer, type Doctor } from "@/lib/api";
 import {
   Alternatives, PosMedicine, SaleMethod, SaleResponse, SaleUnit, SaleUnitKey,
-  createSale, describeStock, getAlternatives, searchMedicines,
+  createSale, describeStock, getAlternatives, searchMedicines, suggestedMedicines,
 } from "@/lib/pos";
 import { printReceipt } from "@/lib/receipt";
 import { currentShift, openShift, type Shift } from "@/lib/shifts";
@@ -189,6 +189,8 @@ export default function POSPage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
+  const [showingSuggested, setShowingSuggested] = useState(false);
+  const showingSuggestedRef = useRef(false);
 
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -257,11 +259,27 @@ export default function POSPage() {
     const q = text.trim();
     const id = ++requestId.current;
     if (!q) {
-      setResults([]);
+      // nothing typed: the stocked medicines sold most often lately (never the whole catalogue)
       setSearched(false);
       setSearching(false);
+      try {
+        const list = await suggestedMedicines();
+        if (id === requestId.current) {
+          setResults(list);
+          showingSuggestedRef.current = true;
+          setShowingSuggested(true);
+        }
+      } catch {
+        if (id === requestId.current) setResults([]);
+      }
       return;
     }
+    // the "often sold" list must not stay clickable while the search runs: a click would land on a card that is about to be replaced
+    if (showingSuggestedRef.current) {
+      showingSuggestedRef.current = false;
+      setResults([]);
+    }
+    setShowingSuggested(false);
     setSearching(true);
     setSearchError(null);
     try {
@@ -529,6 +547,9 @@ export default function POSPage() {
             <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{searchError}</div>
           )}
 
+          {!searchError && results.length > 0 && showingSuggested && (
+            <p className="text-xs font-semibold text-muted-foreground mb-2" data-testid="pos-suggested-title">{t("Often sold lately (in stock)")}</p>
+          )}
           {!searchError && results.length > 0 && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
               {results.map((m) => (

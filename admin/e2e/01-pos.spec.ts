@@ -32,6 +32,7 @@ test("POS: open a shift, sell a strip and a tablet, pay cash, get a receipt", as
   await expect(page.getByText("Current Order")).toBeVisible();
 
   await page.getByPlaceholder(/Search brand, generic name/).fill("Napa");
+  await expect(page.getByTestId("pos-suggested-title")).toHaveCount(0);      // the "often sold" list gives way to the search results
   const card = page.locator("div").filter({ hasText: /^Napa 500 mg/ }).first();
   await expect(page.getByText("Napa").first()).toBeVisible();
   await page.getByRole("button", { name: /^Strip/ }).first().click();

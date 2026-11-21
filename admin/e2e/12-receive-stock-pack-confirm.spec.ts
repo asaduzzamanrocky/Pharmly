@@ -14,8 +14,9 @@ const inAYear = () => {
 
 async function fillForm(page: Page, name: string, batch: string, qty = "3") {
   await page.goto("/inventory/receive-stock");
-  await page.getByPlaceholder(/Search by brand name/).fill(name);
+  await page.getByPlaceholder(/Search the catalogue/).fill(name);
   await page.getByRole("button", { name: new RegExp(name) }).first().click();
+  await expect(page.getByTestId("price-fields")).toBeVisible();     // the line is filled in from the catalogue
   await page.getByLabel(/Batch number/).fill(batch);
   await page.getByLabel(/Expiry date/).fill(inAYear());
   await page.getByLabel(/Purchase price/).fill("1.5");

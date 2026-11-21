@@ -129,6 +129,10 @@ class GoodsReceiptController extends Controller
             'items.*.purchase_unit' => ['required', 'in:unit,strip,box'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.pack_cost' => ['required', 'numeric', 'min:0', 'max:10000000'],
+            // Selling price per smallest unit (optional; the catalogue price is suggested). Above the catalogue MRP: Manager / Admin and a reason.
+            'items.*.selling_price' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'items.*.price_override_reason' => ['nullable', 'string', 'max:200'],
+            'items.*.set_current_price' => ['nullable', 'boolean'],
             // The answer to "how many units in a strip, how many strips in a box?" for a medicine whose pack size was never checked.
             'items.*.pack_confirm' => ['nullable', 'array'],
             'items.*.pack_confirm.units_per_strip' => ['required_with:items.*.pack_confirm', 'integer', 'min:1', 'max:100000'],

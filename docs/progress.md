@@ -16,3 +16,4 @@
 - 2026-11-21 | work item 4: docs/bangla-review.csv regenerated (1405 rows, +108 new English strings), no Bangla written | see git log | tools/bangla tests ok
 - 2026-11-21 | work item 5: docs/desktop-plan.md (plan only, no code) | see git log | docs only
 - 2026-11-21 | work item 6: preflight run (PASS 14, FAIL 24, WARN 4 on the dev PC) and docs/remaining-work.md; preflight no longer crashes before the storefront migration (isSample guard); dev DB migrated | see git log | backend tests, pint ok
+- 2026-11-21 | pos-catalogue-descriptions Parts 1+2 (catalogue stock entry, suggested prices, MRP cap) | see git log | backend 835, admin e2e 53/53

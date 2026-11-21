@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\Medicine;
 use App\Services\PackReview;
+use App\Services\PriceRules;
 use App\Services\StockService;
 use App\Support\BranchContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,6 +74,10 @@ class BatchController extends Controller
             // "after today" in the shop's own timezone (Asia/Dhaka).
             'expiry_date' => ['required', 'date', 'after:'.Batch::today(), 'after:mfg_date'],
             'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            // The price this stock will be sold at, per smallest unit (the catalogue price is suggested). Above the catalogue MRP: Manager / Admin and a reason.
+            'selling_price' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'price_override_reason' => ['nullable', 'string', 'max:200'],
+            'set_current_price' => ['nullable', 'boolean'],
             'qty' => ['required', 'integer', 'min:1', 'max:10000000'],
             // The answer to "how many units in a strip, how many strips in a box?" for a medicine whose pack size was never checked.
             'pack_confirm' => ['nullable', 'array'],
@@ -85,8 +90,9 @@ class BatchController extends Controller
         $batch = DB::transaction(function () use ($data, $request, $packs) {
             $medicine = Medicine::findOrFail($data['medicine_id']);
             $packs->resolveAtReceipt($medicine, $data['pack_confirm'] ?? null, $request->user(), '', 'receive stock');
+            $price = app(PriceRules::class)->apply($medicine, $data, $request->user());
 
-            return $this->stock->receive($medicine, $data, $request->user());
+            return $this->stock->receive($medicine, array_merge($data, ['selling_price' => $price['selling_price'] ?? $medicine->selling_price, 'mrp' => $price['mrp']]), $request->user());
         });
 
         return response()->json($batch, 201);

@@ -44,6 +44,8 @@ class BusinessSettings
         'logo_path' => '', 'favicon_path' => '',   // files on the private disk, served by GET /api/store/branding/{logo|favicon}
         'catalogue_verified' => '0',         // 1 = the owner confirms the medicine catalogue is the verified list (not the development test catalogue); go-live checklist
         'vat_confirmed' => '0',              // 1 = the accountant confirmed the VAT mode and the VAT on the delivery charge; go-live checklist
+        'round_prices_to_taka' => '0',       // 1 = suggested strip and box prices are rounded to whole taka (the per-tablet price is never rounded)
+        'enforce_mrp_cap' => '1',            // 1 (safe default) = a selling price above the catalogue MRP needs a Manager / Admin and a reason
         'bangla_digits' => '0',              // 1 = Bangla numerals (০-৯) are shown when the language is Bangla; 0 (default) = 0-9 as today
         'delivery_fee' => '60.00',           // flat home-delivery fee in BDT for online orders
     ];

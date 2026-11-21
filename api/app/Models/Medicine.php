@@ -48,6 +48,9 @@ class Medicine extends Model
         'strips_per_box',
         'dgda_reg_no',
         'import_key',
+        'short_description',
+        'pack_details',
+        'storage_note',
     ];
 
     protected $casts = [

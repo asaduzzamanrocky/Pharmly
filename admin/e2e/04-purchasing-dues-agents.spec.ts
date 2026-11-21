@@ -41,7 +41,7 @@ test("receive stock without an order: a new batch appears in Batches", async ({ 
   await login(page);
   await page.goto("/purchases/goods-received");
   await page.locator("select").first().selectOption({ label: "E2E Distributors" });
-  const input = page.getByPlaceholder(/Search medicine by name/);
+  const input = page.getByPlaceholder(/Search the catalogue/);
   await input.fill("Ibuprofen");
   await page.getByRole("button", { name: /Ibuprofen/ }).first().click();
   await page.getByLabel("Batch no").fill("E2E-IBU-9");

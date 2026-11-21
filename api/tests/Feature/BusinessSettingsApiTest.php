@@ -246,6 +246,8 @@ class BusinessSettingsApiTest extends TestCase
             'social_tiktok' => '',
             'logo_path' => '',
             'favicon_path' => '',
+            'round_prices_to_taka' => '0',
+            'enforce_mrp_cap' => '1',
             'bangla_digits' => '0',
             'catalogue_verified' => '0',
             'vat_confirmed' => '0',

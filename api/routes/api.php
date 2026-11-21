@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\BusinessSettingsController;
+use App\Http\Controllers\Api\CatalogueController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ContentPageController;
 use App\Http\Controllers\Api\ControlledGenericController;
@@ -104,6 +105,10 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('expiry', [ExpiryController::class, 'index']);
 
     Route::get('pos/search', [PosController::class, 'search']);
+    Route::get('pos/suggested', [PosController::class, 'suggested']);
+    Route::get('catalogue/search', [CatalogueController::class, 'search']);
+    Route::get('catalogue/similar', [CatalogueController::class, 'similar']);
+    Route::post('catalogue/medicines', [CatalogueController::class, 'store']);
     Route::get('pos/medicines/{medicine}/alternatives', [PosController::class, 'alternatives']);
     Route::post('pos/sales', [PosController::class, 'store']);
 

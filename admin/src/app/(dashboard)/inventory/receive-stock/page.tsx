@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle, Loader2, PackagePlus, Search, X } from "lucide-react";
+import { CheckCircle, Loader2, PackagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,12 @@ import { FieldError, selectClass } from "@/components/ui/data-table-parts";
 import PackConfirmDialog, { type PackAnswer, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
 import { effectiveUnit } from "@/lib/packSummary";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { api, type Medicine, type Paginated } from "@/lib/api";
+import { api, type Medicine } from "@/lib/api";
 import { describeStock, packOptions, plural, receiveBatch, searchMedicines, type SaleUnitKey } from "@/lib/pos";
 import { describeError } from "@/lib/useResource";
+import CatalogueSearch from "@/components/stock/CatalogueSearch";
+import PriceFields from "@/components/stock/PriceFields";
+import { newPriceState, pricePayload, type CatalogueItem, type PriceState } from "@/lib/catalogue";
 import { cn, formatCurrency } from "@/lib/utils";
 
 import { useLang } from "@/lib/i18n";
@@ -35,32 +38,10 @@ export default function ReceiveStockPage() {
   const { hasRole } = useAuth();
   const canReceive = hasRole("Admin", "Manager", "Pharmacist");
 
-  // ----- medicine picker -----
-  const [term, setTerm] = useState("");
-  const [matches, setMatches] = useState<Medicine[]>([]);
-  const [searching, setSearching] = useState(false);
+  // ----- medicine (picked from the whole catalogue) -----
   const [medicine, setMedicine] = useState<Medicine | null>(null);
-
-  useEffect(() => {
-    const q = term.trim();
-    if (!q || medicine) return;
-    let current = true;
-    const t = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const res = await api.get<Paginated<Medicine>>("/api/medicines", { search: q, per_page: 8, is_active: true });
-        if (current) setMatches(res.data);
-      } catch {
-        if (current) setMatches([]);
-      } finally {
-        if (current) setSearching(false);
-      }
-    }, 250);
-    return () => {
-      current = false;
-      clearTimeout(t);
-    };
-  }, [term, medicine]);
+  const [item, setItem] = useState<CatalogueItem | null>(null);
+  const [priceState, setPriceState] = useState<PriceState>(newPriceState());
 
   // ----- form -----
   const [batchNo, setBatchNo] = useState("");
@@ -81,19 +62,25 @@ export default function ReceiveStockPage() {
   const quantity = Number(qty);
   const baseQty = pack && Number.isInteger(quantity) && quantity > 0 ? quantity * pack.size : 0;
 
-  const choose = (m: Medicine) => {
-    const options = packOptions(m);
-    setMedicine(m);
-    setMatches([]);
-    setTerm("");
-    setPackKey(options[options.length - 1].key); // stock usually arrives in the biggest pack
-    setErrors({});
+  /** A catalogue result was clicked: load the full medicine (pack sizes, pack question) and fill the line from the catalogue. */
+  const choose = async (it: CatalogueItem) => {
+    try {
+      const m = await api.get<Medicine>(`/api/medicines/${it.id}`);
+      const options = packOptions(m);
+      setMedicine(m);
+      setItem(it);
+      setPriceState(newPriceState());
+      setPackKey(options[options.length - 1].key); // stock usually arrives in the biggest pack
+      setPrice(it.last_purchase_price ?? "");       // the last purchase price, when there is one
+      setErrors({});
+    } catch (err) {
+      toast.error(describeError(err).message);
+    }
   };
 
   const clearMedicine = () => {
     setMedicine(null);
-    setTerm("");
-    setMatches([]);
+    setItem(null);
   };
 
   const clientErrors = (): Record<string, string> => {
@@ -158,6 +145,7 @@ export default function ReceiveStockPage() {
         expiry_date: expiryDate,
         purchase_price: Number(price),
         qty: qtyBase, // always the smallest unit
+        ...(item ? pricePayload(item, priceState) : {}),
         ...(answer ? { pack_confirm: answer } : {}),
       });
 
@@ -181,6 +169,7 @@ export default function ReceiveStockPage() {
         searchText: med.name,
       });
       setMedicine(null);
+      setItem(null);
       setBatchNo("");
       setMfgDate("");
       setExpiryDate("");
@@ -258,36 +247,8 @@ export default function ReceiveStockPage() {
               </button>
             </div>
           ) : (
-            <div className="relative mt-1.5">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
-                id="medicine-search"
-                type="text"
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                placeholder={t("Search by brand name, generic name or barcode...")}
-                autoComplete="off"
-                className="w-full pl-9 pr-9 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
-              />
-              {searching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />}
-              {term.trim() !== "" && matches.length > 0 && (
-                <ul className="absolute z-20 mt-1 w-full rounded-lg border border-border bg-card shadow-lg overflow-hidden">
-                  {matches.map((m) => (
-                    <li key={m.id}>
-                      <button type="button" onClick={() => choose(m)} className="w-full text-left px-3 py-2 hover:bg-muted transition-colors">
-                        <span className="text-sm font-medium">{m.name}</span>{" "}
-                        <span className="text-sm text-muted-foreground">{m.strength}</span>
-                        <span className="block text-[11px] text-muted-foreground">
-                          {[m.dosage_form, m.generic_name, m.brand?.name].filter(Boolean).join(" · ")}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {term.trim() && !searching && matches.length === 0 && (
-                <p className="mt-1 text-[11px] text-muted-foreground">No medicine found. Add it under Inventory &rarr; Medicines first.</p>
-              )}
+            <div className="mt-1.5">
+              <CatalogueSearch onPick={choose} />
             </div>
           )}
           <FieldError message={errors.medicine_id} />
@@ -325,6 +286,13 @@ export default function ReceiveStockPage() {
             <FieldError message={errors.purchase_price} />
           </div>
         </div>
+
+        {item && medicine && (
+          <PriceFields item={item} value={priceState} onChange={setPriceState} purchasePerUnit={Number(price) > 0 ? Number(price) : null} />
+        )}
+        {errors.selling_price && <FieldError message={errors.selling_price} />}
+        {errors.price_override_reason && <FieldError message={errors.price_override_reason} />}
+        {errors.set_current_price && <FieldError message={errors.set_current_price} />}
 
         {/* Quantity in boxes, strips or tablets */}
         <div>
