@@ -314,7 +314,7 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Autopilot in progress (docs/prompts/finish-all.md):** shop-basics Steps 0 to 7 and storefront-editable.md Steps 1 to 4 and storefront-schon-restyle.md Steps 1 to 4 are done (see docs/progress.md for commit ids). Resume with "Continue from docs/progress.md and AGENTS.md section 9": next are the Bangla review CSV regeneration, docs/desktop-plan.md, then the preflight and docs/remaining-work.md.
+**Finish-all autopilot is complete (docs/prompts/finish-all.md; commit ids in docs/progress.md):** shop basics, the editable storefront, the Schön restyle with GSAP, the regenerated Bangla review pack, docs/desktop-plan.md (plan only) and docs/remaining-work.md (every remaining preflight FAIL / WARN grouped by who must act). Read docs/remaining-work.md first; nothing else is queued.
 
 **Next step to do:** the owner reads the **Final report** (end of the last chat message and the Part F notes in `docs/decisions.md`: "Decisions for the
 owner", bugs found by the tests, MySQL result, speed numbers), then works through the "Before going live" checklist in `docs/deploy.md`.

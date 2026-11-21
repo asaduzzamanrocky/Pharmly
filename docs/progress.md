@@ -15,3 +15,4 @@
 - 2026-11-21 | storefront-restyle Step 4 (quality checks: Lighthouse, screenshots, e2e 07 and 08) | see git log | Lighthouse a11y 100, mobile perf 99-100; storefront e2e + backend + admin e2e at end of item 3
 - 2026-11-21 | work item 4: docs/bangla-review.csv regenerated (1405 rows, +108 new English strings), no Bangla written | see git log | tools/bangla tests ok
 - 2026-11-21 | work item 5: docs/desktop-plan.md (plan only, no code) | see git log | docs only
+- 2026-11-21 | work item 6: preflight run (PASS 14, FAIL 24, WARN 4 on the dev PC) and docs/remaining-work.md; preflight no longer crashes before the storefront migration (isSample guard); dev DB migrated | see git log | backend tests, pint ok

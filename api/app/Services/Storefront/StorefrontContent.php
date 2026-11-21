@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Store\StoreCatalogue;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -69,6 +70,10 @@ class StorefrontContent
     /** True while the live storefront is still the sample starter content (the dashboard and the preflight warn until it is replaced). */
     public function isSample(): bool
     {
+        if (! Schema::hasTable('storefront_versions')) {
+            return true;         // not migrated yet: nothing was ever published
+        }
+
         return (bool) $this->published()->is_sample;
     }
 
