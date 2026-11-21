@@ -13,7 +13,12 @@ test("the sitemap lists product pages and only reviewed content pages, never pri
   expect((await staff(request, token, "put", "/api/content-pages/about", body)).status).toBe(200);
   expect((await staff(request, token, "post", "/api/content-pages/about/review")).status).toBe(200);
 
-  const xml = await (await request.get("/sitemap.xml")).text();
+  // /sitemap.xml is the INDEX: it lists the main sitemap, and no directory file while the directory is off or unverified
+  const index = await (await request.get("/sitemap.xml")).text();
+  expect(index).toContain("<sitemapindex");
+  expect(index).toMatch(/<loc>http:\/\/localhost:\d+\/sitemap-main\.xml<\/loc>/);
+  expect(index).not.toContain("sitemap-directory");
+  const xml = await (await request.get("/sitemap-main.xml")).text();
   expect(xml).toMatch(/<loc>http:\/\/localhost:\d+\/products<\/loc>/);
   expect(xml).toMatch(/<loc>http:\/\/localhost:\d+\/products\/\d+<\/loc>/);
   expect(xml).toMatch(/\/about<\/loc>/);          // reviewed

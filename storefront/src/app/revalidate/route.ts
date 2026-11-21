@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   const b = Buffer.from(given);
   if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) return new Response("Not found", { status: 404 });
   revalidateTag(CONFIG_TAG, { expire: 0 });
+  revalidateTag("directory", { expire: 0 });
   revalidatePath("/", "layout");
   return Response.json({ ok: true });
 }
