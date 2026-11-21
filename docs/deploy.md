@@ -227,6 +227,20 @@ cd .. && node tools/deploy/scan-secrets.mjs     # no secret in the repo or in th
 
 `API_PROXY_TARGET` is read when Next builds, so rebuild after changing it. Put **no secrets** in `NEXT_PUBLIC_*` variables: they are copied into the pages every visitor downloads.
 
+### 7b. A new client: their own domain and shop settings
+
+Each client gets their own copy of the code, database and `.env` files. Nothing client-specific is written in the code: the shop name, address, phone, WhatsApp, opening hours, licence number, logo and pages all come from the settings API, and the two addresses come from environment variables.
+
+1. **DNS.** Point the client's domain (for example `example.com`) and an admin name (`admin.example.com`) at the server. Wait until `nslookup` answers, then get the HTTPS certificates (section 6).
+2. **API `.env`.** Set `APP_URL`, `STOREFRONT_URL=https://example.com`, `SANCTUM_STATEFUL_DOMAINS=admin.example.com,example.com`, `CORS_ALLOWED_ORIGINS=https://admin.example.com,https://example.com`, and a fresh `APP_KEY` (`php artisan key:generate`). Never copy another client's `.env`.
+3. **Storefront `.env.production.local`.** `API_PROXY_TARGET` and `API_URL` (the API, never public) and `NEXT_PUBLIC_SITE_URL=https://example.com` (canonical links, sitemap, share image). Rebuild after any change.
+4. **Admin `.env.production.local`.** `API_PROXY_TARGET`. Rebuild.
+5. **nginx.** One server block per domain (section 5), each with its own certificate.
+6. **Shop settings, in the admin (Settings > Shop identity):** name in English and Bangla, address, phone, WhatsApp, email, opening hours, DGDA licence number, BIN, logo and favicon. Then Settings > Pages: edit and **review** all eight pages (the template texts must be replaced by the shop's real text).
+7. **Check.** `php artisan pharmaflow:preflight`, then open `https://example.com/robots.txt`, `/sitemap.xml` and a product page, and share the home page in WhatsApp to see the card.
+
+Do not reuse one client's database, `APP_KEY`, uploads or backups for another. Run `node tools/deploy/scan-secrets.mjs` before handing over.
+
 ## 8. Queue worker, apps and scheduler
 
 Supervisor `/etc/supervisor/conf.d/pharmaflow.conf`:

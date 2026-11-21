@@ -2,4 +2,5 @@
 
 (date, step, commit, result)
 - 2026-11-21 | storefront-shop-basics Step 4 (shop essentials) | 10df3d3 | backend 798 tests, storefront e2e 19/19 x3, lint/types/build ok
-- 2026-11-21 | storefront-shop-basics Step 5 (SEO and sharing) | pending | backend ContentPagesTest 14 ok, storefront e2e 22/22, tsc ok
+- 2026-11-21 | storefront-shop-basics Step 5 (SEO and sharing) | e970222 | backend ContentPagesTest 14 ok, storefront e2e 22/22, tsc ok
+- 2026-11-21 | storefront-shop-basics Step 6 (per-client domain and settings, docs/deploy.md 7b) | next commit | docs only, nothing hard-coded found except the 'PharmaFlow Pharmacy' fallback shown only when no shop name is saved
