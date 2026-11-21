@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { selectClass } from "@/components/ui/data-table-parts";
 import CatalogueSearch from "@/components/stock/CatalogueSearch";
 import PriceFields from "@/components/stock/PriceFields";
+import PhotoStep from "@/components/stock/PhotoStep";
 import { newPriceState, pricePayload, type CatalogueItem, type PriceState } from "@/lib/catalogue";
 import PackConfirmDialog, { type PackAnswer, type PackLines, type PackQuestion } from "@/components/purchasing/PackConfirmDialog";
 import { effectiveUnit } from "@/lib/packSummary";
@@ -267,7 +268,8 @@ function ReceiveForm() {
               </label>
               {!po && <button type="button" className="col-span-1 text-destructive justify-self-end pb-2" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label={t("Remove line")}><Trash2 className="h-4 w-4" /></button>}
               {l.item && (
-                <div className="col-span-12">
+                <div className="col-span-12 space-y-2">
+                  <PhotoStep medicineId={l.medicine.id} name={l.medicine.name} />
                   <PriceFields item={l.item} value={l.price} onChange={(price) => setLine(i, { price })} purchasePerUnit={Number(l.pack_cost) > 0 ? Number(l.pack_cost) / size : null} />
                 </div>
               )}

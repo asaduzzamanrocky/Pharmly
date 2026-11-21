@@ -16,6 +16,7 @@ import { describeStock, packOptions, plural, receiveBatch, searchMedicines, type
 import { describeError } from "@/lib/useResource";
 import CatalogueSearch from "@/components/stock/CatalogueSearch";
 import PriceFields from "@/components/stock/PriceFields";
+import PhotoStep from "@/components/stock/PhotoStep";
 import { newPriceState, pricePayload, type CatalogueItem, type PriceState } from "@/lib/catalogue";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -287,6 +288,7 @@ export default function ReceiveStockPage() {
           </div>
         </div>
 
+        {item && medicine && <PhotoStep medicineId={medicine.id} name={medicine.name} />}
         {item && medicine && (
           <PriceFields item={item} value={priceState} onChange={setPriceState} purchasePerUnit={Number(price) > 0 ? Number(price) : null} />
         )}

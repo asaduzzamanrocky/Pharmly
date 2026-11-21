@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Batch;
 use App\Models\Medicine;
 use App\Models\MedicineImage;
 use App\Services\AuditLogger;
@@ -11,6 +12,7 @@ use App\Services\MedicineImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -71,6 +73,34 @@ class MedicineImageController extends Controller
         $this->images->remove($medicine, $request->user());
 
         return response()->json(['image' => null]);
+    }
+
+    /**
+     * GET /api/medicine-images/missing?stocked=1&q=&per_page= - medicines without a photo: those with stock first, then by sales of the last 90 days.
+     * Feeds the "Photos missing" report; the bulk attach tool is one click away.
+     */
+    public function missing(Request $request): JsonResponse
+    {
+        $this->allow($request);
+        $f = $request->validate(['stocked' => ['nullable', 'boolean'], 'q' => ['nullable', 'string', 'max:100'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
+        $stock = Batch::query()->selectRaw('medicine_id, SUM(qty_available) AS qty')->sellable()->groupBy('medicine_id');
+        $sold = DB::table('sale_items')->join('sales', 'sales.id', '=', 'sale_items.sale_id')->where('sales.status', 'completed')
+            ->where('sales.created_at', '>=', now()->subDays(90))->groupBy('sale_items.medicine_id')->selectRaw('sale_items.medicine_id AS mid, COUNT(DISTINCT sales.id) AS sold');
+        $q = Medicine::query()->where('medicines.is_active', true)
+            ->whereNotIn('medicines.id', MedicineImage::query()->select('medicine_id'))
+            ->leftJoinSub($stock, 'st', 'st.medicine_id', '=', 'medicines.id')->leftJoinSub($sold, 'sl', 'sl.mid', '=', 'medicines.id')
+            ->leftJoin('brands', 'brands.id', '=', 'medicines.brand_id')
+            ->select('medicines.id', 'medicines.name', 'medicines.strength', 'medicines.dosage_form', 'medicines.barcode', 'brands.name as manufacturer',
+                DB::raw('COALESCE(st.qty, 0) AS stock_qty'), DB::raw('COALESCE(sl.sold, 0) AS sold'));
+        if ($request->boolean('stocked')) {
+            $q->whereRaw('COALESCE(st.qty, 0) > 0');
+        }
+        if ($term = trim((string) ($f['q'] ?? ''))) {
+            $q->where('medicines.name', 'like', '%'.str_replace(['%', '_', chr(92)], '', $term).'%');
+        }
+        $page = $q->orderByRaw('(COALESCE(st.qty, 0) > 0) DESC')->orderByDesc('sold')->orderBy('medicines.name')->paginate((int) ($f['per_page'] ?? 25))->withQueryString();
+
+        return response()->json($page);
     }
 
     // ---------------------------------------------------------------- bulk: by file name or barcode, with a preview
@@ -140,6 +170,8 @@ class MedicineImageController extends Controller
             'items.*.key' => ['required', 'string', 'regex:/^[a-z0-9]{10}$/'],
             'items.*.medicine_id' => ['required', 'integer', 'exists:medicines,id'],
             'replace' => ['sometimes', 'boolean'],
+            // Photos must be taken by the shop or supplied with permission: say which (kept in the audit log with this action).
+            'source_note' => ['required', 'string', 'min:5', 'max:300'],
         ]);
         $disk = Storage::disk('local');
         $replace = (bool) ($data['replace'] ?? false);
@@ -174,7 +206,7 @@ class MedicineImageController extends Controller
             }
         }
         $disk->deleteDirectory(MedicineImages::TMP.'/'.$data['batch']);
-        app(AuditLogger::class)->record('medicine_image.bulk', $request->user(), null, "Medicine photos attached in bulk: $done attached, $skipped skipped, $failed failed", ['attached' => $done, 'skipped' => $skipped, 'failed' => $failed, 'replace' => $replace]);
+        app(AuditLogger::class)->record('medicine_image.bulk', $request->user(), null, "Medicine photos attached in bulk: $done attached, $skipped skipped, $failed failed", ['attached' => $done, 'skipped' => $skipped, 'failed' => $failed, 'replace' => $replace, 'source_note' => trim($data['source_note'])]);
 
         return response()->json(['attached' => $done, 'skipped' => $skipped, 'failed' => $failed]);
     }

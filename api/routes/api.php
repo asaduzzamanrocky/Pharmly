@@ -93,6 +93,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::post('medicines/{medicine}/image', [MedicineImageController::class, 'store']);
     Route::put('medicines/{medicine}/image', [MedicineImageController::class, 'update']);
     Route::delete('medicines/{medicine}/image', [MedicineImageController::class, 'destroy']);
+    Route::get('medicine-images/missing', [MedicineImageController::class, 'missing']);
     Route::post('medicine-images/bulk/preview', [MedicineImageController::class, 'bulkPreview']);
     Route::get('medicine-images/bulk/{batch}/{key}', [MedicineImageController::class, 'bulkFile']);
     Route::post('medicine-images/bulk/apply', [MedicineImageController::class, 'bulkApply']);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -38,6 +39,7 @@ export default function MedicinePhotosBulk() {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choice, setChoice] = useState<Record<string, number | null>>({});      // file key -> medicine id (null = leave out)
+  const [sourceNote, setSourceNote] = useState("");
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState<"preview" | "apply" | null>(null);
   const [result, setResult] = useState<{ attached: number; skipped: number; failed: number } | null>(null);
@@ -74,7 +76,7 @@ export default function MedicinePhotosBulk() {
     }
     setBusy("apply");
     try {
-      setResult(await api.post("/api/medicine-images/bulk/apply", { batch: preview.batch, items, replace }));
+      setResult(await api.post("/api/medicine-images/bulk/apply", { batch: preview.batch, items, replace, source_note: sourceNote.trim() }));
       setPreview(null);
     } catch (e) {
       toast.error(describeError(e).message);
@@ -102,6 +104,7 @@ export default function MedicinePhotosBulk() {
           {busy === "preview" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
           {t("Choose photos (up to 50)")}
         </Button>
+        <Link href="/inventory/images/missing" className="ml-3 text-sm underline text-accent" data-testid="to-missing">{t("Photos missing report")}</Link>
         <p className="text-[11px] text-muted-foreground">{t("PNG, JPEG or WebP, each up to 5 MB. Each picture is checked by its content.")}</p>
       </div>
 
@@ -157,8 +160,15 @@ export default function MedicinePhotosBulk() {
               ))}
             </tbody>
           </table>
+          <div className="px-5 py-3 border-t border-border space-y-2">
+            <label className="block text-sm">
+              <span className="font-medium">{t("Source and permission (required)")}</span>
+              <input className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" value={sourceNote} onChange={(e) => setSourceNote(e.target.value)} placeholder={t("e.g. Photos taken in our shop / supplied by Acme Distributors with their written permission")} data-testid="source-note" />
+              <span className="text-[11px] text-muted-foreground">{t("Photos must be taken by the shop or supplied with permission. This note is kept in the audit log.")}</span>
+            </label>
+          </div>
           <div className="px-5 py-3 border-t border-border flex gap-3">
-            <Button type="button" onClick={apply} disabled={busy !== null} data-testid="bulk-apply">
+            <Button type="button" onClick={apply} disabled={busy !== null || sourceNote.trim().length < 5} data-testid="bulk-apply">
               {busy === "apply" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {t("Attach the ticked photos")}
             </Button>

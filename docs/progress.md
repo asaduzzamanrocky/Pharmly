@@ -19,3 +19,4 @@
 - 2026-11-21 | pos-catalogue-descriptions Parts 1+2 (catalogue stock entry, suggested prices, MRP cap) | see git log | backend 835, admin e2e 53/53
 - 2026-11-22 | cleanup of unneeded files (tag cleanup-before; Media/ untracked, template-backup and stray files removed, 1.35 GB regenerable output deleted) | see git log | backend 835 tests, storefront e2e 35/35, admin e2e 52/53 then 11/11 on rerun of the failing spec group (a slow cold-cache run); pint fails only on the unfinished WIP file api/app/Services/Monographs.php
 - 2026-11-22 | pos-catalogue-descriptions Part 3 (generic monographs: queue, editor, openFDA drafts, storefront tabs, POS panel) | see git log | backend 850, admin e2e 19-monographs 3/3, storefront e2e 09-monographs 2/2
+- 2026-11-22 | pos-catalogue-descriptions Part 4 (photos: receiving step with camera, missing report, source note, folder import) | see git log | backend photos tests 17, admin e2e 20-photos-part4 2/2

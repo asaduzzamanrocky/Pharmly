@@ -268,7 +268,7 @@ class MedicineImagesTest extends TestCase
         $this->assertTrue(collect($preview->json('files'))->firstWhere('name', '222.jpg')['medicines'][0]['has_image'], 'the preview says Beta already has a photo');
 
         // choose only Alpha and Beta; Beta is skipped (it has one), Gamma was not chosen
-        $res = $this->asStaff($admin)->postJson('/api/medicine-images/bulk/apply', ['batch' => $batch, 'items' => [['key' => $keys['111.jpg'], 'medicine_id' => $a->id], ['key' => $keys['222.jpg'], 'medicine_id' => $b->id]]])->assertOk();
+        $res = $this->asStaff($admin)->postJson('/api/medicine-images/bulk/apply', ['batch' => $batch, 'source_note' => 'Photos taken in our shop', 'items' => [['key' => $keys['111.jpg'], 'medicine_id' => $a->id], ['key' => $keys['222.jpg'], 'medicine_id' => $b->id]]])->assertOk();
         $res->assertJsonPath('attached', 1)->assertJsonPath('skipped', 1)->assertJsonPath('failed', 0);
         $this->assertTrue(MedicineImage::where('medicine_id', $a->id)->exists());
         $this->assertSame($existing, MedicineImage::where('medicine_id', $b->id)->value('token'), 'Beta kept its photo');
@@ -279,9 +279,9 @@ class MedicineImagesTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('medicine-images/tmp'), 'the preview folder is removed');
 
         // the same batch cannot be applied twice; a new one with "replace" does replace
-        $this->asStaff($admin)->postJson('/api/medicine-images/bulk/apply', ['batch' => $batch, 'items' => [['key' => $keys['333.jpg'], 'medicine_id' => $c->id]]])->assertOk()->assertJsonPath('attached', 0)->assertJsonPath('failed', 1);
+        $this->asStaff($admin)->postJson('/api/medicine-images/bulk/apply', ['batch' => $batch, 'source_note' => 'Photos taken in our shop', 'items' => [['key' => $keys['333.jpg'], 'medicine_id' => $c->id]]])->assertOk()->assertJsonPath('attached', 0)->assertJsonPath('failed', 1);
         $p2 = $this->asStaff($admin)->post('/api/medicine-images/bulk/preview', ['files' => [$this->pic('222.jpg', 500, 500)]], $this->json)->json();
-        $this->asStaff($admin)->postJson('/api/medicine-images/bulk/apply', ['batch' => $p2['batch'], 'replace' => true, 'items' => [['key' => $p2['files'][0]['key'], 'medicine_id' => $b->id]]])->assertOk()->assertJsonPath('attached', 1);
+        $this->asStaff($admin)->postJson('/api/medicine-images/bulk/apply', ['batch' => $p2['batch'], 'source_note' => 'Photos taken in our shop', 'replace' => true, 'items' => [['key' => $p2['files'][0]['key'], 'medicine_id' => $b->id]]])->assertOk()->assertJsonPath('attached', 1);
         $this->assertNotSame($existing, MedicineImage::where('medicine_id', $b->id)->value('token'));
     }
 
