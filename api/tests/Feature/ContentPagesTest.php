@@ -267,4 +267,27 @@ class ContentPagesTest extends TestCase
         $this->assertSame('PASS', $row()['level']);
         $this->assertSame([], app(ContentPages::class)->unreviewed());
     }
+
+    // ---- search engines (Step 5) ----
+
+    public function test_the_public_page_list_says_which_pages_search_engines_may_index_only_reviewed_ones(): void
+    {
+        $this->assertSame([false], collect($this->getJson('/api/store/pages')->json())->pluck('indexable')->unique()->values()->all());
+        $this->asStaff($this->staff('Admin'))->putJson('/api/content-pages/about', $this->finished())->assertOk();
+        $this->asStaff($this->staff('Admin'))->postJson('/api/content-pages/about/review')->assertOk();
+        $rows = collect($this->getJson('/api/store/pages')->json())->pluck('indexable', 'slug');
+        $this->assertTrue($rows['about']);
+        $this->assertFalse($rows['terms']);
+    }
+
+    public function test_a_controlled_medicine_is_never_in_the_public_product_list_the_sitemap_reads(): void
+    {
+        $ok = $this->medicine('Napa Sitemap');
+        $this->batch($ok, 50);
+        $controlled = $this->medicine('Controlled Sitemap', ['is_controlled' => true]);
+        $this->batch($controlled, 50);
+        $names = collect($this->getJson('/api/store/products?per_page=48')->json('data'))->pluck('name')->all();
+        $this->assertContains('Napa Sitemap', $names);
+        $this->assertNotContains('Controlled Sitemap', $names);
+    }
 }

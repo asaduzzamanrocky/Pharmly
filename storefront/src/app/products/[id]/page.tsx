@@ -12,10 +12,13 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load((await params).id);
-  if (!p) return { title: "Product not found" };
+  if (!p) return { title: "Product not found", robots: { index: false } };
+  // A controlled medicine has a shop-only page: it is not indexed and carries no price or description to share.
+  if (p.controlled) return { title: p.name, robots: { index: false, follow: false } };
   const detail = [p.strength, p.dosage_form].filter(Boolean).join(" ");
   return {
     title: `${p.name} ${detail}`.trim(),
+    alternates: { canonical: `/products/${p.id}` },
     description: `Buy ${p.name}${p.generic_name ? ` (${p.generic_name})` : ""} online. ${p.in_stock ? "In stock." : "Currently out of stock."}`,
   };
 }
@@ -25,7 +28,8 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
 
   // Structured data for search engines. No medical claims: name, form, price and availability only.
-  const jsonLd = {
+  // Only for a medicine that can be bought online right now; never for a controlled one.
+  const jsonLd = p.controlled || !p.can_order_online ? null : {
     "@context": "https://schema.org",
     "@type": "Product",
     name: [p.name, p.strength].filter(Boolean).join(" "),
@@ -41,7 +45,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <ProductView p={p} />
     </>
   );

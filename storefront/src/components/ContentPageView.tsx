@@ -17,7 +17,8 @@ export async function loadPage(slug: string): Promise<ContentPage | null> {
 export async function pageMetadata(slug: string): Promise<Metadata> {
   const page = await loadPage(slug);
   if (!page) return { title: "Page not found", robots: { index: false } };
-  return { title: page.title, description: page.description || undefined, alternates: { canonical: `/${slug}` } };
+  // A page nobody has reviewed yet (still the template text) is not offered to search engines.
+  return { title: page.title, description: page.description || undefined, alternates: { canonical: `/${slug}` }, robots: page.status === "reviewed" ? undefined : { index: false } };
 }
 
 /**

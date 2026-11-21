@@ -18,7 +18,7 @@ class PageController extends Controller
     {
         $lang = Lang::normalize(app()->getLocale());
 
-        return response()->json(ContentPage::query()->orderBy('id')->get()->map(fn ($p) => ['slug' => $p->slug, 'title' => $lang === 'bn' && trim($p->title_bn) !== '' ? $p->title_bn : $p->title_en])->all());
+        return response()->json(ContentPage::query()->orderBy('id')->get()->map(fn ($p) => ['slug' => $p->slug, 'title' => $lang === 'bn' && trim($p->title_bn) !== '' ? $p->title_bn : $p->title_en, 'indexable' => $p->reviewed_at !== null])->all());
     }
 
     /** GET /api/store/pages/{slug} */

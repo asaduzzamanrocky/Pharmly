@@ -1,9 +1,13 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001").replace(/\/$/, "");
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/cart", "/checkout", "/orders", "/account", "/login", "/register", "/verify", "/forgot"] },
-    sitemap: `${base}/sitemap.xml`,
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/api/", "/cart", "/checkout", "/orders", "/account", "/login", "/register", "/verify", "/forgot", "/track", "/request"],
+    },
+    sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

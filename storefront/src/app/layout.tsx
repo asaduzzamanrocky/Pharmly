@@ -9,6 +9,7 @@ import type { PageLink, ShopSettings } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { shopName } from "@/lib/shop";
+import { siteUrl } from "@/lib/site";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#003032" };
 
@@ -20,7 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${name} - Online pharmacy`, template: `%s | ${name}` },
     icons: shop?.favicon_url ? { icon: shop.favicon_url } : undefined,
     description: "Order genuine medicines online from a licensed pharmacy and get them delivered to your door.",
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001"),
+    metadataBase: new URL(siteUrl()),
+    openGraph: { siteName: name, type: "website", locale: jar.get("lang")?.value === "bn" ? "bn_BD" : "en_BD" },
+    twitter: { card: "summary_large_image" },
   };
 }
 
