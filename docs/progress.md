@@ -8,3 +8,4 @@
 - 2026-11-21 | storefront-editable Step 1 (data model and API) | 1897127 | backend 817 tests, pint ok
 - 2026-11-21 | storefront-editable Step 2 (admin editor screens) | see git log | backend 819 tests, pint ok, admin e2e 48/48, tsc/lint/build ok
 - 2026-11-21 | storefront-editable Step 3 (storefront reads the config) | see git log | backend 822 tests, pint ok, storefront e2e 28/28, admin e2e 48/48, tsc/lint/builds ok
+- 2026-11-21 | storefront-editable Step 4 (docs and checks: api.md, go-live checklist, preflight, AGENTS.md) | see git log | backend 823 tests, pint ok, storefront e2e 28/28, admin e2e 48/48, secret scan ok

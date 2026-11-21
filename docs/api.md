@@ -1015,3 +1015,19 @@ Public (`/api/store/*`, rate limited):
 - `GET /api/store/medicine-images/{token}/{width}` (immutable cache). Controlled medicines never have a photo.
 - `POST /api/store/orders/track {order_no, phone}`: no login. Limits: per address 10 a minute and 40 an hour, per order number 8 an hour, per phone 15 an hour (HTTP 429). Any mismatch gives the same 404 text. Shows status, items, area and district (never the street), courier tracking and a 15-minute signed invoice link `GET /api/store/track/invoice/{order}`.
 - Storefront (not the API): `/sitemap.xml`, `/robots.txt`, `/opengraph-image`; see docs/decisions.md "Step 5".
+
+## Editable storefront (Storefront menu in the admin)
+
+Staff (Admin and Manager; Cashier, Pharmacist and Delivery get 403). Everything edits the DRAFT; only the published version is public.
+- `GET /api/storefront/draft` the draft: `sections[]` (`type`, `enabled`, `settings`), `menus.header|footer` (two levels: `label_en`, `label_bn`, `url`, `children`), `theme`, `seo`, `warnings[]` (`bangla_missing`, `alt_missing`), `section_types`, `icons`, `has_changes`, `live_is_sample`.
+- `PUT /api/storefront/draft {sections?, menus?, theme?, seo?}` replaces the parts sent. Everything is checked first (422 with the field path, e.g. `sections.0.settings.slides.0.link`); nothing is saved on an error. `theme` and `seo` are Admin only (a Manager sending different values gets 403; the unchanged values are fine). Theme: `brand_color` (4.5 : 1 with white), `accent_color` (4.5 : 1 with the brand colour), `button_style` square | rounded, `font_scale` 0.9 to 1.15.
+- Section types: `hero` (1 to 5 slides: `title_*`, `subtext_*`, `button_*`, `link`, `image`), `announcement` (`text_*`, `link`, `start_date`, `end_date`), `trust_strip` (1 to 4 items, `icon` from `icons`), `category_tiles` (`tiles[{category_id,image}]`), `medicine_row` (`source` manual | newest | most_requested | category | brand, `limit` 1 to 24, `medicine_ids`, `category_id`, `brand_id`), `request_banner`, `delivery_strip`, `text_block` (rich text), `contact_hours`, `faq_list`. English fields are required where marked, Bangla is optional (English is shown when it is empty). Links: https, http, tel, mailto or a shop path.
+- `POST /api/storefront/publish {confirm_warnings?, note?}`: makes the draft live in one transaction and keeps the previous version. With warnings and no confirmation: 422 `{message, warnings}`; only an Admin may confirm. Medicines that are not allowed are taken out of manual rows (`removed_medicines`). Calls the storefront's `/revalidate` when `STOREFRONT_REVALIDATE_SECRET` is set.
+- `GET /api/storefront/versions`, `POST /api/storefront/versions/{id}/restore` (copies into the draft, nothing goes live), `POST /api/storefront/draft/discard`.
+- `POST /api/storefront/preview` returns `{token, url}`: a 30-minute link `<storefront>/preview?token=` that shows the draft to whoever has it.
+- `POST /api/storefront/images` (multipart `file`, `alt_en` required, `alt_bn`), `GET|PUT /api/storefront/images/{token}`, `GET /api/storefront/medicines?q=` (only allowed medicines) or `?ids=1,2` (names them and says which are `allowed`).
+
+Public:
+- `GET /api/store/config` (`X-Language`): the published storefront in one language: `version`, `theme`, `seo`, `menus`, `sections[]` with medicines looked up and filtered at this moment (active, not controlled, not held by the catalogue review, prescription-only only when `online_rx_enabled`). `Cache-Control: public, max-age=10`. With `?preview=TOKEN`: the draft, `no-store`, `X-Robots-Tag: noindex`; an unknown token is 404.
+- `GET /api/store/storefront-images/{token}/{width}` (immutable cache).
+- Storefront (not the API): `GET /preview?token=`, `GET /preview-exit`, `POST /revalidate` (secret header).

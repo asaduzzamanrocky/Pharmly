@@ -7,9 +7,11 @@ use App\Models\Batch;
 use App\Models\ContentPage;
 use App\Models\ControlledGeneric;
 use App\Models\DeliveryZone;
+use App\Models\StorefrontVersion;
 use App\Models\User;
 use App\Services\Messaging\Sms\SmsGateway;
 use App\Services\Ops\OpsStatus;
+use App\Services\Storefront\StorefrontContent;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\Events\Looping;
@@ -73,6 +75,8 @@ class PreflightGoLiveTest extends TestCase
         }
         ControlledGeneric::create(['name' => 'Diazepam', 'name_key' => 'diazepam', 'source' => 'DGDA 2024', 'is_official' => true]);
         ContentPage::query()->update(['edited_at' => now(), 'reviewed_at' => now()]);   // every content page edited and reviewed
+        app(StorefrontContent::class)->ensure();
+        StorefrontVersion::query()->update(['is_sample' => false]);         // the storefront was edited and published
     }
 
     /** @return array<string,string> check => level (the last row wins when a check has several) */
@@ -89,7 +93,7 @@ class PreflightGoLiveTest extends TestCase
     public function test_a_good_production_setup_passes_everything_except_the_database_user_which_the_sqlite_test_database_cannot_satisfy(): void
     {
         $this->assertSame(['database user'], $this->failing());
-        foreach (['APP_ENV', 'APP_DEBUG', 'APP_KEY', 'PRIVACY_HASH_KEY', 'HTTPS URLs', 'public domains', 'secure cookies', 'HttpOnly cookies', 'SameSite cookies', 'Sanctum domains', 'SMS driver', 'SMS balance', 'placeholder secrets', 'default admin password', 'forced password change', 'backup folder', 'backup schedule', 'last backup', 'off-server backup', 'queue worker', 'scheduler', 'private files', 'PDF fonts', 'PDF extensions', 'PDF temp folder', 'BIN', 'DGDA licence', 'content pages', 'VAT confirmed', 'controlled list', 'catalogue review', 'catalogue verified', 'demo stock', 'demo zones'] as $check) {
+        foreach (['APP_ENV', 'APP_DEBUG', 'APP_KEY', 'PRIVACY_HASH_KEY', 'HTTPS URLs', 'public domains', 'secure cookies', 'HttpOnly cookies', 'SameSite cookies', 'Sanctum domains', 'SMS driver', 'SMS balance', 'placeholder secrets', 'default admin password', 'forced password change', 'backup folder', 'backup schedule', 'last backup', 'off-server backup', 'queue worker', 'scheduler', 'private files', 'PDF fonts', 'PDF extensions', 'PDF temp folder', 'BIN', 'DGDA licence', 'content pages', 'storefront content', 'VAT confirmed', 'controlled list', 'catalogue review', 'catalogue verified', 'demo stock', 'demo zones'] as $check) {
             $this->assertSame('PASS', $this->levels()[$check], $check);
         }
     }

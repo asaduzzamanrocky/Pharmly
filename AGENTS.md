@@ -238,6 +238,8 @@ Phase 4 additions (storefront, requests, delivery; see docs/api.md and docs/deci
 Still to do in Phase 4: a real SMS gateway behind `MessageProvider`, real gateway / courier sandbox runs, courier
 status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, customer dues shown to linked accounts.
 
+**Editable storefront (done, see docs/api.md and docs/decisions.md "Editable storefront"):** Admin and Manager edit a draft of the home sections (hero, announcement, trust strip, category tiles, medicine rows, request banner, delivery strip, text block, contact and hours, FAQ), the header and footer menus and pictures in the admin (Storefront menu); only an Admin changes the theme (contrast checked) and the search / sharing defaults. Draft, Preview, Publish (warnings for missing Bangla / alt text, Admin can confirm), Restore previous. The storefront reads the published `GET /api/store/config`; medicine rows apply the controlled / review-gate rule at publish and at render. Starter content is SAMPLE (`storefront:starter`, dashboard warning, preflight FAIL `storefront content`) until the owner publishes. Section markup uses `data-section` and stable `sf-` class names for the restyle.
+
 Bangla (decided): only Bangla a Bangla speaker reviewed is shown (`docs/bangla-review.csv`, `tools/bangla`, docs/decisions.md "Bangla wired into the screens"); machine drafts are for the reviewer only. API texts use `__()` + `api/lang/bn.json` and the saved language of the user / customer; medicine names, strengths and numbers are never translated; digits stay 0-9 unless the `bangla_digits` setting is on.
 
 Deployment preparation (done, nothing deployed): docs/deploy.md (VPS guide), docs/go-live-checklist.md (owner), docs/licences.md, `pharmaflow:preflight` (PASS / FAIL per item), `GET /health`, `pharmaflow:heartbeat` (off unless HEARTBEAT_URL), `tools/deploy/scan-secrets.mjs`, `tools/perf/search-bench.mjs`. mPDF is GPL-2.0: never ship it inside a desktop app (docs/licences.md).
@@ -310,7 +312,7 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Autopilot in progress (docs/prompts/finish-all.md):** shop-basics Steps 0 to 7 are done (see docs/progress.md for commit ids). Resume with "Continue from docs/progress.md and AGENTS.md section 9": next are storefront-editable.md Steps 1-4, storefront-schon-restyle.md Steps 1-4, the Bangla review CSV regeneration, docs/desktop-plan.md, then the preflight and docs/remaining-work.md.
+**Autopilot in progress (docs/prompts/finish-all.md):** shop-basics Steps 0 to 7 and storefront-editable.md Steps 1 to 4 are done (see docs/progress.md for commit ids). Resume with "Continue from docs/progress.md and AGENTS.md section 9": next are storefront-schon-restyle.md Steps 1-4, the Bangla review CSV regeneration, docs/desktop-plan.md, then the preflight and docs/remaining-work.md.
 
 **Next step to do:** the owner reads the **Final report** (end of the last chat message and the Part F notes in `docs/decisions.md`: "Decisions for the
 owner", bugs found by the tests, MySQL result, speed numbers), then works through the "Before going live" checklist in `docs/deploy.md`.

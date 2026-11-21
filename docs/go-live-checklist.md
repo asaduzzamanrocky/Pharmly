@@ -123,6 +123,7 @@ Each step has its own test and its own "undo" in `docs/deploy.md`, section 14. T
 2. ______________________________________________
 3. ______________________________________________
 
+- [ ] **Storefront content:** the sample starter storefront is replaced: Storefront > Home page and Header and footer edited (Bangla filled in where the shop wants it), Theme and sharing set by an Admin, and **Published** (the dashboard warning and the preflight check `storefront content` clear). The legal pages (Settings > Content pages) are replaced and reviewed. Optional: `STOREFRONT_REVALIDATE_SECRET` / `REVALIDATE_SECRET` set so a publish shows at once.
 - [ ] **Shop basics:** Settings > Shop identity filled in (name, phone, WhatsApp, address, hours, DGDA licence, logo); all eight content pages edited and marked reviewed by an Admin (the sitemap lists only reviewed pages); `/robots.txt`, `/sitemap.xml` and a shared home page card checked on the real domain (docs/deploy.md 7b).
 
 ---

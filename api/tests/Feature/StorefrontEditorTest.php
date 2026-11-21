@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\PreflightCommand;
 use App\Models\AuditLog;
 use App\Models\ControlledGeneric;
 use App\Models\Generic;
@@ -391,5 +392,17 @@ class StorefrontEditorTest extends TestCase
         $this->save(['sections' => [$this->hero(['title_en' => 'Mine'])]], $admin)->assertOk();
         $this->publish(['confirm_warnings' => true], $admin)->assertOk();
         $this->assertFalse((bool) $this->asStaff($admin)->getJson('/api/dashboard')->json('setup_warnings.storefront_sample'));
+    }
+
+    public function test_the_preflight_fails_while_the_storefront_is_sample_content_and_warns_when_instant_refresh_is_off(): void
+    {
+        $row = fn (string $name) => collect(app(PreflightCommand::class)->checks())->firstWhere('check', $name);
+        $this->assertSame('FAIL', $row('storefront content')['level']);
+        $this->assertSame('WARN', $row('storefront refresh')['level']);
+        $this->save(['sections' => [$this->hero()]])->assertOk();
+        $this->publish(['confirm_warnings' => true])->assertOk();
+        $this->assertSame('PASS', $row('storefront content')['level']);
+        config(['store.revalidate_secret' => 'x']);
+        $this->assertSame('PASS', $row('storefront refresh')['level']);
     }
 }

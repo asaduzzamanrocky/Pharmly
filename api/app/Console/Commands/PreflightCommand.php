@@ -13,6 +13,7 @@ use App\Services\Messaging\Sms\GatewayManager;
 use App\Services\Messaging\Sms\SmsLog;
 use App\Services\Ops\OpsStatus;
 use App\Services\ShopIdentity;
+use App\Services\Storefront\StorefrontContent;
 use App\Support\Privacy;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Console\Command;
@@ -199,6 +200,13 @@ class PreflightCommand extends Command
         // ---------------------------------------------------------------- content pages
         $unreviewed = array_map(fn ($p) => $p->slug, app(ContentPages::class)->unreviewed());
         $pass($unreviewed === [], 'content pages', 'All content pages were edited and marked as reviewed by an Admin.', count($unreviewed).' content pages are still templates or unreviewed ('.implode(', ', $unreviewed).'): edit them and have an Admin mark them as reviewed (Settings > Content pages).');
+
+        // ---------------------------------------------------------------- the editable storefront
+        $sample = app(StorefrontContent::class)->isSample();
+        $pass(! $sample, 'storefront content', 'The online store shows content the owner edited and published.', 'The online store still shows the SAMPLE starter content: edit it in the admin (Storefront > Home page, Header and footer) and Publish.');
+        (string) config('store.revalidate_secret') !== ''
+            ? $add('PASS', 'storefront refresh', 'Publishing refreshes the storefront at once (STOREFRONT_REVALIDATE_SECRET is set).')
+            : $add('WARN', 'storefront refresh', 'STOREFRONT_REVALIDATE_SECRET is empty: a published storefront change shows up within about 10 seconds instead of at once (fine, but set it with REVALIDATE_SECRET in the storefront to make it instant).');
 
         // ---------------------------------------------------------------- delivery
         $charges = app(DeliveryCharges::class);
