@@ -11,6 +11,7 @@ use App\Models\Brand;
 use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\ControlledDrugRegister;
+use App\Models\ControlledGeneric;
 use App\Models\Customer;
 use App\Models\CustomerDue;
 use App\Models\Doctor;
@@ -52,6 +53,7 @@ use App\Policies\SettingPolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\UnitPolicy;
 use App\Policies\UserPolicy;
+use App\Services\Directory\MedicineDirectory;
 use App\Services\Messaging\FakeMessageProvider;
 use App\Services\Messaging\MessageProvider;
 use App\Services\Messaging\Sms\QueuedMessageProvider;
@@ -93,6 +95,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The public Medicine directory caches its answers for a minute; any change to what it shows drops them at once, so a medicine that
+        // became controlled can never stay visible.
+        foreach ([Medicine::class, Generic::class, Brand::class, ControlledGeneric::class] as $model) {
+            $model::saved(fn () => MedicineDirectory::bump());
+            $model::deleted(fn () => MedicineDirectory::bump());
+        }
+
         // The queue worker leaves a timestamp (at most every 30 seconds) so the preflight and /health can tell it is alive.
         Event::listen(Looping::class, function () {
             $last = Cache::get(OpsStatus::WORKER_KEY);

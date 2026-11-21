@@ -9,6 +9,7 @@ use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
+use App\Services\Directory\MedicineDirectory;
 use App\Services\MedicineImages;
 use App\Services\Monographs;
 use App\Services\PosSearchService;
@@ -358,6 +359,10 @@ class StoreCatalogue
             }
             $data['description'] = $desc;
             $data['other_brands'] = $m->generic_id ? $this->otherBrands($m) : [];
+            // The same medicine in the public Medicine directory (a link only; the directory never orders). Null when the directory is off or does not list it.
+            $data['directory'] = app(MedicineDirectory::class)->isVisible($m->id)
+                ? ['id' => $m->id, 'slug' => app(MedicineDirectory::class)->slug($m->id, $m->name.' '.$m->strength)]
+                : null;
         }
 
         if ($detail && $stock <= 0) {

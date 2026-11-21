@@ -46,6 +46,8 @@ use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\SupplierDuesController;
 use App\Http\Controllers\Api\SupplierReturnController;
 use App\Http\Controllers\Api\UnitController;
+use App\Http\Controllers\Directory\DirectoryAdminController;
+use App\Http\Controllers\Directory\PublicDirectoryController;
 use App\Http\Controllers\Store;
 use App\Http\Controllers\Webhooks\ChatWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -83,6 +85,8 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('medicines/controlled-review', [MedicineImportController::class, 'controlledReview']);
     Route::post('medicines/controlled-review', [MedicineImportController::class, 'resolveControlledReview']);
     Route::post('medicines/bulk-online', [MedicineController::class, 'bulkOnline']);
+    Route::get('directory/settings', [DirectoryAdminController::class, 'show']);
+    Route::put('directory/settings', [DirectoryAdminController::class, 'update']);
     Route::get('controlled-generics/status', [ControlledGenericController::class, 'status']);
     Route::post('controlled-generics/import', [ControlledGenericController::class, 'import']);
     Route::get('controlled-generics', [ControlledGenericController::class, 'index']);
@@ -261,6 +265,22 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::post('medicine-requests/{medicineRequest}/notify', [MedicineRequestController::class, 'notify']);
     Route::post('prescriptions/{prescription}/verify', [PrescriptionController::class, 'verify']);
     Route::post('prescriptions/{prescription}/reject', [PrescriptionController::class, 'reject']);
+});
+
+/*
+| Public Medicine directory (read-only, information only; never stock, cart, POS or inventory). Off until an Admin switches it on.
+*/
+Route::prefix('public/directory')->middleware('throttle:store')->group(function () {
+    Route::get('config', [PublicDirectoryController::class, 'config']);
+    Route::get('home', [PublicDirectoryController::class, 'home']);
+    Route::get('medicines', [PublicDirectoryController::class, 'index']);
+    Route::get('medicines/{id}', [PublicDirectoryController::class, 'medicine'])->whereNumber('id');
+    Route::get('generics/{id}', [PublicDirectoryController::class, 'generic'])->whereNumber('id');
+    Route::get('suggest', [PublicDirectoryController::class, 'suggest']);
+    Route::get('forms', [PublicDirectoryController::class, 'forms']);
+    Route::get('lookup/{type}', [PublicDirectoryController::class, 'lookup'])->whereIn('type', ['brands', 'generics']);
+    Route::get('sitemap', [PublicDirectoryController::class, 'sitemap']);
+    Route::get('sitemap/{n}', [PublicDirectoryController::class, 'sitemapChunk'])->whereNumber('n');
 });
 
 /*

@@ -1,0 +1,24 @@
+{
+  "title": "Interim conservative screen (international schedules)",
+  "source": "Names of substances under international control: the UN INCB lists of narcotic drugs (Yellow List) and psychotropic substances (Green List), plus a few widely controlled precursors and opioids. Published by the International Narcotics Control Board (https://www.incb.org).",
+  "compiled_on": "2026-11-22",
+  "note": "NOT the official Bangladesh controlled list. It was typed in by the developer from the publicly known INCB schedules and has NOT been checked line by line against the current INCB publication or against the DGDA list. It only decides what the public Medicine directory hides while no official list is loaded. It never allows ordering or requests. It must be replaced by the official list (Inventory > Controlled list, marked official). Matching is by whole word in the generic name, so a combination that contains one of these names is hidden too.",
+  "narcotics": [
+    "morphine", "codeine", "dihydrocodeine", "ethylmorphine", "pethidine", "meperidine", "fentanyl", "sufentanil", "remifentanil", "alfentanil",
+    "methadone", "oxycodone", "oxymorphone", "hydrocodone", "hydromorphone", "buprenorphine", "tapentadol", "tramadol", "pentazocine", "nalbuphine",
+    "diamorphine", "heroin", "opium", "papaveretum", "levorphanol", "dextropropoxyphene", "propoxyphene", "dextromoramide", "piritramide", "butorphanol",
+    "cannabis", "dronabinol", "nabilone", "cocaine", "coca"
+  ],
+  "psychotropics": [
+    "diazepam", "alprazolam", "clonazepam", "lorazepam", "bromazepam", "nitrazepam", "midazolam", "temazepam", "oxazepam", "flurazepam", "triazolam",
+    "clobazam", "chlordiazepoxide", "clorazepate", "estazolam", "flunitrazepam", "lormetazepam", "medazepam", "prazepam", "clotiazepam", "etizolam",
+    "phenobarbital", "phenobarbitone", "barbital", "amobarbital", "butalbital", "pentobarbital", "secobarbital", "cyclobarbital", "allobarbital",
+    "zolpidem", "zopiclone", "eszopiclone", "zaleplon", "methaqualone", "meprobamate", "carisoprodol",
+    "amphetamine", "dexamfetamine", "dextroamphetamine", "methamphetamine", "lisdexamfetamine", "methylphenidate", "dexmethylphenidate", "phentermine",
+    "phendimetrazine", "diethylpropion", "amfepramone", "fenfluramine", "modafinil", "armodafinil", "mephedrone", "mdma", "lsd", "psilocybin",
+    "ketamine", "esketamine", "gamma-hydroxybutyrate", "sodium oxybate", "pregabalin", "gabapentin", "lacosamide", "cathine", "pemoline", "mazindol"
+  ],
+  "precursors": [
+    "ephedrine", "pseudoephedrine", "ergometrine", "ergotamine", "phenylpropanolamine", "safrole", "lysergic"
+  ]
+}
