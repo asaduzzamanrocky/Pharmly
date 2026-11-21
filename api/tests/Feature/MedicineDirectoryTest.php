@@ -298,6 +298,18 @@ class MedicineDirectoryTest extends TestCase
         $this->assertStringStartsWith('/directory/medicine/', $meds[0]);
     }
 
+    // ---- the editable menu ---------------------------------------------------------------------------------------------------------------
+
+    public function test_the_menu_link_to_the_directory_appears_only_while_the_directory_is_on(): void
+    {
+        $this->artisan('storefront:starter')->assertSuccessful();
+        $urls = fn () => collect($this->getJson('/api/store/config')->assertOk()->json('menus.header'))->pluck('url')->all();
+
+        $this->assertNotContains('/directory', $urls());
+        $this->on();
+        $this->assertContains('/directory', $urls());
+    }
+
     // ---- shop, POS and inventory unchanged ----------------------------------------------------------------------------------------------
 
     public function test_the_shop_the_pos_and_the_inventory_list_are_exactly_the_same_with_the_directory_on_or_off(): void

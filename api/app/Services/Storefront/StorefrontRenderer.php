@@ -9,6 +9,7 @@ use App\Models\Medicine;
 use App\Models\StorefrontImage;
 use App\Models\StorefrontVersion;
 use App\Services\ControlledList;
+use App\Services\Directory\DirectorySettings;
 use App\Services\Store\StoreCatalogue;
 use App\Support\Lang;
 use App\Support\SafeHtml;
@@ -89,7 +90,12 @@ class StorefrontRenderer
             return $pageTitles[ltrim($m['url'], '/')] ?? $m['label_en'];
         };
 
-        return array_map(fn ($m) => ['label' => $label($m), 'url' => $m['url'], 'children' => array_map(fn ($c) => ['label' => $label($c), 'url' => $c['url']], $m['children'])], $this->content->menuTree($v, $loc));
+        // A link into the Medicine directory is shown only while the directory is switched on (otherwise it would lead to a "not available" page).
+        $directoryOn = app(DirectorySettings::class)->enabled();
+        $visible = fn (array $m) => $directoryOn || ! preg_match('#^/directory(/|$)#', (string) $m['url']);
+        $tree = array_values(array_filter($this->content->menuTree($v, $loc), $visible));
+
+        return array_map(fn ($m) => ['label' => $label($m), 'url' => $m['url'], 'children' => array_map(fn ($c) => ['label' => $label($c), 'url' => $c['url']], array_values(array_filter($m['children'], $visible)))], $tree);
     }
 
     /** @param array<string,mixed> $s */

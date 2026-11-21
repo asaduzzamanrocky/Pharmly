@@ -133,7 +133,7 @@ class PublicDirectoryController extends Controller
     public function sitemapChunk(int $n): JsonResponse
     {
         $paths = $this->directory->sitemapChunk($n);
-        abort_if($paths === [] && ! $this->directory->sitemapInfo()['indexable'], 404);
+        abort_if($paths === [], 404);     // not verified yet, or a chunk number past the end
 
         return $this->ok(['paths' => $paths]);
     }

@@ -9,6 +9,7 @@ use App\Services\Directory\DirectorySettings;
 use App\Services\Directory\InterimScreen;
 use App\Services\Directory\MedicineDirectory;
 use App\Services\Storefront\BrandImages;
+use App\Services\Storefront\StorefrontRevalidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,9 @@ class DirectoryAdminController extends Controller
                 }
             }
         });
+
+        // best effort: the storefront drops its cached directory pages at once (it refreshes by itself within 10 seconds anyway)
+        app(StorefrontRevalidator::class)->ping();
 
         return response()->json($this->payload());
     }

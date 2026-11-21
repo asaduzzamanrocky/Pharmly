@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import AddToCart from "@/components/AddToCart";
 import RequestMedicine from "@/components/RequestMedicine";
 import ProductCard from "@/components/ProductCard";
@@ -52,6 +53,9 @@ export default function ProductView({ p }: { p: Product }) {
           {p.requires_prescription && !p.can_order_online && p.in_stock && (
             <p className="bg-muted p-3 text-sm">{t("p.rxOff")}</p>
           )}
+
+          {/* the same medicine in the public Medicine directory (a link only; the directory never orders) */}
+          {p.directory && <p className="text-sm"><Link href={`/directory/medicine/${p.directory.slug}`} className="underline" data-testid="shop-directory-link">{t("dir.viewDirectory")}</Link></p>}
 
           <AddToCart p={p} />
           {/* Questions about this medicine go to the pharmacy: a Call and a WhatsApp button from the shop identity */}

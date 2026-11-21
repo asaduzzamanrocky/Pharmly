@@ -59,6 +59,7 @@ use App\Services\Messaging\MessageProvider;
 use App\Services\Messaging\Sms\QueuedMessageProvider;
 use App\Services\Ops\OpsStatus;
 use App\Services\Reports\ReportService;
+use App\Services\Storefront\StorefrontRevalidator;
 use App\Support\BranchContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -101,6 +102,15 @@ class AppServiceProvider extends ServiceProvider
             $model::saved(fn () => MedicineDirectory::bump());
             $model::deleted(fn () => MedicineDirectory::bump());
         }
+
+        // A controlled-list change also tells the storefront to drop its cached directory lists (at most once every 5 seconds; best effort).
+        $pingStorefront = function () {
+            if (Cache::add('directory:ping', 1, 5)) {
+                app(StorefrontRevalidator::class)->ping();
+            }
+        };
+        ControlledGeneric::saved($pingStorefront);
+        ControlledGeneric::deleted($pingStorefront);
 
         // The queue worker leaves a timestamp (at most every 30 seconds) so the preflight and /health can tell it is alive.
         Event::listen(Looping::class, function () {

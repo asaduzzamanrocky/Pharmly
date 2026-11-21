@@ -43,6 +43,8 @@ export interface Product {
   facts?: { manufacturer: string | null; pack_details: string | null };
   /** The reviewed generic description (null unless a pharmacist reviewed it). Other brands of the generic come from the catalogue. */
   description?: MedicineDescription | null;
+  /** The same medicine in the public Medicine directory; null when the directory is off or does not list it. */
+  directory?: { id: number; slug: string } | null;
   other_brands?: { id: number; name: string; strength: string; dosage_form: string; brand: string | null; packs: Pack[]; in_stock: boolean; price_per_unit: string | null }[];
 }
 

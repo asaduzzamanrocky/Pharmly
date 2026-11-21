@@ -539,7 +539,7 @@ class StorefrontContent
         foreach ($sections as $i => [$type, $settings]) {
             StorefrontSection::create(['version_id' => $v->id, 'type' => $type, 'position' => $i, 'enabled' => true, 'settings' => $settings]);
         }
-        $header = [['Medicines', '/products'], ['Track order', '/track'], ['Request a medicine', '/request']];
+        $header = [['Medicines', '/products'], ['Medicine directory', '/directory'], ['Track order', '/track'], ['Request a medicine', '/request']];
         foreach ($header as $i => [$label, $url]) {
             StorefrontMenuItem::create(['version_id' => $v->id, 'location' => 'header', 'parent_id' => null, 'position' => $i, 'label_en' => $label, 'label_bn' => '', 'url' => $url]);
         }
