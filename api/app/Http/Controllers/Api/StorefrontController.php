@@ -10,6 +10,7 @@ use App\Services\Store\StoreCatalogue;
 use App\Services\Storefront\StorefrontContent;
 use App\Services\Storefront\StorefrontImages;
 use App\Services\Storefront\StorefrontRenderer;
+use App\Services\Storefront\StorefrontRevalidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -59,6 +60,8 @@ class StorefrontController extends Controller
             return response()->json(['message' => 'There are warnings to look at before publishing. An Admin can publish anyway.', 'warnings' => $res['warnings']], 422);
         }
 
+        app(StorefrontRevalidator::class)->ping();
+
         return response()->json($res);
     }
 
@@ -94,7 +97,7 @@ class StorefrontController extends Controller
         $token = Str::lower(Str::random(40));
         Cache::put('storefront-preview:'.$token, $draft->id, now()->addMinutes(30));
 
-        return response()->json(['token' => $token, 'expires_in_minutes' => 30, 'url' => rtrim((string) config('store.storefront_url'), '/').'/?preview='.$token]);
+        return response()->json(['token' => $token, 'expires_in_minutes' => 30, 'url' => rtrim((string) config('store.storefront_url'), '/').'/preview?token='.$token]);
     }
 
     /** POST /api/storefront/images - multipart file + alt_en (required) + alt_bn. */

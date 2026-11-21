@@ -89,14 +89,14 @@ export const api = {
 };
 
 /** For server components (SEO pages): read a public endpoint straight from Laravel. */
-export async function serverGet<T>(path: string, query?: Query, lang?: "en" | "bn"): Promise<T | null> {
+export async function serverGet<T>(path: string, query?: Query, lang?: "en" | "bn", opts?: { tags?: string[]; noStore?: boolean }): Promise<T | null> {
   const base = (process.env.API_URL || process.env.API_PROXY_TARGET || "http://127.0.0.1:8000").replace(/\/$/, "");
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
   try {
     const res = await fetch(`${base}/api/store/${path}${params.toString() ? `?${params}` : ""}`, {
       headers: { Accept: "application/json", ...(lang ? { "X-Language": lang } : {}) },
-      next: { revalidate: 10 },
+      ...(opts?.noStore ? { cache: "no-store" as const } : { next: { revalidate: 10, ...(opts?.tags ? { tags: opts.tags } : {}) } }),
     });
     return res.ok ? ((await res.json()) as T) : null;
   } catch {

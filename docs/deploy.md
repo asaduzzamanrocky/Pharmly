@@ -236,6 +236,7 @@ Each client gets their own copy of the code, database and `.env` files. Nothing 
 3. **Storefront `.env.production.local`.** `API_PROXY_TARGET` and `API_URL` (the API, never public) and `NEXT_PUBLIC_SITE_URL=https://example.com` (canonical links, sitemap, share image). Rebuild after any change.
 4. **Admin `.env.production.local`.** `API_PROXY_TARGET`. Rebuild.
 5. **nginx.** One server block per domain (section 5), each with its own certificate.
+5b. **Instant storefront refresh (optional).** Put the same long random string in the API `.env` as `STOREFRONT_REVALIDATE_SECRET` and in the storefront `.env.production.local` as `REVALIDATE_SECRET`. After a publish the API calls `POST <STOREFRONT_URL>/revalidate`; without it the storefront still refreshes itself within 10 seconds. Then run `php artisan storefront:starter` once (it creates the SAMPLE starter storefront if there is none and never overwrites); the dashboard warns until the owner has replaced it and published.
 6. **Shop settings, in the admin (Settings > Shop identity):** name in English and Bangla, address, phone, WhatsApp, email, opening hours, DGDA licence number, BIN, logo and favicon. Then Settings > Pages: edit and **review** all eight pages (the template texts must be replaced by the shop's real text).
 7. **Check.** `php artisan pharmaflow:preflight`, then open `https://example.com/robots.txt`, `/sitemap.xml` and a product page, and share the home page in WhatsApp to see the card.
 

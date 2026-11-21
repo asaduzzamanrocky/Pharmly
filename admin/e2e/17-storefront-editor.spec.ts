@@ -54,9 +54,9 @@ test("Storefront editor: edit the hero in English and Bangla, add a medicine row
     }) as typeof window.open;
   });
   await page.getByTestId("preview-button").click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: string }).__opened)).toMatch(/[?&]preview=[a-z0-9]{40}/);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: string }).__opened)).toMatch(/[?&]token=[a-z0-9]{40}/);
   const url = await page.evaluate(() => (window as unknown as { __opened: string }).__opened);
-  const token = /preview=([a-z0-9]+)/.exec(url)![1];
+  const token = /token=([a-z0-9]+)/.exec(url)![1];
   const draftView = await (await request.get(`${API}/api/store/config?preview=${token}`, { headers: JSON_HEADERS })).json();
   expect(draftView.sections.find((s: { type: string }) => s.type === "hero").slides[0].title).toBe("E2E headline");
 

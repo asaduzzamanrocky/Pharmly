@@ -181,3 +181,49 @@ export interface PlacedOrder {
   order: Order;
   payment: { redirect_url: string | null; error: string | null };
 }
+
+// ---- the editable storefront (GET /api/store/config) ----
+
+export interface CfgImage {
+  src: string;
+  srcset: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+export interface CfgMenuItem {
+  label: string;
+  url: string;
+  children?: { label: string; url: string }[];
+}
+
+export interface CfgSlide {
+  title: string;
+  subtext: string;
+  button: string;
+  link: string | null;
+  image: CfgImage | null;
+}
+
+/** One section of the home page, already in the visitor's language, with its medicines looked up and filtered by the server. */
+export type CfgSection = { id: number | string; type: string } & (
+  | { type: "hero"; slides: CfgSlide[] }
+  | { type: "announcement"; text: string; link: string | null }
+  | { type: "trust_strip"; items: { icon: string; title: string; text: string }[] }
+  | { type: "category_tiles"; title: string; tiles: { category_id: number; name: string; image: CfgImage | null }[] }
+  | { type: "medicine_row"; title: string; source: string; products: Product[] }
+  | { type: "request_banner"; title: string; text: string; button: string; link: string }
+  | { type: "delivery_strip"; text: string; link: string }
+  | { type: "text_block"; title: string; body: string }
+  | { type: "contact_hours"; title: string }
+  | { type: "faq_list"; title: string; items: { question: string; answer: string }[] }
+);
+
+export interface StoreConfig {
+  version: { id: number; status: string; sample: boolean; published_at: string | null };
+  theme: { brand_color: string; accent_color: string; button_style: "square" | "rounded"; font_scale: number };
+  seo: { title: string; description: string; share_image: CfgImage | null };
+  menus: { header: CfgMenuItem[]; footer: CfgMenuItem[] };
+  sections: CfgSection[];
+}

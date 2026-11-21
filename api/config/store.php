@@ -60,4 +60,8 @@ return [
 
     // Where customers land after paying (the storefront).
     'storefront_url' => env('STOREFRONT_URL', 'http://localhost:3001'),
+
+    // Shared secret the API sends to the storefront (POST /revalidate) when the storefront is published, so the change shows at once.
+    // Empty = no call; the storefront then refreshes by itself within 10 seconds. The same value must be in the storefront's REVALIDATE_SECRET.
+    'revalidate_secret' => env('STOREFRONT_REVALIDATE_SECRET', ''),
 ];

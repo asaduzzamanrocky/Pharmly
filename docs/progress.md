@@ -7,3 +7,4 @@
 - 2026-11-21 | storefront-shop-basics Step 7 (tests, docs, admin e2e for identity, pages, photos) | see git log | backend 800 tests, pint ok, admin e2e 45/45, storefront e2e 22/22, scan ok
 - 2026-11-21 | storefront-editable Step 1 (data model and API) | 1897127 | backend 817 tests, pint ok
 - 2026-11-21 | storefront-editable Step 2 (admin editor screens) | see git log | backend 819 tests, pint ok, admin e2e 48/48, tsc/lint/build ok
+- 2026-11-21 | storefront-editable Step 3 (storefront reads the config) | see git log | backend 822 tests, pint ok, storefront e2e 28/28, admin e2e 48/48, tsc/lint/builds ok

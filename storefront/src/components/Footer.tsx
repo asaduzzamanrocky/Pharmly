@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { shopName } from "@/lib/shop";
-import type { PageLink, ShopSettings } from "@/lib/types";
+import type { CfgMenuItem, ShopSettings } from "@/lib/types";
+import { menuLabel } from "@/lib/menu";
 import ContactButtons from "@/components/ContactButtons";
 import OpeningHours from "@/components/OpeningHours";
 
@@ -14,8 +15,16 @@ const SOCIAL: [keyof NonNullable<ShopSettings["social"]>, string][] = [
   ["tiktok", "TikTok"],
 ];
 
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return /^\//.test(href) ? (
+    <Link href={href} className="hover:underline">{children}</Link>
+  ) : (
+    <a href={href} className="hover:underline" rel="noopener noreferrer">{children}</a>
+  );
+}
+
 /** On every page. Everything here comes from the shop identity settings and the content pages in the admin; the drug licence number is always shown. */
-export default function Footer({ shop, pages }: { shop: ShopSettings | null; pages: PageLink[] }) {
+export default function Footer({ shop, menu }: { shop: ShopSettings | null; menu: CfgMenuItem[] }) {
   const { t, lang, n } = useI18n();
 
   return (
@@ -30,16 +39,14 @@ export default function Footer({ shop, pages }: { shop: ShopSettings | null; pag
         </div>
         <div className="space-y-1">
           <nav className="flex flex-col gap-1" data-testid="footer-pages">
-            <Link href="/products" className="hover:underline">{t("nav.products")}</Link>
-            <Link href="/track" className="hover:underline">{t("nav.track")}</Link>
-            {pages.length > 0 ? (
-              pages.map((p) => <Link key={p.slug} href={`/${p.slug}`} className="hover:underline">{p.title}</Link>)
-            ) : (
-              <>
-                <Link href="/about" className="hover:underline">{t("nav.about")}</Link>
-                <Link href="/contact" className="hover:underline">{t("nav.contact")}</Link>
-              </>
-            )}
+            {menu.map((m, i) => (
+              <span key={i} className="flex flex-col gap-1">
+                <FooterLink href={m.url}>{menuLabel(m.label, lang, t)}</FooterLink>
+                {m.children?.map((c, j) => (
+                  <span key={j} className="pl-3"><FooterLink href={c.url}>{menuLabel(c.label, lang, t)}</FooterLink></span>
+                ))}
+              </span>
+            ))}
           </nav>
           <div className="pt-2">
             <OpeningHours shop={shop} />

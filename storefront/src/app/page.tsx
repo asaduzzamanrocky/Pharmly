@@ -1,19 +1,13 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { serverGet } from "@/lib/api";
-import type { Category, Product } from "@/lib/types";
-import HomeView from "@/components/HomeView";
+import { loadConfig } from "@/lib/config";
+import type { ShopSettings } from "@/lib/types";
+import Sections from "@/components/home/Sections";
 
-export const metadata = { title: "Genuine medicines delivered to your door" };
-
+/** The home page is whatever the published storefront config says (Storefront > Home page in the admin). Without a readable config the starter layout is shown. */
 export default async function HomePage() {
-  const data = await serverGet<{ featured: Product[]; categories: Category[] }>("home");
-
-  return data ? (
-    <HomeView featured={data.featured} categories={data.categories} />
-  ) : (
-    <div className="card p-6 text-center">
-      <p>The shop is not reachable right now.</p>
-      <Link href="/" className="btn mt-3">Try again</Link>
-    </div>
-  );
+  const lang = (await cookies()).get("lang")?.value === "bn" ? "bn" : "en";
+  const { config } = await loadConfig(lang);
+  const shop = await serverGet<ShopSettings>("settings", undefined, lang);
+  return <Sections sections={config.sections} shop={shop} />;
 }

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\Storefront\StorefrontContent;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -15,5 +16,6 @@ class DatabaseSeeder extends Seeder
         $this->call(RolePermissionSeeder::class);
         $this->call(CatalogSeeder::class);
         $this->call(PosDemoSeeder::class);
+        app(StorefrontContent::class)->ensure();       // the sample starter storefront (never overwrites)
     }
 }

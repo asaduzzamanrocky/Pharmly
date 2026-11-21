@@ -6,10 +6,19 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { useI18n } from "@/lib/i18n";
-import type { ShopSettings } from "@/lib/types";
+import type { CfgMenuItem, ShopSettings } from "@/lib/types";
+import { menuLabel } from "@/lib/menu";
 import { shopName } from "@/lib/shop";
 
-export default function Header({ shop }: { shop: ShopSettings | null }) {
+function NavLink({ href, onClick, children }: { href: string; onClick: () => void; children: React.ReactNode }) {
+  return /^\//.test(href) ? (
+    <Link href={href} onClick={onClick}>{children}</Link>
+  ) : (
+    <a href={href} onClick={onClick} rel="noopener noreferrer">{children}</a>
+  );
+}
+
+export default function Header({ shop, menu: items }: { shop: ShopSettings | null; menu: CfgMenuItem[] }) {
   const { t, lang, setLang } = useI18n();
   const { customer, logout } = useAuth();
   const { count } = useCart();
@@ -25,8 +34,19 @@ export default function Header({ shop }: { shop: ShopSettings | null }) {
 
   const links = (
     <>
-      <Link href="/products" onClick={() => setMenu(false)}>{t("nav.products")}</Link>
-      <Link href="/track" onClick={() => setMenu(false)}>{t("nav.track")}</Link>
+      {/* the links come from the storefront config (Storefront > Header and footer in the admin); a link can have one level under it */}
+      {items.map((m, i) => (
+        <span key={i} className="sf-nav__item relative group inline-flex flex-col" data-testid="nav-item">
+          <NavLink href={m.url} onClick={() => setMenu(false)}>{menuLabel(m.label, lang, t)}</NavLink>
+          {m.children && m.children.length > 0 && (
+            <span className="sf-nav__children md:absolute md:top-full md:left-0 md:hidden md:group-hover:flex md:group-focus-within:flex flex-col gap-2 md:bg-primary md:p-3 md:rounded-lg md:min-w-40 pl-3 pt-1 z-40">
+              {m.children.map((c, j) => (
+                <NavLink key={j} href={c.url} onClick={() => setMenu(false)}>{menuLabel(c.label, lang, t)}</NavLink>
+              ))}
+            </span>
+          )}
+        </span>
+      ))}
       {customer ? (
         <>
           <Link href="/orders" onClick={() => setMenu(false)}>{t("nav.orders")}</Link>

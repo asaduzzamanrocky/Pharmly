@@ -37,6 +37,7 @@ const env = {
   SESSION_DRIVER: "file",
   CACHE_STORE: "file",
   QUEUE_CONNECTION: "sync",
+  STOREFRONT_REVALIDATE_SECRET: "e2e-revalidate-secret",   // the API tells the storefront to refresh right after a publish
   STORE_RATE_PER_MINUTE: "5000",   // every page the tests open counts against the public limit of 120 a minute
   SANCTUM_STATEFUL_DOMAINS: `localhost:${webPort},127.0.0.1:${webPort}`,
   SESSION_DOMAIN: "null",

@@ -213,6 +213,8 @@ const en = {
   "footer.open24": "Open 24 hours",
   "footer.untilNextDay": "{open} until {close} next day",
   "nav.track": "Track order",
+  "preview.banner": "Preview of the draft: only you can see this.",
+  "preview.exit": "Exit preview",
   "track.title": "Track your order",
   "track.help": "Enter your order number and the phone number you ordered with. No login needed.",
   "track.orderNo": "Order number",

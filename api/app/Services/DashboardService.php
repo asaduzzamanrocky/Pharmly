@@ -7,6 +7,7 @@ use App\Models\MedicineRequest;
 use App\Models\Order;
 use App\Models\PurchaseOrder;
 use App\Models\User;
+use App\Services\Storefront\StorefrontContent;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,8 @@ class DashboardService
             // The shop's public details that are still empty (name, phone, address, licence, opening hours): shown until they are filled in.
             $missing = app(ShopIdentity::class)->missing();
             $pages = count(app(ContentPages::class)->unreviewed());
-            $out['setup_warnings'] = $missing || $pages ? ['missing' => $missing, 'pages_to_review' => $pages] : null;
+            $sample = app(StorefrontContent::class)->isSample();
+            $out['setup_warnings'] = $missing || $pages || $sample ? ['missing' => $missing, 'pages_to_review' => $pages, 'storefront_sample' => $sample] : null;
             $out['sales'] = $this->salesFigures();
             $out['chart'] = $this->chart(14);
             $out['top_sellers'] = $this->topSellers(30);

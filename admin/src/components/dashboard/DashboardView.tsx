@@ -27,7 +27,7 @@ interface Dashboard {
   requests: { new: number; available: number; top_missing: { medicine_id: number | null; name: string; requests: number; quantity: number }[] } | null;
   controlled_list: ControlledStatus | null;
   catalogue_review: ReviewStatus | null;
-  setup_warnings: { missing: string[]; pages_to_review?: number } | null;
+  setup_warnings: { missing: string[]; pages_to_review?: number; storefront_sample?: boolean } | null;
   recent_sales: { invoice_no: string; customer: string | null; total: string; at: string; status: string }[] | null;
 }
 
@@ -65,7 +65,7 @@ export default function DashboardView() {
 
       {error && <p role="alert" className="text-destructive">{error}</p>}
 
-      {data?.setup_warnings && <SetupWarning missing={data.setup_warnings.missing} pagesToReview={data.setup_warnings.pages_to_review ?? 0} />}
+      {data?.setup_warnings && <SetupWarning missing={data.setup_warnings.missing} pagesToReview={data.setup_warnings.pages_to_review ?? 0} storefrontSample={data.setup_warnings.storefront_sample ?? false} />}
       {data?.controlled_list && <ControlledListWarning status={data.controlled_list} />}
       {data?.catalogue_review && <CatalogueReviewBanner status={data.catalogue_review} />}
 

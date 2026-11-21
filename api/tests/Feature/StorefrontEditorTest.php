@@ -11,6 +11,7 @@ use App\Services\Storefront\StorefrontContent;
 use App\Services\Storefront\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
 
@@ -349,9 +350,46 @@ class StorefrontEditorTest extends TestCase
     public function test_the_preview_response_carries_the_storefront_address_and_a_picture_can_be_read_back_for_its_alt_text(): void
     {
         $admin = $this->staff('Admin');
-        $this->assertStringContainsString('/?preview=', $this->asStaff($admin)->postJson('/api/storefront/preview')->assertOk()->json('url'));
+        $this->assertStringContainsString('/preview?token=', $this->asStaff($admin)->postJson('/api/storefront/preview')->assertOk()->json('url'));
         $token = $this->asStaff($admin)->post('/api/storefront/images', ['file' => UploadedFile::fake()->image('a.jpg', 900, 500), 'alt_en' => 'Alt'], ['Accept' => 'application/json'])->assertCreated()->json('token');
         $this->asStaff($admin)->getJson("/api/storefront/images/$token")->assertOk()->assertJsonPath('alt_en', 'Alt');
         $this->asStaff($this->staff('Cashier'))->getJson("/api/storefront/images/$token")->assertForbidden();
+    }
+
+    public function test_publishing_tells_the_storefront_to_refresh_when_a_secret_is_set_and_never_fails_when_it_is_down(): void
+    {
+        Http::fake(['*' => Http::response('ok', 200)]);
+        $this->publish(['confirm_warnings' => true])->assertOk();
+        Http::assertNothingSent();                       // no secret: no call
+
+        config(['store.revalidate_secret' => 'shared-secret', 'store.storefront_url' => 'https://shop.example']);
+        $this->save(['sections' => [$this->hero(['title_en' => 'Again'])]])->assertOk();
+        $this->publish(['confirm_warnings' => true])->assertOk();
+        Http::assertSent(fn ($r) => $r->url() === 'https://shop.example/revalidate' && $r->header('x-revalidate-secret') === ['shared-secret']);
+
+        Http::fake(fn () => throw new \RuntimeException('down'));
+        $this->save(['sections' => [$this->hero(['title_en' => 'Third'])]])->assertOk();
+        $this->publish(['confirm_warnings' => true])->assertOk();                       // the storefront being down does not break publishing
+        $this->assertSame('Third', $this->getJson('/api/store/config')->json('sections.0.slides.0.title'));
+    }
+
+    public function test_the_starter_command_creates_sample_content_once_and_never_overwrites(): void
+    {
+        $this->artisan('storefront:starter')->assertSuccessful();
+        $id = StorefrontVersion::where('status', 'published')->value('id');
+        $this->save(['sections' => [$this->hero(['title_en' => 'Mine'])]])->assertOk();
+        $this->publish(['confirm_warnings' => true])->assertOk();
+        $this->artisan('storefront:starter')->assertSuccessful();
+        $this->assertSame('Mine', $this->getJson('/api/store/config')->json('sections.0.slides.0.title'));
+        $this->assertNotSame($id, StorefrontVersion::where('status', 'published')->value('id'));
+    }
+
+    public function test_the_dashboard_warns_an_admin_and_a_manager_until_the_starter_content_is_replaced(): void
+    {
+        $admin = $this->staff('Admin');
+        $this->assertTrue($this->asStaff($admin)->getJson('/api/dashboard')->json('setup_warnings.storefront_sample'));
+        $this->save(['sections' => [$this->hero(['title_en' => 'Mine'])]], $admin)->assertOk();
+        $this->publish(['confirm_warnings' => true], $admin)->assertOk();
+        $this->assertFalse((bool) $this->asStaff($admin)->getJson('/api/dashboard')->json('setup_warnings.storefront_sample'));
     }
 }

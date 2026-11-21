@@ -4,6 +4,7 @@ namespace App\Services\Storefront;
 
 use App\Models\Batch;
 use App\Models\Category;
+use App\Models\ContentPage;
 use App\Models\Medicine;
 use App\Models\StorefrontImage;
 use App\Models\StorefrontVersion;
@@ -75,7 +76,18 @@ class StorefrontRenderer
     /** @return list<array<string,mixed>> */
     private function menu(StorefrontVersion $v, string $loc, string $lang): array
     {
-        $label = fn ($m) => $lang === 'bn' && trim($m['label_bn']) !== '' ? $m['label_bn'] : $m['label_en'];
+        // A link to a content page (/about ...) with no Bangla label of its own uses that page's Bangla title when the page has one.
+        $pageTitles = $lang === 'bn' ? ContentPage::query()->get(['slug', 'title_bn'])->filter(fn ($p) => trim((string) $p->title_bn) !== '')->pluck('title_bn', 'slug')->all() : [];
+        $label = function ($m) use ($lang, $pageTitles) {
+            if ($lang !== 'bn') {
+                return $m['label_en'];
+            }
+            if (trim($m['label_bn']) !== '') {
+                return $m['label_bn'];
+            }
+
+            return $pageTitles[ltrim($m['url'], '/')] ?? $m['label_en'];
+        };
 
         return array_map(fn ($m) => ['label' => $label($m), 'url' => $m['url'], 'children' => array_map(fn ($c) => ['label' => $label($c), 'url' => $c['url']], $m['children'])], $this->content->menuTree($v, $loc));
     }
