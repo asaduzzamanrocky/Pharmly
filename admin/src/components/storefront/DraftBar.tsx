@@ -30,12 +30,26 @@ export default function DraftBar({ draft, reload, dirty }: { draft: Draft | null
   const [busy, setBusy] = useState<"preview" | "publish" | "discard" | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
   const [removed, setRemoved] = useState<number | null>(null);
+  const [popup, setPopup] = useState<string | null>(null);   // address of the draft preview shown before every publish
 
   async function preview() {
     setBusy("preview");
     try {
       const r = await api.post<{ url: string }>("/api/storefront/preview", {});
       window.open(r.url, "_blank", "noopener");
+    } catch (e) {
+      toast.error(describeError(e).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Every publish starts with a preview popup of the draft; "Publish now" in it continues. */
+  async function startPublish() {
+    setBusy("preview");
+    try {
+      const r = await api.post<{ url: string }>("/api/storefront/preview", {});
+      setPopup(r.url);
     } catch (e) {
       toast.error(describeError(e).message);
     } finally {
@@ -103,13 +117,27 @@ export default function DraftBar({ draft, reload, dirty }: { draft: Draft | null
             <Undo2 className="h-4 w-4 mr-1" />
             {t("Discard draft")}
           </Button>
-          <Button type="button" size="sm" disabled={busy !== null || !draft || !!dirty} onClick={() => publish(false)} data-testid="publish-button">
+          <Button type="button" size="sm" disabled={busy !== null || !draft || !!dirty} onClick={startPublish} data-testid="publish-button">
             {busy === "publish" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Rocket className="h-4 w-4 mr-1" />}
             {t("Publish")}
           </Button>
         </div>
       </div>
       {removed !== null && removed > 0 && <p className="text-sm rounded-lg border border-warning/40 bg-warning/10 px-4 py-2" data-testid="removed-medicines">{t("{n} medicines were taken out of the rows because they are not allowed on the storefront.", { n: removed })}</p>}
+
+      <Dialog open={popup !== null} onOpenChange={(o) => !o && setPopup(null)}>
+        <DialogContent className="max-w-5xl w-[95vw]" data-testid="publish-preview">
+          <DialogHeader>
+            <DialogTitle>{t("Preview before publishing")}</DialogTitle>
+            <DialogDescription>{t("This is the draft as customers will see it. Nothing is public until you press Publish now.")}</DialogDescription>
+          </DialogHeader>
+          {popup && <iframe src={popup} title={t("Preview before publishing")} className="w-full h-[60vh] border border-border" data-testid="publish-preview-frame" />}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPopup(null)}>{t("Cancel")}</Button>
+            <Button type="button" disabled={busy !== null} onClick={() => { setPopup(null); publish(false); }} data-testid="publish-now">{t("Publish now")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={warnings !== null} onOpenChange={(o) => !o && setWarnings(null)}>
         <DialogContent className="max-w-lg" data-testid="warnings-dialog">

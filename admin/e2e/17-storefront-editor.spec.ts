@@ -62,6 +62,9 @@ test("Storefront editor: edit the hero in English and Bangla, add a medicine row
 
   // publish: the starter menus have no Bangla, so the warning list appears and the Admin publishes anyway
   await page.getByTestId("publish-button").click();
+  await expect(page.getByTestId("publish-preview")).toBeVisible();                       // every publish starts with a preview popup
+  await expect(page.getByTestId("publish-preview-frame")).toHaveAttribute("src", /\/preview\?token=[a-z0-9]{40}/);
+  await page.getByTestId("publish-now").click();
   await expect(page.getByTestId("warnings-dialog")).toBeVisible();
   await page.getByTestId("publish-anyway").click();
   await expect(page.getByTestId("draft-status")).toContainText("same as what is live");
@@ -141,4 +144,11 @@ test("the theme refuses a brand colour that makes the button text hard to read, 
   await expect(page.getByTestId("brand_color-contrast")).toContainText("OK");
   await page.getByTestId("save-theme").click();
   await expect(page.getByText("Draft saved")).toBeVisible();
+});
+
+test("the header has a button to the online store", async ({ page }) => {
+  await login(page);
+  const link = page.getByTestId("visit-store");
+  await expect(link).toHaveAttribute("href", /^https?:\/\//);
+  await expect(link).toHaveAttribute("target", "_blank");
 });

@@ -12,6 +12,9 @@ const isDev = process.env.NODE_ENV !== "production";
  * When a payment gateway is switched on, its page is reached by a normal link / redirect; if it ever needs a form post from this site,
  * add its domain to form-action (and nothing else) at that time.
  */
+// Who may show this site in a frame: nobody, except the admin (its publish preview). FRAME_ANCESTORS lists the admin address(es) on a live server.
+const frameAncestors = process.env.FRAME_ANCESTORS || (isDev ? "http://localhost:3000 http://127.0.0.1:3000 http://localhost:3010" : "'none'");
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -24,13 +27,12 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  `frame-ancestors ${frameAncestors}`,
 ].join("; ");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),

@@ -14,6 +14,7 @@ import {
   User,
   LogOut,
   ChevronDown,
+  Store,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -133,6 +134,18 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
       </nav>
 
       <div className="flex-1" />
+
+      {/* Opens the online store in a new tab (address from NEXT_PUBLIC_STOREFRONT_URL) */}
+      <a
+        href={process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001"}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border hover:bg-muted transition-colors text-sm font-medium text-foreground"
+        data-testid="visit-store"
+      >
+        <Store className="h-4 w-4" />
+        <span className="hidden sm:inline">{t("Visit online store")}</span>
+      </a>
 
       {/* Language toggle */}
       <button
