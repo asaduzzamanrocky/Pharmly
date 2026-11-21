@@ -748,3 +748,7 @@ Backend feature tests cover identity (hours, overlaps, legacy shape, audit), con
 - **Batch prices:** each batch stores `mrp` and `selling_price` (per smallest unit) from the stock line (default the catalogue values). The POS keeps selling at the medicine's current price, so no sale or money rule changed. "Make this the current selling price" (Manager / Admin) changes `medicines.selling_price` with audit `medicine.price_changed` (old and new); past sales keep their own `unit_price`.
 - **Purchase price** is prefilled from the last delivery of the chosen supplier (Goods Received) or the last batch; the margin (amount and percent per unit) is live and a selling price below the purchase price shows a warning (it does not block).
 - Tests: `CatalogueStockEntryTest` (12), admin e2e `18-stock-entry`; the other e2e specs were adapted to the new search box and the "often sold" list.
+
+## e2e runs remove their build cache
+
+`npm run e2e` (admin and storefront) now goes through `e2e/run.mjs`: it runs Playwright and then deletes `.next-e2e` (the Turbopack dev cache, 1 to 3 GB each) whether the run passed or failed, so it no longer piles up on the C: drive. Running `npx playwright test` directly skips the cleanup. The next run rebuilds the cache (a slower first page load).
