@@ -173,3 +173,7 @@ Pay for (estimates to be quoted, not promised):
 4. Installer, signing, auto-update, licence check.
 5. Run the clean-PC checklist, fix, run it again on a second PC.
 6. One pilot shop for a month before any other client.
+
+## Update (2026-11-23): the package is smaller
+
+`tools/package/build-dist.ps1` builds a production package of about **207 MB** (api 129 MB, admin 39 MB, storefront 38 MB) instead of the roughly 1.9 GB of project folders with `node_modules` and `.next`. That is the size a Windows desktop installer would start from (before a bundled PHP and Node, which are separate). About 50 MB of it are mPDF's CJK fonts, which a Bangladesh-only desktop edition could drop (owner's decision, docs/slim-report.md). mPDF is still GPL-2.0: see docs/licences.md before bundling it.

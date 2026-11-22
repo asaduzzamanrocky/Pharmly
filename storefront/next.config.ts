@@ -43,6 +43,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
+  // The deployable package (tools/package/build-dist.ps1) builds with NEXT_OUTPUT=standalone: a small self-contained server (only the node packages it
+  // really needs). Without that variable the build is unchanged.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const, outputFileTracingRoot: __dirname } : {}),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

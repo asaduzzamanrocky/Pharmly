@@ -558,3 +558,13 @@ The things a program cannot know are in `docs/go-live-checklist.md` (accountant,
 ## 18. Licences
 
 mPDF (the invoice PDF library) is GPL-2.0, which matters if the code is ever shipped to other people (for example in a desktop app). See `docs/licences.md` before doing that.
+
+## 19. The smaller deployable package (dist\)
+
+Instead of copying the whole project with its `node_modules` and `.next` folders (about 1.9 GB), build a production package on the PC that has the project:
+
+```powershell
+.\tools\package\build-dist.ps1 -ApiProxyTarget http://127.0.0.1:8000 -SiteUrl https://your-domain
+```
+
+It writes `dist\` (git-ignored, about 207 MB): `dist\api` (Laravel without dev packages and tests, an empty `storage` skeleton, no `.env`), `dist\admin` and `dist\storefront` (Next.js standalone servers: `node server.js` with `PORT` and `HOSTNAME`; no source maps). Upload `dist\` to the server, add the real `.env` to `dist\api`, and run the usual steps of this guide (migrations, `php artisan optimize`, nginx, Supervisor). The web apps bake their API address in at build time, so build the package for its target. To prove a package works before you ship it: `.\tools\package\smoke-dist.ps1` (spare ports, throwaway database, removes everything afterwards). Add `-StripCjkFonts` to `build-dist.ps1` only if the owner agrees to drop mPDF's Chinese, Japanese and Korean fonts (about 50 MB; docs/slim-report.md).

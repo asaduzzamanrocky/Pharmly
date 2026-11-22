@@ -45,6 +45,9 @@ const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "");
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   ...(basePath ? { basePath } : {}),
+  // The deployable package (tools/package/build-dist.ps1) builds with NEXT_OUTPUT=standalone: a small self-contained server (only the node packages it
+  // really needs). Without that variable the build is unchanged.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const, outputFileTracingRoot: __dirname } : {}),
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
