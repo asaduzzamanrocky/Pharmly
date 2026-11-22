@@ -1,0 +1,79 @@
+# PharmaFlow client demo: ONE local reverse proxy in front of everything (docs/demo-windows.md). start-demo.ps1 fills the @@...@@ values and writes
+# deploy\demo\Caddyfile (git-ignored: it holds the gate hash and token). Caddy listens on 127.0.0.1 ONLY; the only way in from outside is the Cloudflare
+# tunnel, which makes an outbound connection to this address. No Windows Firewall port is opened and the router is untouched.
+{
+	admin off
+	auto_https off
+	log {
+		output file @@LOG_DIR@@/caddy-server.log {
+			roll_size 5MiB
+			roll_keep 3
+		}
+		level WARN
+	}
+}
+
+# --- the public face (what the tunnel points at) -------------------------------------------------------------------------------------------------------
+:@@PROXY_PORT@@ {
+	bind 127.0.0.1
+
+	header {
+		# a demo is never indexed, whatever a page says
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# The login gate. Basic auth on THIS path only, then a cookie: the storefront sends "Authorization: Bearer ..." on its own API calls, which plain
+	# basic auth on every path would reject.
+	handle /__gate {
+		# "route" keeps these steps in the order written. Without it Caddy runs redir and header BEFORE basic_auth, which would hand out the cookie
+		# to anyone without asking for the password.
+		route {
+			basic_auth {
+				@@GATE_USER@@ @@GATE_HASH@@
+			}
+			header Set-Cookie "demo_gate=@@GATE_TOKEN@@; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200"
+			redir * / 302
+		}
+	}
+
+	@authed header_regexp authed Cookie (^|;\s*)demo_gate=@@GATE_TOKEN@@(;|$)
+
+	handle @authed {
+		# Laravel: the API, the cookie login and the health check
+		@laravel path /api/* /sanctum/* /health /up
+		handle @laravel {
+			root * @@PHP_PUBLIC@@
+			php_fastcgi @@PHP_UPSTREAMS@@
+		}
+
+		# public uploads (logo, photos), served straight from the demo's own storage folder
+		handle /storage/* {
+			uri strip_prefix /storage
+			root * @@STORAGE_PUBLIC@@
+			file_server
+		}
+
+		# the admin lives under /admin (Next.js basePath)
+		handle /admin* {
+			reverse_proxy 127.0.0.1:@@ADMIN_PORT@@
+		}
+
+		# everything else is the storefront
+		handle {
+			reverse_proxy 127.0.0.1:@@STOREFRONT_PORT@@
+		}
+	}
+
+	# no gate cookie: send the visitor to the gate
+	handle {
+		redir * /__gate 302
+	}
+}
+
+# --- internal only (never tunnelled): the storefront's own server calls the API here; it cannot send the gate cookie -----------------------------------
+:@@INTERNAL_PORT@@ {
+	bind 127.0.0.1
+	root * @@PHP_PUBLIC@@
+	php_fastcgi @@PHP_UPSTREAMS@@
+}

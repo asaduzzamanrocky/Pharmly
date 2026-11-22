@@ -19,6 +19,14 @@ class HealthAndHeartbeatTest extends TestCase
     use MakesStoreData;
     use RefreshDatabase;
 
+    public function test_the_same_status_is_also_at_api_health_for_a_single_public_address(): void
+    {
+        $a = $this->getJson('/health');
+        $b = $this->getJson('/api/health');
+        $this->assertSame($a->status(), $b->status());
+        $this->assertSame($a->json(), $b->json());
+    }
+
     public function test_health_is_public_and_says_only_ok_per_part(): void
     {
         [, $account] = $this->registerCustomer('01712345678', 'Rahim Uddin');

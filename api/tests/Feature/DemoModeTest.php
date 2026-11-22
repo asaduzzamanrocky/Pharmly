@@ -6,9 +6,11 @@ use App\Providers\DemoServiceProvider;
 use App\Support\Demo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\MakesStoreData;
 use Tests\TestCase;
@@ -81,7 +83,7 @@ class DemoModeTest extends TestCase
                 default => [],
             };
             $process = new Process([PHP_BINARY, 'artisan', $command, ...$args], base_path(), [
-                'DEMO_MODE' => 'true', 'APP_ENV' => 'local', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array',
+                'DEMO_MODE' => 'true', 'APP_ENV' => 'local', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => 'blocked_demo', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array',
             ]);
             $process->run();
             $this->assertNotSame(0, $process->getExitCode(), "$command must be blocked in demo mode");
@@ -110,6 +112,26 @@ class DemoModeTest extends TestCase
 
         $this->expectException(ConnectionException::class);
         Http::get('https://api.example.com/send-sms');
+    }
+
+    public function test_demo_mode_refuses_to_start_on_a_database_that_is_not_called_demo(): void
+    {
+        $process = new Process([PHP_BINARY, 'artisan', 'about'], base_path(), ['DEMO_MODE' => 'true', 'APP_ENV' => 'local', 'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => 'pharmaflow', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array']);
+        $process->run();
+        $this->assertNotSame(0, $process->getExitCode());
+        $this->assertStringContainsString('never touched', $process->getOutput().$process->getErrorOutput());
+    }
+
+    public function test_only_pages_under_admin_use_the_cookie_login_when_one_address_serves_both_apps(): void
+    {
+        config(['sanctum.stateful' => ['demo.example/admin', '127.0.0.1:8080/admin']]);
+        $from = fn (string $page) => EnsureFrontendRequestsAreStateful::fromFrontend(Request::create('/api/x', 'POST', [], [], [], ['HTTP_REFERER' => $page]));
+
+        $this->assertTrue($from('https://demo.example/admin/login'));
+        $this->assertTrue($from('http://127.0.0.1:8080/admin/sales/pos'));
+        $this->assertFalse($from('https://demo.example/login'), 'the storefront login page is not the admin');
+        $this->assertFalse($from('https://demo.example/products'));
+        $this->assertFalse($from('https://demo.example/'));
     }
 
     public function test_this_pc_can_still_be_called(): void

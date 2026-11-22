@@ -49,3 +49,14 @@ docs/screenshots/
 docs/lighthouse/
 /Media/
 /Fonts/
+
+# Client demo (docs/demo-windows.md): downloaded programs, logs, the demo's own data and every generated secret stay out of git
+/deploy/demo/bin/
+/deploy/demo/logs/
+/deploy/demo/data/
+/deploy/demo/run/
+/deploy/demo/demo-logins.txt
+/deploy/demo/gate-password.txt
+/deploy/demo/current-url.txt
+/deploy/demo/Caddyfile
+/deploy/demo/state.json

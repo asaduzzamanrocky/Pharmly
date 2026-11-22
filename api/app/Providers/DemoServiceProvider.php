@@ -51,6 +51,11 @@ class DemoServiceProvider extends ServiceProvider
             return;
         }
 
+        // A safety net: demo mode on a database that is not called *_demo can never start (it could be the development database).
+        if (! Demo::databaseIsDemo()) {
+            throw new \RuntimeException('DEMO_MODE is on but the database is not called something_demo. Refusing to start so the development database is never touched.');
+        }
+
         // Only this PC may be called: the storefront refresh ping, nothing else.
         Http::globalRequestMiddleware(function ($request) {
             $host = strtolower((string) parse_url((string) $request->getUri(), PHP_URL_HOST));

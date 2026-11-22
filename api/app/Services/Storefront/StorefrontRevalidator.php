@@ -17,7 +17,7 @@ class StorefrontRevalidator
             return false;
         }
         try {
-            return Http::timeout(3)->withHeaders(['x-revalidate-secret' => $secret])->post(rtrim((string) config('store.storefront_url'), '/').'/revalidate')->successful();
+            return Http::timeout(3)->withHeaders(['x-revalidate-secret' => $secret])->post(rtrim((string) (config('store.revalidate_url') ?: config('store.storefront_url')), '/').'/revalidate')->successful();
         } catch (\Throwable $e) {
             report($e);
 

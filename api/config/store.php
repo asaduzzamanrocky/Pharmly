@@ -64,4 +64,8 @@ return [
     // Shared secret the API sends to the storefront (POST /revalidate) when the storefront is published, so the change shows at once.
     // Empty = no call; the storefront then refreshes by itself within 10 seconds. The same value must be in the storefront's REVALIDATE_SECRET.
     'revalidate_secret' => env('STOREFRONT_REVALIDATE_SECRET', ''),
+
+    // Where the API sends that refresh call. Empty = the storefront address above. The client demo sets it to the storefront's own local port, because the
+    // public address sits behind a login gate.
+    'revalidate_url' => env('STOREFRONT_REVALIDATE_URL', ''),
 ];

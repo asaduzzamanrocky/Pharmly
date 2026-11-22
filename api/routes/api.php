@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Directory\DemoController;
 use App\Http\Controllers\Directory\DirectoryAdminController;
 use App\Http\Controllers\Directory\PublicDirectoryController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Store;
 use App\Http\Controllers\Webhooks\ChatWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -271,6 +272,9 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 /*
 | Public Medicine directory (read-only, information only; never stock, cart, POS or inventory). Off until an Admin switches it on.
 */
+// The same status as /health, also under /api (one public address can route /api/* to Laravel and have a health check at /api/health).
+Route::get('health', HealthController::class)->middleware('throttle:60,1');
+
 if (config('demo.enabled')) {
     // The Admin "Reset demo" button (demo mode only; the controller checks the Admin role and the *_demo database again).
     Route::post('demo/reset', [DemoController::class, 'reset'])->middleware(['auth:sanctum', 'throttle:6,1']);
