@@ -56,6 +56,7 @@ if (-not $SkipBuild) {
             foreach ($k in $b.Vars.Keys) { Remove-Item -Path "Env:$k" -ErrorAction SilentlyContinue }
             Pop-Location
         }
+        Remove-Item (Join-Path $dir '.next\cache') -Recurse -Force -ErrorAction SilentlyContinue   # the build cache is not needed to run the app
         Write-Ok "$($b.App) rebuilt"
     }
 }

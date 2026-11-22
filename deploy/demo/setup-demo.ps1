@@ -79,9 +79,16 @@ if (-not (Test-Path $EnvFile)) {
 if (-not (Test-Path (Join-Path $BinDir 'caddy.exe'))) { Write-Host '   (Caddy comes first: it makes the gate password hash)' }
 
 Write-Step '4. Caddy and cloudflared (pinned versions, checksums verified)'
-$zip = Join-Path $BinDir 'caddy.zip'
-if (Install-Download $CaddyUrl $zip 'SHA512' $CaddySha512) { Expand-Archive -Path $zip -DestinationPath $BinDir -Force }
-if (-not (Test-Path (Join-Path $BinDir 'caddy.exe'))) { Expand-Archive -Path $zip -DestinationPath $BinDir -Force }
+$caddyExe = Join-Path $BinDir 'caddy.exe'
+$haveCaddy = $false
+if (Test-Path $caddyExe) { $haveCaddy = ((Invoke-Native $caddyExe @('version')) -join ' ') -like "v$CaddyVersion*" }
+if (-not $haveCaddy) {
+    # the zip is only needed for the unpacking: it is checksum-verified, unpacked and deleted again (18 MB saved)
+    $zip = Join-Path $BinDir 'caddy.zip'
+    $null = Install-Download $CaddyUrl $zip 'SHA512' $CaddySha512
+    Expand-Archive -Path $zip -DestinationPath $BinDir -Force
+    Remove-Item $zip -Force
+}
 Write-Ok "Caddy $CaddyVersion"
 $null = Install-Download $CloudflaredUrl (Join-Path $BinDir 'cloudflared.exe') 'SHA256' $CloudflaredSha256
 Write-Ok "cloudflared $CloudflaredVersion"
@@ -136,6 +143,7 @@ if (-not $SkipBuild) {
             Pop-Location
         }
         Set-StateValue "lock_$($b.App)" (Get-FileHash (Join-Path $dir 'package-lock.json') -Algorithm SHA256).Hash
+        Remove-Item (Join-Path $dir '.next\cache') -Recurse -Force -ErrorAction SilentlyContinue   # the build cache is not needed to run the app (about 70 MB)
         Write-Ok "$($b.App) built"
     }
 } else { Write-Warn 'Build skipped (-SkipBuild).' }

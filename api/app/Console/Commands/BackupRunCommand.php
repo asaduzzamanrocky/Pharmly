@@ -14,7 +14,7 @@ use ZipArchive;
  */
 class BackupRunCommand extends Command
 {
-    protected $signature = 'backup:run {--keep= : How many backups to keep (default from config)} {--no-files : Database only}';
+    protected $signature = 'backup:run {--keep= : How many backups to keep (default from config)} {--no-files : Database only} {--tiered : After the backup also REPORT what the tiered retention rule would delete (7 daily, 4 weekly, 3 monthly)} {--apply : Only with --tiered: really delete those}';
 
     protected $description = 'Back up the database and private storage to the backup folder';
 
@@ -65,6 +65,9 @@ class BackupRunCommand extends Command
         @unlink($dump);
 
         $kept = $this->prune((int) ($this->option('keep') ?: config('backup.keep')));
+        if ($this->option('tiered')) {
+            $this->call('backup:prune', $this->option('apply') ? ['--apply' => true] : []);
+        }
         $this->info(sprintf('Backup written: %s (%s KB, %d private files). Kept %d backup(s).', $zipPath, number_format(filesize($zipPath) / 1024, 1), $files, $kept));
 
         return self::SUCCESS;
