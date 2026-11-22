@@ -1,6 +1,6 @@
 // node tools/deploy/scan-secrets.mjs [--built]
 // Looks for secrets where they must never be: in the git repository and in the built frontend files.
-//  1. no .env file is tracked (only .env.example),
+//  1. no .env file is tracked (only templates named .env.example or .env.<name>.example),
 //  2. no tracked file contains a private key, a cloud / payment key pattern, or a long literal password / secret assignment,
 //  3. none of the secret VALUES of api/.env (if it exists) appears in any tracked file or in the built admin / storefront output.
 // It never prints a secret: only the file, the line and what kind of thing was found. Exit code 1 = findings.
@@ -34,7 +34,7 @@ const add = (file, line, what) => findings.push({ file, line, what });
 const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 
 for (const f of tracked) {
-  if (/(^|\/)\.env(\..*)?$/.test(f) && !/\.env\.example$/.test(f)) add(f, 0, "an .env file is tracked by git");
+  if (/(^|\/)\.env(\..*)?$/.test(f) && !/\.env(\.[A-Za-z0-9_-]+)?\.example$/.test(f)) add(f, 0, "an .env file is tracked by git");
 }
 
 // values of api/.env that are secrets
