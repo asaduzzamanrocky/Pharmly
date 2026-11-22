@@ -39,7 +39,7 @@ function AZ({ letters }: { letters: DirHome["letters"] }) {
         return c > 0 ? (
           <Link key={l} href={letterPath(l)} className="inline-flex h-11 min-w-11 px-2 items-center justify-center border border-[var(--line)] font-semibold hover:border-[var(--brand)] hover:text-[var(--brand)]" aria-label={`${label}: ${t("dir.count", { n: n(c) })}`} data-testid={`az-${l}`}>{label}</Link>
         ) : (
-          <span key={l} className="inline-flex h-11 min-w-11 px-2 items-center justify-center border border-[var(--line)] text-[var(--ink-soft)] opacity-50" aria-hidden="true">{label}</span>
+          <span key={l} className="inline-flex h-11 min-w-11 px-2 items-center justify-center border border-dashed border-[var(--line)] text-[var(--ink-soft)]" aria-hidden="true">{label}</span>
         );
       })}
     </nav>

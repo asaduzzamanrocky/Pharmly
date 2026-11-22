@@ -52,8 +52,15 @@ test("turned on: search as you type, A to Z, popular generics, the disclaimer, a
   await expect(page.getByTestId("dir-row").first()).toBeVisible();
   expect(await robots(page)).toMatch(/noindex/);      // search results are never indexed
 
-  // the menu now has the link
-  await expect(page.locator("header").getByRole("link", { name: "Medicine directory" }).first()).toBeVisible({ timeout: 20_000 });
+  // an owner adds the link in the menu editor; it shows now because the directory is on (and was hidden while it was off)
+  const token = await staffToken(request);
+  const draft = await staff(request, token, "put", "/api/storefront/draft", { menus: { header: [{ label_en: "Medicines", label_bn: "", url: "/products", children: [] }, { label_en: "Medicine directory", label_bn: "", url: "/directory", children: [] }], footer: [] } });
+  expect(draft.status, JSON.stringify(draft.body)).toBe(200);
+  expect((await staff(request, token, "post", "/api/storefront/publish", { confirm_warnings: true })).status).toBe(200);
+  await expect(async () => {
+    await page.goto("/");
+    await expect(page.locator("header").getByRole("link", { name: "Medicine directory" }).first()).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test("A to Z: a letter page lists medicines with filters and a no-results state", async ({ page, request }) => {

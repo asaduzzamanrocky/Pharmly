@@ -1045,3 +1045,38 @@ Staff (Admin, Manager, Pharmacist unless noted):
 Public: `GET /api/store/products/{id}` now also returns `facts {manufacturer, pack_details}`, `description` (the reviewed generic text in the visitor's language with `sections[]`, `components[]`, `notice`, `short_description`, `storage_note`; `null` unless reviewed) and `other_brands[]` (same generic, from the catalogue; never controlled or held by the catalogue review gate).
 
 Commands: `php artisan monograph:import-openfda [--generic=*] [--limit=10] [--apply --user=<email>]`, `php artisan medicine:images-import <folder> [--csv=] [--replace] [--apply --source="..." --user=<email>]`.
+
+
+## Public Medicine directory (read-only, information only)
+
+A browsable A to Z reference of the master catalogue for customers. It is separate from the shop, the POS and the inventory: it never creates stock, a cart line, a request, an order or an inventory record, and it returns only safe public fields (no purchase price, batch, quantity or barcode). **Off by default.** Code: `api/app/Services/Directory/*`, controllers in `api/app/Http/Controllers/Directory/`.
+
+**Who sees what (one rule, `MedicineDirectory::visible()`):** an active medicine that is not controlled (its own flag, or its generic on the Admin-managed controlled list). While no OFFICIAL controlled list is loaded (the catalogue-review gate), unreviewed catalogue imports are not shown, unless an Admin switched on "Show unverified catalogue as information only"; then the interim screen is added (international schedule names, NOT the Bangladesh list, `api/resources/interim-screen.json`). Controlled medicines are never returned: not by list, search, suggestion, id, generic page, home counts or sitemap. Ordering and medicine requests keep using the existing gate (`ControlledList::isBlockedOnline`), unchanged.
+
+### Public endpoints (no login, `throttle:store`, `Cache-Control: public, max-age=60`)
+
+All answer **404 `{"message":"The medicine directory is not available."}` while the directory is switched off**, except `config`.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/public/directory/config?lang=` | `enabled`, `indexable` (on AND verified), `requests_allowed` (gate lifted), and when on: `title`, `intro`, `disclaimer`, `hero` (brand-library picture), `sections`, `show_prices` |
+| `GET /api/public/directory/home` | `letters` (A to Z with counts, `#` for other) and `popular_generics` (most brands) |
+| `GET /api/public/directory/medicines?letter=&q=&form=&generic_id=&brand_id=&page=&per_page=` | A page of rows. `letter` is `A` to `Z`, `#` or `other`. `q` searches by prefix of the brand name, generic name or manufacturer (extra words must appear in name, generic or strength) with typo tolerance when nothing matches. 24 per page (max 48). |
+| `GET /api/public/directory/suggest?q=` | Up to 8 rows for search as you type (2 letters minimum) |
+| `GET /api/public/directory/medicines/{id}` | One medicine: row, `facts`, `drug_class`, reviewed `description` (only reviewed monograph sections), `other_brands`, in-stock `alternatives` (when not in stock), `can_request`. **404** for anything not visible. Never cached. |
+| `GET /api/public/directory/generics/{id}` | A generic: strengths, forms, brand count, reviewed description, every visible brand. 404 when it has no visible medicine. |
+| `GET /api/public/directory/forms`, `lookup/{brands\|generics}?q=` | Filter lists (visible only) |
+| `GET /api/public/directory/sitemap`, `sitemap/{n}` | `{indexable, chunks, per_file}`; chunk 0 = home, letters and generics, chunk n = the n-th 5,000 medicines. **404 until the directory is on AND verified**, and past the last chunk. |
+
+A row: `id`, `slug` (`123-napa-500-mg`), `name`, `generic {id, slug, name}`, `strength`, `dosage_form`, `manufacturer` (the brand / company record), `pack`, `in_stock` (yes or no, never a quantity), `in_shop` (the shop page exists), and `price {per_unit, per_strip, note}` ONLY when an Admin switched catalogue prices on.
+
+`GET /api/store/products/{id}` (the shop) gained `directory: {id, slug}` or `null`: a link from a stocked medicine to its directory entry.
+
+### Admin (Admin only; 403 for everyone else)
+
+- `GET /api/directory/settings`: `settings`, `counts {total, visible, controlled, held_by_gate, held_by_screen}`, `states {directory, ordering_gate, controlled_list}`, `interim_screen {source, compiled_on, note, terms}`.
+- `PUT /api/directory/settings`: any of `enabled`, `show_prices`, `verified`, `interim_info_only` (booleans, all default **false**), `title_en/bn`, `intro_en/bn`, `disclaimer_en/bn`, `hero_image` (a brand-library reference or empty), `sections {search, az, popular_generics, description, other_brands, alternatives}`. Every change is written to the audit log as `directory.settings.changed` with who, old and new; a save with no change writes nothing; if the audit entry cannot be written the change is undone. Saving also tells the storefront to refresh (best effort).
+
+### Storefront pages (`/storefront`)
+
+`/directory` (search, A to Z, popular generics), `/directory/letter/{a-z|other}`, `/directory/search?q=`, `/directory/generic/{id-slug}`, `/directory/medicine/{id-slug}`, `/sitemap.xml` (an INDEX), `/sitemap-main.xml` (the shop pages as before), `/sitemap-directory/{n}.xml`. Every page carries the disclaimer, is `noindex` until "Directory verified" is on (search results always), and has a canonical link. The header / footer menu link `/directory` is hidden while the directory is off.

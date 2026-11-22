@@ -234,3 +234,7 @@ covered); the Bangla toggle and phone-width layouts; idle timeout in the browser
 - **Restore test of an off-server encrypted copy**: needs the real backup host.
 - **A test for the heartbeat sending to a real URL** is deliberately not written (nothing here calls a real service); it is tested with `Http::fake`.
 - **Nonce-based CSP** (drop `'unsafe-inline'`) for both Next.js apps.
+
+## Seen once (2026-11-22)
+
+- `MedicineRequestsTest > the demand lists the most requested missing medicines` failed in one full backend run (877 tests) and passed in the next full run and when run alone. Not reproduced; probably an ordering tie in the "most requested" list. Check the ordering when someone next touches that code.

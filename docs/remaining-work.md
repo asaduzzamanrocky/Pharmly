@@ -62,3 +62,10 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 - Consent-based analytics, if the owner wants any.
 
 See docs/audit-report.md (2026-11-22) for the full checklist with proof and the next ten steps in order.
+
+## Medicine directory: still to do
+
+- Owner: load the official controlled list, confirm the catalogue licence and accuracy, decide on catalogue prices, then turn the directory on and, last, mark it verified (docs/go-live-checklist.md "Public Medicine directory").
+- Pharmacy lawyer: confirm that showing the unverified catalogue as information only (the interim switch) is acceptable, and review the interim screen file; replace it by the official list.
+- Pharmacist: review the most important generic descriptions; the directory shows reviewed text only.
+- Developer: a Bangla review of the new directory texts (docs/bangla-review.csv, English only for now); the filter lookups for generics and manufacturers are prefix-only.

@@ -131,3 +131,17 @@ Each step has its own test and its own "undo" in `docs/deploy.md`, section 14. T
 ---
 
 **Go-live decision:** all boxes in A to H ticked, preflight shows no FAIL.   Signed: ______________   Date: ______________
+
+
+## Public Medicine directory (owner)
+
+The directory is **off** until you turn it on. Before you do, in this order:
+
+1. Load the **official controlled list** (Inventory > Controlled list, marked official). This lifts the ordering gate and is the proper fix. Until then the directory can only show the catalogue as information through the interim switch (below).
+2. Confirm the **licence and accuracy of the catalogue data** (docs/licences.md). Until you do, leave "Directory verified" OFF: every directory page stays hidden from search engines and has no sitemap.
+3. Decide on **catalogue prices** ("Show catalogue prices in the directory", default OFF): the test catalogue's prices are unverified. The shop always shows the real shop price.
+4. Optional interim step: "Show unverified catalogue as information only" (Storefront > Medicine directory). It hides everything on the controlled list and everything matching a built-in screen of international schedule names. **The screen is not the Bangladesh list.** Ask a pharmacy lawyer before using it with the public. It never enables ordering or requests.
+5. Write the title, intro and disclaimer (English and Bangla) and pick the hero picture; add a "Medicine directory" link to the header or footer menu (Storefront > Header and footer): it shows only while the directory is on.
+6. Have a pharmacist review the most important generic descriptions (Inventory > Medicine descriptions): the directory shows reviewed text only.
+7. Turn "Show the directory" on. Check Inventory > Controlled list: the banner shows how many medicines are visible, hidden as controlled, hidden by the gate and hidden by the screen.
+8. Only when 1 and 2 are done: turn "Directory verified" on, then submit `/sitemap.xml` to the search engines.
