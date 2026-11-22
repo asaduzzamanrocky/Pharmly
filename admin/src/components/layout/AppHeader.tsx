@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/lib/basePath";
 import BranchSwitcher from "@/components/layout/BranchSwitcher";
 import { useLang } from "@/lib/i18n";
 import { useState } from "react";
@@ -137,7 +138,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
 
       {/* Opens the online store in a new tab (address from NEXT_PUBLIC_STOREFRONT_URL) */}
       <a
-        href={process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001"}
+        href={(process.env.NEXT_PUBLIC_STOREFRONT_URL ?? "http://localhost:3001") || "/"}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border hover:bg-muted transition-colors text-sm font-medium text-foreground"
@@ -180,7 +181,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
           className="hidden md:flex items-center gap-2 pl-3 border-l border-border hover:bg-muted/50 rounded-lg py-1.5 pr-2 transition-colors"
         >
           <div className="w-8 h-8 rounded-full overflow-hidden bg-primary flex items-center justify-center shrink-0">
-            <Image src="/img/avatar/default.jpg" alt={user.name} width={32} height={32} className="w-full h-full object-cover" />
+            <Image src={withBase("/img/avatar/default.jpg")} alt={user.name} width={32} height={32} className="w-full h-full object-cover" />
           </div>
           <div className="hidden lg:block text-left">
             <p className="text-sm font-medium text-foreground leading-tight">
@@ -199,7 +200,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
           type="button"
         >
           <div className="w-8 h-8 rounded-full overflow-hidden bg-primary flex items-center justify-center">
-            <Image src="/img/avatar/default.jpg" alt={user.name} width={32} height={32} className="w-full h-full object-cover" />
+            <Image src={withBase("/img/avatar/default.jpg")} alt={user.name} width={32} height={32} className="w-full h-full object-cover" />
           </div>
         </button>
 
@@ -211,7 +212,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
               <div className="p-4 border-b border-border bg-muted/30">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full overflow-hidden bg-primary flex items-center justify-center shrink-0">
-                    <Image src="/img/avatar/default.jpg" alt={user.name} width={40} height={40} className="w-full h-full object-cover" />
+                    <Image src={withBase("/img/avatar/default.jpg")} alt={user.name} width={40} height={40} className="w-full h-full object-cover" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-foreground truncate">{user.name}</p>

@@ -38,3 +38,8 @@ if (config('monitoring.heartbeat_url')) {
 
 // Daily: bulk-upload previews that were never applied are deleted.
 Schedule::command('images:clean-temp')->dailyAt('04:10')->withoutOverlapping();
+
+// Demo mode only: the nightly reset (wipes the fake data and the uploads and builds the fake pharmacy again). DEMO_RESET_HOUR=-1 turns it off.
+if (config('demo.enabled') && config('demo.reset_hour') >= 0) {
+    Schedule::command('demo:reset')->dailyAt(sprintf('%02d:00', (int) config('demo.reset_hour')))->timezone(config('app.shop_timezone'))->withoutOverlapping();
+}

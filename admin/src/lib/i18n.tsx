@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/basePath";
 import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { banglaDigits, setBanglaDigits } from "@/lib/utils";
@@ -169,12 +170,12 @@ export function LangProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
     // Remember it on the server too, so the SMS, messages and error texts the API sends this user follow it. Best effort; not on the login page.
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) api.put("/api/user/language", { language: l }).catch(() => {});
+    if (typeof window !== "undefined" && !appPath(window.location.pathname).startsWith("/login")) api.put("/api/user/language", { language: l }).catch(() => {});
   }, []);
 
   // "Bangla numerals" is a shop setting (Settings > Business). Only looked up when the language is Bangla.
   useEffect(() => {
-    if (lang !== "bn" || window.location.pathname.startsWith("/login")) return;
+    if (lang !== "bn" || appPath(window.location.pathname).startsWith("/login")) return;
     let alive = true;
     import("@/lib/settings").then(({ getBusinessSettings }) =>
       getBusinessSettings()

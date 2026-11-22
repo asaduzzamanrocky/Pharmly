@@ -1,3 +1,4 @@
+import { appPath, withBase } from "@/lib/basePath";
 // Single API client for the Laravel backend.
 // Requests go to the same origin (/api, /sanctum) and are proxied by Next.js.
 
@@ -108,9 +109,9 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
       res.status >= 500 ? "Server error. Check the Laravel log (api/storage/logs)." : `Request failed (${res.status})`;
     const message = typeof body.message === "string" && body.message ? body.message : fallback;
     // Signed out by the server (idle timeout or a switched-off account): back to the login page.
-    if (res.status === 401 && typeof window !== "undefined" && !path.includes("/auth/login") && !window.location.pathname.startsWith("/login")) {
+    if (res.status === 401 && typeof window !== "undefined" && !path.includes("/auth/login") && !appPath(window.location.pathname).startsWith("/login")) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- plain module, no router here; a full reload also clears stale state
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      window.location.href = `${withBase("/login")}?next=${encodeURIComponent(appPath(window.location.pathname))}`;
     }
     throw new ApiError(res.status, message, body.errors ?? {}, body as Record<string, unknown>);
   }

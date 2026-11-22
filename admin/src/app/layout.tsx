@@ -1,3 +1,5 @@
+import DemoBanner from "@/components/demo/DemoBanner";
+import { withBase } from "@/lib/basePath";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
@@ -46,7 +48,7 @@ export const metadata: Metadata = {
       "Professional pharmacy inventory management admin dashboard. Manage medicines, sales, purchases, prescriptions, customers, staff, and financial reports.",
     images: [
       {
-        url: "/img/og-image.png",
+        url: withBase("/img/og-image.png"),
         width: 1200,
         height: 630,
         alt: "PharmaFlow Dashboard Preview",
@@ -58,24 +60,15 @@ export const metadata: Metadata = {
     title: "PharmaFlow — Pharmacy Inventory Management Dashboard",
     description:
       "Professional pharmacy inventory management admin dashboard. Manage medicines, sales, purchases, prescriptions, and more.",
-    images: ["/img/og-image.png"],
+    images: [withBase("/img/og-image.png")],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
-  manifest: "/manifest.json",
+  // A private back office: no search engine may index it (also see app/robots.ts).
+  robots: { index: false, follow: false, nocache: true },
+  manifest: withBase("/manifest.json"),
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/img/favicon-16x16.png",
-    apple: "/img/apple-touch-icon.png",
+    icon: withBase("/favicon.ico"),
+    shortcut: withBase("/img/favicon-16x16.png"),
+    apple: withBase("/img/apple-touch-icon.png"),
   },
 };
 
@@ -97,9 +90,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${plusJakarta.variable} h-full`} suppressHydrationWarning>
       <head>
-        <link rel="canonical" href="https://pharmaly.com" />
       </head>
       <body className="min-h-full">
+        <DemoBanner />
         <ThemeProvider>
           {children}
         </ThemeProvider>

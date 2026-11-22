@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthController;
+use App\Http\Middleware\DemoGuard;
 use App\Http\Middleware\EnsureActor;
 use App\Http\Middleware\IdleTimeout;
 use App\Http\Middleware\SecurityHeaders;
@@ -32,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['actor' => EnsureActor::class, 'branch' => SetBranch::class, 'idle' => IdleTimeout::class, 'locale' => SetLocale::class]);
         // Guests (login, catalogue, registration) get the language from the X-Language header; signed-in users from their saved language.
         $middleware->appendToGroup('api', SetLocale::class);
+        // Demo mode only (DEMO_MODE=true): fake phone numbers only, no prescription upload, no catalogue import.
+        $middleware->prependToGroup('api', DemoGuard::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Everything under /api answers in JSON, also for clients that do not send an Accept header

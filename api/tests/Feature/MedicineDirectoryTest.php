@@ -335,7 +335,7 @@ class MedicineDirectoryTest extends TestCase
         $this->getJson("/api/store/products/{$plain->id}")->assertNotFound();
         [$token] = $this->registerCustomer();
         $this->as($token)->postJson('/api/store/requests', ['medicine_id' => $plain->id])->assertUnprocessable();
-        $this->assertSame(1, \App\Models\Batch::count());
+        $this->assertSame(1, Batch::count());
     }
 
     // ---- the editable menu ---------------------------------------------------------------------------------------------------------------

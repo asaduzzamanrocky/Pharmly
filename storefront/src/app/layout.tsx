@@ -16,6 +16,7 @@ import { CartDrawerProvider } from "@/components/CartDrawer";
 import { ThemeConfigProvider } from "@/lib/themeConfig";
 import { shopName } from "@/lib/shop";
 import { siteUrl } from "@/lib/site";
+import DemoBanner, { DEMO_MODE } from "@/components/DemoBanner";
 
 // Self-hosted fonts (files from the npm packages, copied into the build by next/font): no call to Google at run time, which also fits the CSP.
 const montserrat = localFont({
@@ -65,7 +66,8 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { siteName: name, type: "website", locale: lang === "bn" ? "bn_BD" : "en_BD", ...(share ? { images: [{ url: share.src, width: share.width, height: share.height, alt: share.alt }] } : {}) },
     twitter: { card: "summary_large_image" },
     // a preview of the draft is never offered to search engines
-    ...(preview ? { robots: { index: false, follow: false } } : {}),
+    // (the client demo is never indexed either)
+    ...(preview || DEMO_MODE ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -91,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preload" href="/fonts/hidophin/Hidophin-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className="min-h-screen flex flex-col antialiased">
+        <DemoBanner />
         <I18nProvider initial={lang}>
           <AuthProvider>
             <CartProvider>

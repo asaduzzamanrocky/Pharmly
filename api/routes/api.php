@@ -46,6 +46,7 @@ use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\SupplierDuesController;
 use App\Http\Controllers\Api\SupplierReturnController;
 use App\Http\Controllers\Api\UnitController;
+use App\Http\Controllers\Directory\DemoController;
 use App\Http\Controllers\Directory\DirectoryAdminController;
 use App\Http\Controllers\Directory\PublicDirectoryController;
 use App\Http\Controllers\Store;
@@ -270,6 +271,11 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
 /*
 | Public Medicine directory (read-only, information only; never stock, cart, POS or inventory). Off until an Admin switches it on.
 */
+if (config('demo.enabled')) {
+    // The Admin "Reset demo" button (demo mode only; the controller checks the Admin role and the *_demo database again).
+    Route::post('demo/reset', [DemoController::class, 'reset'])->middleware(['auth:sanctum', 'throttle:6,1']);
+}
+
 Route::prefix('public/directory')->middleware('throttle:store')->group(function () {
     Route::get('config', [PublicDirectoryController::class, 'config']);
     Route::get('home', [PublicDirectoryController::class, 'home']);

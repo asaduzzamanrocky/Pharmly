@@ -42,7 +42,8 @@ export function useBrandLibrary() {
   return lib;
 }
 
-const STOREFRONT = process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001";
+// "/" (the demo: the storefront is on the same address) becomes an empty prefix, so "/images/brand/x.webp" stays one slash.
+const STOREFRONT = (process.env.NEXT_PUBLIC_STOREFRONT_URL ?? "http://localhost:3001").replace(/\/$/, "");
 
 /**
  * An English and a Bangla field side by side. The Bangla one shows a "Bangla missing" badge when the English is filled and the Bangla is empty

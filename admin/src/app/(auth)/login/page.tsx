@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Pill, Lock, Mail, ArrowRight } from "lucide-react";
 import { ApiError, login } from "@/lib/api";
+import { withBase } from "@/lib/basePath";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -21,7 +22,7 @@ export default function LoginPage() {
       await login(email.trim(), password);
       const next = new URLSearchParams(window.location.search).get("next");
       // Only allow redirects inside this app.
-      window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+      window.location.href = withBase(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.field("email") || err.field("password") || err.message);

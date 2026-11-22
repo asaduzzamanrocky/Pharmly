@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/lib/basePath";
 import { useState } from "react";
 import { useLang } from "@/lib/i18n";
 import Link from "next/link";
@@ -132,7 +133,7 @@ export default function AppSidebar() {
       <div className="shrink-0 border-t border-white/10 p-4">
         <Link href="/profile" className="flex items-center gap-3 hover:bg-white/5 rounded-lg p-1.5 transition-colors">
           <div className="w-9 h-9 rounded-full overflow-hidden bg-accent/20 flex items-center justify-center shrink-0">
-            <Image src="/img/avatar/default.jpg" alt={user.name} width={36} height={36} className="w-full h-full object-cover" />
+            <Image src={withBase("/img/avatar/default.jpg")} alt={user.name} width={36} height={36} className="w-full h-full object-cover" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-white text-sm font-medium truncate">

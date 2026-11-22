@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -164,9 +165,9 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
                     </p>
                   ))
                 )}
-                <a href="/prescriptions/all" className="text-xs text-accent underline">
+                <Link href="/prescriptions/all" className="text-xs text-accent underline">
                   Open the prescriptions page to check and verify
-                </a>
+                </Link>
               </div>
             )}
 
