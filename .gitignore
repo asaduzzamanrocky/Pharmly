@@ -60,3 +60,6 @@ docs/lighthouse/
 /deploy/demo/current-url.txt
 /deploy/demo/Caddyfile
 /deploy/demo/state.json
+
+# the demo env TEMPLATE is tracked (the generated deploy/demo/.env.demo is not)
+!**/.env.demo.example
