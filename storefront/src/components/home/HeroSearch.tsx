@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import MedicineQuickView, { type QuickItem } from "@/components/MedicineQuickView";
 import type { Page, Product } from "@/lib/types";
 
 /**
@@ -18,6 +18,7 @@ export default function HeroSearch() {
   const [items, setItems] = useState<Product[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [popup, setPopup] = useState<QuickItem | null>(null);
   const listId = useId();
   const seq = useRef(0);
 
@@ -36,6 +37,12 @@ export default function HeroSearch() {
 
   const go = (text: string) => router.push(text.trim() ? `/products?search=${encodeURIComponent(text.trim())}` : "/products");
 
+  // choosing a medicine opens the popup (description, uses, dosage, overdose, details); the full page is one click away from there
+  const openPopup = (p: Product) => {
+    setOpen(false);
+    setPopup({ id: p.id, name: p.name, catalogue_only: p.catalogue_only, directory: p.directory });
+  };
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" && items.length) {
       e.preventDefault();
@@ -48,13 +55,14 @@ export default function HeroSearch() {
       setOpen(false);
     } else if (e.key === "Enter" && active >= 0 && items[active]) {
       e.preventDefault();
-      router.push(items[active].catalogue_only && items[active].directory ? `/directory/medicine/${items[active].directory!.slug}` : `/products/${items[active].id}`);
+      openPopup(items[active]);
     }
   };
 
   const show = open && items.length > 0;
 
   return (
+    <>
     <form
       role="search"
       className="sf-hero__search mt-6 flex max-w-xl relative"
@@ -88,14 +96,17 @@ export default function HeroSearch() {
         <ul id={listId} role="listbox" className="absolute left-0 right-0 top-full z-20 bg-white border border-[var(--line)] shadow-lg max-h-80 overflow-auto" data-testid="hero-suggestions">
           {items.map((p, i) => (
             <li key={p.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
-              <Link href={p.catalogue_only && p.directory ? `/directory/medicine/${p.directory.slug}` : `/products/${p.id}`} className={`block px-3 py-2 text-sm hover:bg-[var(--surface)] ${i === active ? "bg-[var(--surface)]" : ""}`}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => openPopup(p)} className={`block w-full text-left px-3 py-2 text-sm hover:bg-[var(--surface)] ${i === active ? "bg-[var(--surface)]" : ""}`} data-testid="hero-suggestion">
                 <span className="font-semibold">{p.name}</span> <span className="text-[var(--ink-soft)]">{[p.strength, p.dosage_form].filter(Boolean).join(" · ")}</span>
                 {p.generic_name && <span className="block text-xs text-[var(--ink-soft)]">{p.generic_name}</span>}
-              </Link>
+              </button>
             </li>
           ))}
         </ul>
       )}
     </form>
+    {/* outside the form: a button inside the popup must never submit the search */}
+    {popup && <MedicineQuickView item={popup} onClose={() => setPopup(null)} />}
+    </>
   );
 }

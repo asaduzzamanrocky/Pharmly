@@ -64,11 +64,15 @@ function Section({ s, shop, first }: { s: CfgSection; shop: ShopSettings | null;
       return (
         <section data-section="hero" data-hero className="sf-hero bg-[var(--surface)] border border-[var(--line)] overflow-hidden relative">
           {/* neutral shapes instead of pictures: a ring and a dot in the brand colour */}
-          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border-[28px] border-[var(--brand)] opacity-10" />
-          <span aria-hidden="true" className="pointer-events-none absolute right-24 bottom-6 h-6 w-6 rounded-full bg-[var(--brand)] opacity-20" />
+          {!s.slides.some((x) => x.image) && (
+            <>
+              <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border-[28px] border-[var(--brand)] opacity-10" />
+              <span aria-hidden="true" className="pointer-events-none absolute right-24 bottom-6 h-6 w-6 rounded-full bg-[var(--brand)] opacity-20" />
+            </>
+          )}
           <div className="sf-hero__slides flex overflow-x-auto snap-x snap-mandatory">
             {s.slides.map((slide, i) => (
-              <div key={i} data-slide={i} className="sf-hero__slide snap-center shrink-0 w-full grid gap-6 p-6 sm:p-12 md:grid-cols-2 items-center">
+              <div key={i} data-slide={i} className={`sf-hero__slide snap-center shrink-0 w-full grid gap-8 p-6 sm:p-12 items-center ${slide.image ? "md:grid-cols-[1.05fr_0.95fr] lg:py-16" : "md:grid-cols-2"}`}>
                 <div className="sf-hero__text">
                   {first && i === 0 && shopName(shop, "en") && <p className="sf-hero__shop caps text-xs text-[var(--brand)] mb-3" data-hero-item>{shop?.shop_name}</p>}
                   {first && i === 0 ? (
@@ -82,7 +86,12 @@ function Section({ s, shop, first }: { s: CfgSection; shop: ShopSettings | null;
                   )}
                   {first && i === 0 && <div data-hero-item><HeroSearch /></div>}
                 </div>
-                {slide.image && <Picture image={slide.image} sizes="(min-width: 768px) 50vw, 100vw" className="sf-hero__image w-full h-auto" eager={first && i === 0} />}
+                {slide.image && (
+                  <div className="sf-hero__media relative self-stretch min-h-64">
+                    <span aria-hidden="true" className="absolute -bottom-3 -right-3 h-full w-full bg-[var(--brand)] opacity-15" />
+                    <Picture image={slide.image} sizes="(min-width: 768px) 45vw, 100vw" className="sf-hero__image absolute inset-0 w-full h-full object-cover" eager={first && i === 0} />
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -164,7 +173,7 @@ function Section({ s, shop, first }: { s: CfgSection; shop: ShopSettings | null;
       );
     case "callouts":
       return (
-        <section data-section="callouts" className="sf-callouts grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-reveal>
+        <section data-section="callouts" className={`sf-callouts grid gap-4 md:grid-cols-2 ${s.items.length > 2 ? "lg:grid-cols-3" : ""}`} data-reveal>
           {s.items.map((it, i) => (
             <div key={i} className="sf-callouts__item card p-5 flex gap-4 items-start">
               <span className="sf-callouts__icon text-[var(--brand)] shrink-0"><Icon name={it.icon} className="h-8 w-8" /></span>
@@ -181,10 +190,11 @@ function Section({ s, shop, first }: { s: CfgSection; shop: ShopSettings | null;
       return (
         <section data-section="form_tiles" className="sf-form_tiles" data-reveal>
           {s.title && <h2 className="sf-form_tiles__title section-title is-center">{s.title}</h2>}
-          <div className="sf-form_tiles__grid flex flex-wrap justify-center gap-3">
+          <div className={s.tiles.some((x) => x.image) ? "sf-form_tiles__grid grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4" : "sf-form_tiles__grid flex flex-wrap justify-center gap-3"}>
             {s.tiles.map((tile) => (
-              <Link key={tile.form} href={`/products?form=${encodeURIComponent(tile.form)}`} className="sf-form_tiles__tile card sf-card px-5 py-4 min-w-32 text-center hover:border-[var(--brand)]">
-                <span className="sf-form_tiles__label caps text-xs">{tile.label}</span>
+              <Link key={tile.form} href={`/products?form=${encodeURIComponent(tile.form)}`} className={`sf-form_tiles__tile card sf-card text-center hover:border-[var(--brand)] overflow-hidden group ${tile.image ? "" : "px-5 py-4 min-w-32"}`}>
+                {tile.image && <Picture image={{ ...tile.image, alt: "" }} sizes="(min-width: 768px) 25vw, 50vw" className="w-full aspect-[4/3] object-cover transition-transform duration-500 group-hover:scale-105" />}
+                <span className={`sf-form_tiles__label caps text-xs block ${tile.image ? "px-3 py-3 font-semibold" : ""}`}>{tile.label}</span>
               </Link>
             ))}
           </div>
@@ -199,8 +209,8 @@ function Section({ s, shop, first }: { s: CfgSection; shop: ShopSettings | null;
             {s.button && s.link && <div><Anchor href={safeHref(s.link)} className="sf-promo_banner__button btn">{s.button}</Anchor></div>}
           </div>
           {s.image && (
-            <div className={`sf-promo_banner__image ${s.align === "right" ? "md:order-1" : ""}`}>
-              <Picture image={s.image} sizes="(min-width: 768px) 50vw, 100vw" className="w-full h-full object-cover" />
+            <div className={`sf-promo_banner__image relative min-h-56 md:min-h-[22rem] ${s.align === "right" ? "md:order-1" : ""}`}>
+              <Picture image={s.image} sizes="(min-width: 768px) 50vw, 100vw" className="absolute inset-0 w-full h-full object-cover" />
             </div>
           )}
         </section>

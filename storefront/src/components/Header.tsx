@@ -204,7 +204,7 @@ export default function Header({ shop, menu: items, preview = false, announcemen
             )}
             <span className="font-display font-bold text-lg uppercase tracking-wider text-[#2b2b2b] truncate max-w-[9rem] sm:max-w-[16rem]" data-testid="header-name">{shopName(shop, lang)}</span>
           </Link>
-          <nav className="sf-nav hidden md:flex items-center gap-6 mx-auto" aria-label={t("nav.menu")}>{links()}</nav>
+          <nav className="sf-nav hidden md:flex items-center gap-4 lg:gap-6 mx-auto whitespace-nowrap" aria-label={t("nav.menu")}>{links()}</nav>
           <div className="hidden lg:block w-64">{searchBox("search-desktop")}</div>
           <div className="flex items-center gap-3 ml-auto md:ml-0">
             <span className="md:hidden">{langButton}</span>

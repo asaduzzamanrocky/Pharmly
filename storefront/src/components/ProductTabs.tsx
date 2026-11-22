@@ -58,6 +58,7 @@ export function TabPanels({ label, tabs: list }: { label: string; tabs: Tab[] })
       <div role="tablist" aria-label={label} className="flex flex-wrap gap-x-5 gap-y-1 border-b border-[var(--line)]" onKeyDown={onKey}>
         {list.map((tab, i) => (
           <button
+            type="button"
             key={tab.id}
             ref={(el) => {
               tabs.current[i] = el;
