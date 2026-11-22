@@ -8,9 +8,12 @@
     The PC must stay on and awake while the client uses the demo.
 .PARAMETER NoTunnel
     Local test only: serve on http://127.0.0.1:8080 and do not start the tunnel.
+.PARAMETER PublicUrl
+    A fixed address from a NAMED Cloudflare tunnel (docs/demo-windows.md "a fixed address"). The quick tunnel is not started; run
+    "cloudflared tunnel run <name>" yourself in a second window.
 #>
 [CmdletBinding()]
-param([switch]$NoTunnel)
+param([switch]$NoTunnel, [string]$PublicUrl = '')
 
 . "$PSScriptRoot\lib.ps1"
 
@@ -49,7 +52,11 @@ if (-not (Test-Path $caddy) -or -not (Test-Path $cloudflared)) { Stop-Demo 'Cadd
 $newPids = [ordered]@{}
 
 Write-Step '3. The public address'
-if ($NoTunnel) {
+if ($PublicUrl) {
+    if ($PublicUrl -notmatch '^https://[A-Za-z0-9.-]+/?$') { Stop-Demo 'PublicUrl must look like https://demo.yourdomain.com' }
+    $publicUrl = $PublicUrl.TrimEnd('/')
+    Write-Warn 'Named tunnel mode: start "cloudflared tunnel run" yourself (docs/demo-windows.md).'
+} elseif ($NoTunnel) {
     $publicUrl = "http://127.0.0.1:$($Ports.Proxy)"
     Write-Warn 'Local test mode: no tunnel. Only this PC can open it.'
 } else {
@@ -74,7 +81,7 @@ $uri = [uri]$publicUrl
 $hostPort = if ($uri.IsDefaultPort) { $uri.Host } else { "$($uri.Host):$($uri.Port)" }
 # The local address is always allowed too (only this PC can reach it): it lets you test from this PC while the tunnel is up.
 $localHosts = "127.0.0.1:$($Ports.Proxy),localhost:$($Ports.Proxy)"
-$statefulHosts = if ($NoTunnel) { $localHosts } else { "$hostPort,$localHosts" }
+$statefulHosts = if ($NoTunnel -and -not $PublicUrl) { $localHosts } else { "$hostPort,$localHosts" }
 # One address serves both apps, so "stateful" (cookie login with CSRF) must be limited to the ADMIN's pages: Sanctum matches the page address, and "host/admin"
 # matches only pages under /admin. The storefront's own API calls (bearer tokens, no CSRF token) then stay stateless.
 $statefulHosts = (($statefulHosts -split ',') | ForEach-Object { "$_/admin" }) -join ','
@@ -85,7 +92,7 @@ Write-Step '4. Point the demo at its address (cookies, Sanctum, CORS, links) and
 Set-EnvValue $EnvFile 'APP_URL' $publicUrl
 Set-EnvValue $EnvFile 'STOREFRONT_URL' $publicUrl
 Set-EnvValue $EnvFile 'SANCTUM_STATEFUL_DOMAINS' $statefulHosts
-Set-EnvValue $EnvFile 'CORS_ALLOWED_ORIGINS' $(if ($NoTunnel) { $publicUrl } else { "$publicUrl,http://127.0.0.1:$($Ports.Proxy)" })
+Set-EnvValue $EnvFile 'CORS_ALLOWED_ORIGINS' $(if ($NoTunnel -and -not $PublicUrl) { $publicUrl } else { "$publicUrl,http://127.0.0.1:$($Ports.Proxy)" })
 Set-EnvValue $EnvFile 'SESSION_SECURE_COOKIE' $(if ($uri.Scheme -eq 'https') { 'true' } else { 'false' })
 Copy-Item -Path $EnvFile -Destination (Join-Path $apiDir '.env') -Force
 Push-Location $apiDir

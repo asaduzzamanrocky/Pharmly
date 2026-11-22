@@ -145,3 +145,7 @@ The directory is **off** until you turn it on. Before you do, in this order:
 6. Have a pharmacist review the most important generic descriptions (Inventory > Medicine descriptions): the directory shows reviewed text only.
 7. Turn "Show the directory" on. Check Inventory > Controlled list: the banner shows how many medicines are visible, hidden as controlled, hidden by the gate and hidden by the screen.
 8. Only when 1 and 2 are done: turn "Directory verified" on, then submit `/sitemap.xml` to the search engines.
+
+## The client demo is NOT production
+
+The client demo (docs/demo-windows.md) is a separate, fake-data setup on the owner's PC behind a free quick tunnel. It is not a launch and none of its settings count toward this checklist: its database is called `pharmaflow_demo`, its env file is `deploy/demo/.env.demo`, its preflight shows FAIL lines on purpose (HTTPS, backups, SMS, demo zones), and it must never hold real patient, prescription, order or stock data. For the real launch follow docs/deploy.md and the lists above.
