@@ -93,7 +93,10 @@ class MedicineDirectoryTest extends TestCase
 
         // the shop did not change: the unreviewed medicine is still held back and cannot be requested
         $this->getJson("/api/store/products/{$plain->id}")->assertNotFound();
-        $this->assertNotContains($plain->id, collect($this->getJson('/api/store/products')->json('data'))->pluck('id')->all());
+        // it may be LISTED as information only (catalogue mode), never as something that can be bought or requested
+        $listed = collect($this->getJson('/api/store/products')->json('data'))->firstWhere('id', $plain->id);
+        $this->assertTrue($listed['catalogue_only'] ?? false);
+        $this->assertFalse($listed['can_order_online']);
         [$token] = $this->registerCustomer();
         $this->as($token)->postJson('/api/store/requests', ['medicine_id' => $plain->id])->assertUnprocessable();
         $this->getJson('/api/public/directory/config')->assertJsonPath('requests_allowed', false);
@@ -298,6 +301,43 @@ class MedicineDirectoryTest extends TestCase
         $this->assertStringStartsWith('/directory/medicine/', $meds[0]);
     }
 
+    // ---- the shop's Medicines list in catalogue mode ----------------------------------------------------------------------------------------
+
+    public function test_the_medicines_list_shows_catalogue_only_medicines_as_information_only_when_the_directory_and_the_interim_switch_are_on(): void
+    {
+        $stocked = $this->medicine('Napa');
+        $this->batch($stocked, 100);
+        $plain = $this->imported('Seclo');
+        $screened = $this->imported('Calmpose', ['generic_name' => 'Diazepam']);
+        $flagged = $this->medicine('Flagged', ['is_controlled' => true]);
+        $names = fn () => collect($this->getJson('/api/store/products?per_page=48')->assertOk()->json('data'))->keyBy('id');
+
+        // directory off: exactly the shop as before
+        $this->assertEqualsCanonicalizing([$stocked->id], $names()->keys()->all());
+
+        $this->on(['interim_info_only' => true]);
+        $rows = $names();
+        $this->assertEqualsCanonicalizing([$stocked->id, $plain->id], $rows->keys()->all());
+        $this->assertNotContains($screened->id, $rows->keys()->all());
+        $this->assertNotContains($flagged->id, $rows->keys()->all());
+
+        $info = $rows[$plain->id];
+        $this->assertTrue($info['catalogue_only']);
+        $this->assertFalse($info['in_stock']);
+        $this->assertFalse($info['can_order_online']);
+        $this->assertFalse($info['can_request']);
+        $this->assertSame([], $info['packs']);
+        $this->assertNull($info['price_per_unit']);
+        $this->assertSame($plain->id, $info['directory']['id']);
+        $this->assertArrayNotHasKey('catalogue_only', $rows[$stocked->id]);
+
+        // still not orderable or requestable, and its shop page does not exist
+        $this->getJson("/api/store/products/{$plain->id}")->assertNotFound();
+        [$token] = $this->registerCustomer();
+        $this->as($token)->postJson('/api/store/requests', ['medicine_id' => $plain->id])->assertUnprocessable();
+        $this->assertSame(1, \App\Models\Batch::count());
+    }
+
     // ---- the editable menu ---------------------------------------------------------------------------------------------------------------
 
     public function test_the_menu_link_to_the_directory_appears_only_while_the_directory_is_on(): void
@@ -321,7 +361,8 @@ class MedicineDirectoryTest extends TestCase
 
         $snapshot = function () use ($admin) {
             return [
-                $this->getJson('/api/store/products')->json('data'),
+                // the shop's own rows (information-only catalogue rows are a deliberate addition when the directory is on)
+                collect($this->getJson('/api/store/products')->json('data'))->reject(fn ($r) => $r['catalogue_only'] ?? false)->values()->all(),
                 $this->asStaff($admin)->getJson('/api/catalogue/search?q=Seclo')->json(),
                 $this->asStaff($admin)->getJson('/api/medicines')->json('total') ?? $this->asStaff($admin)->getJson('/api/medicines')->json(),
                 $this->asStaff($admin)->getJson('/api/batches')->json(),

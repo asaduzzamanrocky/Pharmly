@@ -64,7 +64,18 @@ class MedicineDirectory
     /** @return Builder<Medicine> */
     public function visible(): Builder
     {
-        $q = Medicine::query()->where('medicines.is_active', true);
+        return $this->applyVisible(Medicine::query());
+    }
+
+    /**
+     * The visibility rule applied to a query on `medicines` that someone else built (the shop list in catalogue mode uses it).
+     *
+     * @param  Builder<Medicine>  $q
+     * @return Builder<Medicine>
+     */
+    public function applyVisible(Builder $q): Builder
+    {
+        $q->where('medicines.is_active', true);
         $this->controlled->whereNotControlled($q);
 
         if ($this->controlled->gateActive()) {

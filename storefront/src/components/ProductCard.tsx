@@ -11,7 +11,7 @@ export default function ProductCard({ p }: { p: Product }) {
   const cheapest = p.packs[0];
 
   return (
-    <Link href={`/products/${p.id}`} className="card sf-card p-3 flex flex-col gap-1.5" data-testid="product-card" data-reveal-item>
+    <Link href={p.catalogue_only && p.directory ? `/directory/medicine/${p.directory.slug}` : `/products/${p.id}`} className="card sf-card p-3 flex flex-col gap-1.5" data-testid="product-card" data-reveal-item>
       <div className="sf-card__image"><MedicineImage p={p} size="card" /></div>
       <p className="font-semibold leading-tight text-[#2b2b2b]">{p.name}</p>
       <p className="text-xs text-muted-foreground">

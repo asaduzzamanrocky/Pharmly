@@ -20,7 +20,7 @@ export async function GET() {
   for (let page = 1; page <= 100; page++) {
     const res = await serverGet<Page<Product>>("products", { page, per_page: 48 });
     if (!res) break;
-    for (const p of res.data) if (!p.controlled) urls.push(`${base}/products/${p.id}`);
+    for (const p of res.data) if (!p.controlled && !p.catalogue_only) urls.push(`${base}/products/${p.id}`);
     if (page >= res.last_page) break;
   }
 

@@ -183,7 +183,7 @@ export default function ProductList() {
 
   return (
     <div>
-      <PageHeader title={t("list.title")} home={t("nav.home")} crumbs={[{ label: t("list.title") }]} />
+      <PageHeader banner="capsules-blister" title={t("list.title")} home={t("nav.home")} crumbs={[{ label: t("list.title") }]} />
       <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
         {/* on a phone the filters fold away; on a desktop they are a sidebar */}
         <aside>

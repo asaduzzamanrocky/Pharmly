@@ -9,6 +9,7 @@ use App\Models\Generic;
 use App\Models\Medicine;
 use App\Services\BusinessSettings;
 use App\Services\ControlledList;
+use App\Services\Directory\DirectorySettings;
 use App\Services\Directory\MedicineDirectory;
 use App\Services\MedicineImages;
 use App\Services\Monographs;
@@ -42,7 +43,7 @@ class StoreCatalogue
      * Medicines + their sellable stock (sum of unexpired batches).
      * Default: what can be bought now (online, in stock). `$onlineOnly = false, $inStockOnly = false` is the whole catalogue.
      */
-    private function query(bool $inStockOnly = true, bool $onlineOnly = true, bool $withControlled = false): Builder
+    private function query(bool $inStockOnly = true, bool $onlineOnly = true, bool $withControlled = false, bool $catalogue = false): Builder
     {
         $stock = Batch::query()
             ->selectRaw('medicine_id, SUM(qty_available) AS stock_qty')
@@ -57,7 +58,11 @@ class StoreCatalogue
         if ($onlineOnly) {
             $q->where('medicines.is_online', true);
         }
-        if (! $withControlled) {
+        if ($catalogue && app(DirectorySettings::class)->enabled()) {
+            // Catalogue mode (the Medicines list while the public Medicine directory is on): the directory's rule. Controlled medicines are still
+            // excluded, and so are the interim-screen names; unreviewed catalogue medicines are listed as INFORMATION ONLY (see paginate()).
+            app(MedicineDirectory::class)->applyVisible($q);
+        } elseif (! $withControlled) {
             // Not controlled: the flag is off AND the generic is not on the Admin-managed controlled list.
             $this->controlled->whereVisibleOnline($q);
         }
@@ -72,7 +77,7 @@ class StoreCatalogue
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator
     {
-        $q = $this->query(inStockOnly: false, onlineOnly: false);
+        $q = $this->query(inStockOnly: false, onlineOnly: false, catalogue: true);
 
         if ($brand = $filters['brand_id'] ?? null) {
             $q->where('medicines.brand_id', $brand);
@@ -130,7 +135,7 @@ class StoreCatalogue
         };
         $page = $q
             ->paginate($perPage)->withQueryString();
-        $page->getCollection()->transform(fn (Medicine $m) => $this->present($m));
+        $page->getCollection()->transform(fn (Medicine $m) => $this->catalogueOnly($m) ?? $this->present($m));
 
         return $page;
     }
@@ -301,6 +306,29 @@ class StoreCatalogue
         }
 
         return $out;
+    }
+
+    /**
+     * A catalogue medicine the shop does not sell (an unreviewed import held back by the review gate) is listed as INFORMATION ONLY: no price, no
+     * pack, no stock claim, cannot be ordered or requested, and it links to its Medicine directory page. Null for everything the shop really lists.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function catalogueOnly(Medicine $m): ?array
+    {
+        if (! $this->controlled->isBlockedOnline($m)) {
+            return null;
+        }
+        $row = $this->present($m);
+        $directory = app(MedicineDirectory::class);
+
+        return array_merge($row, [
+            'catalogue_only' => true,
+            'in_stock' => false, 'low_stock' => false, 'stock_status' => 'catalogue',
+            'can_order_online' => false, 'can_request' => false, 'sold_online' => false,
+            'price_per_unit' => null, 'packs' => [],
+            'directory' => ['id' => $m->id, 'slug' => $directory->slug($m->id, $m->name.' '.$m->strength)],
+        ]);
     }
 
     /** @return array<string,mixed> */

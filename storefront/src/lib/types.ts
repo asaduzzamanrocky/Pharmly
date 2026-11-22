@@ -45,6 +45,8 @@ export interface Product {
   description?: MedicineDescription | null;
   /** The same medicine in the public Medicine directory; null when the directory is off or does not list it. */
   directory?: { id: number; slug: string } | null;
+  /** Listed from the catalogue for information only: no price, cannot be ordered or requested; its page is the directory page. */
+  catalogue_only?: boolean;
   other_brands?: { id: number; name: string; strength: string; dosage_form: string; brand: string | null; packs: Pack[]; in_stock: boolean; price_per_unit: string | null }[];
 }
 

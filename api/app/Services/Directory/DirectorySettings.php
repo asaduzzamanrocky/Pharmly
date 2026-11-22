@@ -28,7 +28,7 @@ class DirectorySettings
         'directory_intro_bn' => '',
         'directory_disclaimer_en' => self::DISCLAIMER_EN,
         'directory_disclaimer_bn' => '',
-        'directory_hero_image' => '',          // a brand-library reference such as brand:pharmacy-shelves-white, or empty
+        'directory_hero_image' => 'brand:pharmacy-shelves-white',   // a brand-library reference, or empty for no picture
         'directory_sections' => '',            // JSON {section: bool}; empty = all on
     ];
 

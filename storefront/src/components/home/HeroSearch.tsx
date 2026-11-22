@@ -48,7 +48,7 @@ export default function HeroSearch() {
       setOpen(false);
     } else if (e.key === "Enter" && active >= 0 && items[active]) {
       e.preventDefault();
-      router.push(`/products/${items[active].id}`);
+      router.push(items[active].catalogue_only && items[active].directory ? `/directory/medicine/${items[active].directory!.slug}` : `/products/${items[active].id}`);
     }
   };
 
@@ -88,7 +88,7 @@ export default function HeroSearch() {
         <ul id={listId} role="listbox" className="absolute left-0 right-0 top-full z-20 bg-white border border-[var(--line)] shadow-lg max-h-80 overflow-auto" data-testid="hero-suggestions">
           {items.map((p, i) => (
             <li key={p.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
-              <Link href={`/products/${p.id}`} className={`block px-3 py-2 text-sm hover:bg-[var(--surface)] ${i === active ? "bg-[var(--surface)]" : ""}`}>
+              <Link href={p.catalogue_only && p.directory ? `/directory/medicine/${p.directory.slug}` : `/products/${p.id}`} className={`block px-3 py-2 text-sm hover:bg-[var(--surface)] ${i === active ? "bg-[var(--surface)]" : ""}`}>
                 <span className="font-semibold">{p.name}</span> <span className="text-[var(--ink-soft)]">{[p.strength, p.dosage_form].filter(Boolean).join(" · ")}</span>
                 {p.generic_name && <span className="block text-xs text-[var(--ink-soft)]">{p.generic_name}</span>}
               </Link>

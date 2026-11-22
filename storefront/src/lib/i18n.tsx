@@ -67,6 +67,7 @@ const en = {
   "list.stockOut": "Out of stock only",
   "list.clear": "Clear filters",
   "dir.title": "Medicine directory",
+  "p.catalogue": "Catalogue: ask the pharmacist",
   "dir.viewDirectory": "See this medicine in the medicine directory",
   "dir.nav": "Medicine directory",
   "dir.disclaimer": "General information only. Availability and price are confirmed by the pharmacy. Not a substitute for advice from a doctor or pharmacist.",

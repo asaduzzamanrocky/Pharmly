@@ -20,6 +20,7 @@ const DOC = "M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6";
 
 export function StockBadge({ p }: { p: Product }) {
   const { t } = useI18n();
+  if (p.catalogue_only) return <span className="badge badge-store" data-stock="catalogue"><Glyph d={DOC} />{t("p.catalogue")}</span>;
   if (p.store_only) return <span className="badge badge-store" data-stock="store_only"><Glyph d={LOCK} />{t("p.storeOnly")}</span>;
   if (!p.in_stock) return <span className="badge badge-out" data-stock="out"><Glyph d={CROSS} />{t("p.out")}</span>;
   if (p.low_stock) return <span className="badge badge-low" data-stock="low"><Glyph d={ALERT} />{t("p.low")}</span>;

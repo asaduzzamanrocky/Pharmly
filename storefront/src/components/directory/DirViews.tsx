@@ -52,7 +52,7 @@ export function DirHomeView({ cfg, home }: { cfg: DirConfig; home: DirHome }) {
 
   return (
     <div className="space-y-8" data-section="directory-home">
-      <PageHeader title={cfg.title || t("dir.title")} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title") }]} />
+      <PageHeader banner="medicine-assortment" title={cfg.title || t("dir.title")} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title") }]} />
       <section className="sf-directory__intro grid gap-6 md:grid-cols-2 items-center" data-reveal>
         <div className="space-y-4">
           {cfg.intro && <p className="text-[var(--ink-soft)]">{cfg.intro}</p>}
@@ -87,7 +87,7 @@ export function DirListView({ cfg, title, crumbs, list, base, query, forms, sear
 
   return (
     <div className="space-y-5" data-section="directory-list">
-      <PageHeader title={title} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title"), href: "/directory" }, ...crumbs]} />
+      <PageHeader banner="pills-white-surface" title={title} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title"), href: "/directory" }, ...crumbs]} />
       <DirSearchBox initial={search ? query.q ?? "" : ""} />
       <DirFilters base={base} query={query} forms={forms} />
       {list === null ? (
@@ -128,7 +128,7 @@ export function DirGenericView({ cfg, g }: { cfg: DirConfig; g: DirGeneric }) {
 
   return (
     <div className="space-y-6" data-section="directory-generic">
-      <PageHeader title={g.name} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title"), href: "/directory" }, { label: g.name }]} />
+      <PageHeader banner="medical-supplies" title={g.name} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title"), href: "/directory" }, { label: g.name }]} />
       <dl className="grid gap-3 sm:grid-cols-3 text-sm">
         {g.drug_class && <div><dt className="caps text-xs">{t("dir.class")}</dt><dd>{g.drug_class}</dd></div>}
         <div><dt className="caps text-xs">{t("dir.strengths")}</dt><dd data-testid="dir-strengths">{g.strengths.join(", ") || "-"}</dd></div>
@@ -192,7 +192,7 @@ export function DirMedicineView({ cfg, m }: { cfg: DirConfig; m: DirMedicine }) 
 
   return (
     <div className="space-y-6" data-section="directory-medicine">
-      <PageHeader title={`${m.name} ${m.strength ?? ""}`.trim()} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title"), href: "/directory" }, ...(m.generic?.slug ? [{ label: m.generic.name, href: `/directory/generic/${m.generic.slug}` }] : []), { label: m.name }]} />
+      <PageHeader banner="pharmacy-shelves-white" title={`${m.name} ${m.strength ?? ""}`.trim()} home={t("nav.home")} crumbs={[{ label: cfg.title || t("dir.title"), href: "/directory" }, ...(m.generic?.slug ? [{ label: m.generic.name, href: `/directory/generic/${m.generic.slug}` }] : []), { label: m.name }]} />
 
       <section className="card sf-card p-4 space-y-3" data-testid="dir-availability">
         {m.in_stock ? (
