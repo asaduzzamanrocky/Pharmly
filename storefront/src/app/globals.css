@@ -9,7 +9,7 @@
 
 /*
  * Hidophin (bought by the owner from Twinletter): headings and the brand name, Latin letters only (it has no Bangla and no taka sign: those fall back to
- * Hind Siliguri). Two weights, self-hosted WOFF2 with a WOFF fallback; only the Bold file is preloaded (the first screen heading uses it).
+ * Hind Siliguri). Two weights, self-hosted WOFF2 only; only the Bold file is preloaded (the first screen heading uses it).
  * The OTF / TTF files are never sent to the browser.
  */
 @font-face {
@@ -17,14 +17,14 @@
   font-weight: 600;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/hidophin/Hidophin-SemiBold.woff2") format("woff2"), url("/fonts/hidophin/Hidophin-SemiBold.woff") format("woff");
+  src: url("/fonts/hidophin/Hidophin-SemiBold.woff2") format("woff2");
 }
 @font-face {
   font-family: "Hidophin";
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/hidophin/Hidophin-Bold.woff2") format("woff2"), url("/fonts/hidophin/Hidophin-Bold.woff") format("woff");
+  src: url("/fonts/hidophin/Hidophin-Bold.woff2") format("woff2");
 }
 
 @theme inline {

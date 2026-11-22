@@ -5,6 +5,7 @@
 // business settings, and VAT shown per line and per rate (the fields an NBR tax invoice needs:
 // seller name, address and BIN, invoice number, date and time, item, quantity, price, VAT, total).
 
+import { withBase } from "@/lib/basePath";
 import { toast } from "sonner";
 import { banglaDigits, formatCurrency } from "@/lib/utils";
 import { METHOD_LABEL, type SaleMethod, type SaleUnitKey } from "@/lib/pos";
@@ -113,8 +114,8 @@ const LABELS = {
  */
 export const BANGLA_FONT_FAMILY = "Hind Siliguri";
 const BANGLA_FONT_CSS = `
-    @font-face { font-family: '${BANGLA_FONT_FAMILY}'; font-weight: 400; src: url('/fonts/HindSiliguri-Regular.ttf') format('truetype'); }
-    @font-face { font-family: '${BANGLA_FONT_FAMILY}'; font-weight: 700 800; src: url('/fonts/HindSiliguri-Bold.ttf') format('truetype'); }`;
+    @font-face { font-family: '${BANGLA_FONT_FAMILY}'; font-weight: 400; src: url('${withBase("/fonts/HindSiliguri-Regular.ttf")}') format('truetype'); }
+    @font-face { font-family: '${BANGLA_FONT_FAMILY}'; font-weight: 700 800; src: url('${withBase("/fonts/HindSiliguri-Bold.ttf")}') format('truetype'); }`;
 
 const toPaisa = (v: string | number) => Math.round(Number(v) * 100);
 const fromPaisa = (p: number) => p / 100;
