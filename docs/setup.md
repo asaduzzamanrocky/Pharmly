@@ -267,3 +267,7 @@ processes on those ports before starting again. Failures leave a screenshot and 
 | `could not find driver` | Enable `extension=pdo_mysql` in `C:\xampp\php\php.ini`. |
 | `Connection refused` to Redis | Set `QUEUE_CONNECTION=database` and `CACHE_STORE=database` in `api/.env`, then `php artisan config:clear`. |
 | `npm install` runs out of memory | Free disk space (25 GB+), close heavy apps, try again. |
+
+## Commit check for big files (pre-commit hook)
+
+A hook blocks commits that contain a file over 1 MB which is not on the allowlist in `tools/deploy/check-large-files.mjs` (stock photos, fonts, zips, builds and dumps must stay out of git). It is switched on in this clone with `git config core.hooksPath .githooks`; in a fresh clone run that command once. To check every tracked file (for example in CI): `node tools/deploy/check-large-files.mjs --all`.

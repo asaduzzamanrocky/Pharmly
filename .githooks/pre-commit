@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs before every commit (enabled with: git config core.hooksPath .githooks). Blocks files over 1 MB that are not on the allowlist.
+node tools/deploy/check-large-files.mjs || exit 1
