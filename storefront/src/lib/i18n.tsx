@@ -345,6 +345,7 @@ const en = {
   "nav.menu": "Menu",
   "photo.credit": "Photo",
   "photo.source": "Source",
+  "cart.unavailable": "Not available online right now. It stays in your saved cart.",
 } as const;
 
 export type Key = keyof typeof en;

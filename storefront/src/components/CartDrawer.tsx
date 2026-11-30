@@ -124,15 +124,20 @@ export function CartDrawerProvider({ children }: { children: React.ReactNode }) 
                     <p className="text-xs text-[var(--ink-soft)]">
                       {t(`unit.${l.sale_unit}` as Key)} · {taka(l.price)}
                       {l.requires_prescription && <span className="block text-destructive font-semibold">{t("p.rx")}</span>}
+                      {l.available === false && <span className="block text-destructive">{t("cart.unavailable")}</span>}
                     </p>
                     <div className="mt-1 flex items-center gap-2">
-                      <button className="h-8 w-8 border border-[var(--line)]" aria-label="-" onClick={() => cart.setQty(l.medicine_id, l.sale_unit, Math.max(1, l.quantity - 1))}>-</button>
-                      <span className="w-6 text-center text-sm" data-testid="cart-drawer-qty">{n(l.quantity)}</span>
-                      <button className="h-8 w-8 border border-[var(--line)]" aria-label="+" disabled={l.quantity >= l.max_qty} onClick={() => cart.setQty(l.medicine_id, l.sale_unit, Math.min(l.max_qty, l.quantity + 1))}>+</button>
+                      {l.available !== false && (
+                        <>
+                          <button className="h-8 w-8 border border-[var(--line)]" aria-label="-" onClick={() => cart.setQty(l.medicine_id, l.sale_unit, Math.max(1, Math.min(l.quantity, l.max_qty || l.quantity) - 1))}>-</button>
+                          <span className="w-6 text-center text-sm" data-testid="cart-drawer-qty">{n(Math.min(l.quantity, l.max_qty || l.quantity))}</span>
+                          <button className="h-8 w-8 border border-[var(--line)]" aria-label="+" disabled={l.quantity >= l.max_qty} onClick={() => cart.setQty(l.medicine_id, l.sale_unit, Math.min(l.max_qty, l.quantity + 1))}>+</button>
+                        </>
+                      )}
                       <button className="ml-2 text-xs text-destructive underline" onClick={() => cart.remove(l.medicine_id, l.sale_unit)}>{t("cart.remove")}</button>
                     </div>
                   </div>
-                  <p className="font-semibold text-sm">{taka(Number(l.price) * l.quantity)}</p>
+                  {l.available !== false && <p className="font-semibold text-sm">{taka(Number(l.price) * Math.min(l.quantity, l.max_qty || l.quantity))}</p>}
                 </li>
               ))}
             </ul>

@@ -352,6 +352,10 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
         Route::post('auth/otp/send', [Store\AuthController::class, 'sendCode'])->middleware('throttle:5,1');
         Route::post('auth/otp/verify', [Store\AuthController::class, 'verifyCode'])->middleware('throttle:10,1');
         Route::get('me/history', [Store\AuthController::class, 'history']);
+        Route::get('me/cart', [Store\CartController::class, 'show']);
+        Route::put('me/cart', [Store\CartController::class, 'update']);
+        Route::post('me/cart/merge', [Store\CartController::class, 'merge']);
+        Route::delete('me/cart', [Store\CartController::class, 'destroy']);
         Route::get('me', [Store\AuthController::class, 'me']);
         Route::put('me', [Store\AuthController::class, 'update']);
         Route::put('me/language', [Store\AuthController::class, 'setLanguage']);

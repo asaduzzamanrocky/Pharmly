@@ -768,6 +768,10 @@ outside the system, then a Manager or Admin records it:
 - `GET /online-orders/refunds?from=&to=` lists the reversals (and their total) for the reports; the
   staff order detail also carries a `refund` object.
 
+### Saved cart (signed-in customers)
+
+`GET|PUT|DELETE /api/store/me/cart` and `POST /api/store/me/cart/merge` (customer login; always the caller's own cart). Body `{items: [{medicine_id, sale_unit: unit|strip|box, quantity 1-999}]}` (at most 50 lines): PUT replaces, merge adds the browser's guest lines (a line in both keeps the larger quantity). Answer `{lines: [{medicine_id, name, strength, sale_unit, quantity, price (one pack, today), max_qty (from stock now), requires_prescription, available}]}`. Nothing is reserved; checkout checks everything again. Controlled, review-held and inactive medicines and packs not sold are never kept; lines not changed for 90 days are forgotten.
+
 ## Purchasing
 
 ### Purchase orders (`/purchase-orders`)

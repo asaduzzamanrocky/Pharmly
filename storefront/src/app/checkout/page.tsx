@@ -71,7 +71,7 @@ function Checkout() {
     api.get<Place[]>("locations", { parent_id: districtId }).then(setAreas).catch(() => {});
   }, [districtId]);
 
-  const items = cart.lines.map((l) => ({ medicine_id: l.medicine_id, sale_unit: l.sale_unit, quantity: l.quantity }));
+  const items = cart.buyable.map((l) => ({ medicine_id: l.medicine_id, sale_unit: l.sale_unit, quantity: l.quantity }));
   const itemsKey = JSON.stringify(items);
 
   // Ask the server for the real totals (VAT, delivery fee). Problems such as stock are shown here too.
@@ -117,10 +117,10 @@ function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey, delivery, zones, placeDistrict, placeArea]);
 
-  if (cart.lines.length === 0) {
+  if (cart.buyable.length === 0) {
     return (
       <div className="card p-6 text-center space-y-3">
-        <p>{t("cart.empty")}</p>
+        <p>{cart.lines.length === 0 ? t("cart.empty") : t("cart.unavailable")}</p>
         <Link href="/products" className="btn">{t("cart.continue")}</Link>
       </div>
     );

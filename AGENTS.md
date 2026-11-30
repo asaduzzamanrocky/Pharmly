@@ -236,6 +236,8 @@ Phase 4 additions (storefront, requests, delivery; see docs/api.md and docs/deci
   pickup. The charge is its own line on the order, outside goods VAT (the accountant must confirm), with a PDF invoice. Admin screens: Settings > Delivery and Settings > Locations.
 - `php artisan pharmaflow:preflight` (read-only go-live check; FAIL when delivery is enabled but no zone can deliver) and `php artisan delivery:demo` (SAMPLE zones, not real prices).
 
+Also done (2026-12-01): saved cart for signed-in customers (`/api/store/me/cart`, docs/api.md; nothing reserved).
+
 Still to do in Phase 4: a real SMS gateway behind `MessageProvider`, real gateway / courier sandbox runs, courier
 status webhooks, DGDA confirmation before `online_rx_enabled` is turned on, customer dues shown to linked accounts.
 

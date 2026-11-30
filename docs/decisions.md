@@ -879,3 +879,9 @@ Safety tag `cleanup-before`; every removal is a separate commit and recoverable 
 - **Duplicates** by content hash and a perceptual hash (the same idea as PHP's, not bit-identical). **Resume:** an unfinished sheet (same file content) continues in the same output folder; rows already ok or refused for their content are not downloaded again.
 - **The upload page is off** unless run on purpose; it binds 127.0.0.1, needs a 32+ character token, refuses other Host names, cross-site posts (custom header), other file types and large uploads. No outside notifications: `last-run.txt` and logs only.
 - **Not tested on Ubuntu:** the install script and systemd units were only syntax-checked on Windows (`bash -n`); no Linux machine was available.
+
+## Saved cart for signed-in customers (2026-12-01)
+
+- The cart stays in the browser; for a signed-in customer it is also saved (`store_cart_items`: account, medicine, pack, quantity only). Prices, limits and "can it be bought" are computed on every read with the shop's rules; nothing is reserved and checkout is unchanged. Controlled / review-held medicines are never kept; unavailable lines stay in the list, marked, and are left out of totals and checkout.
+- **Privacy:** a cart shows what someone was looking for. Signing out empties the browser's copy (shared devices); a different account on the same browser never receives another account's lines; lines untouched for 90 days are deleted when the cart is next read. Deleting an account removes its cart (foreign key). The privacy scrub was not changed.
+- Signing in merges a guest cart (larger quantity wins, never adds up); changes made while the server was unreachable are sent at the next sign-in.
