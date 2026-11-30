@@ -13,6 +13,11 @@ return [
     ],
     // Full path of mysqldump (XAMPP: C:\xampp\mysql\bin\mysqldump.exe). Empty = "mysqldump" from PATH.
     'mysqldump' => env('BACKUP_MYSQLDUMP', ''),
+    // backup:verify restores into a throwaway database: the mysql client's path, and (optionally) another account that may create and drop
+    // pharmaflow_verify_* databases (empty: the app's own database account).
+    'mysql' => env('BACKUP_MYSQL', ''),
+    'verify_user' => env('BACKUP_VERIFY_USER', ''),
+    'verify_password' => env('BACKUP_VERIFY_PASSWORD', ''),
     // Daily run time in the shop timezone.
     'time' => env('BACKUP_TIME', '02:00'),
     'enabled' => (bool) env('BACKUP_ENABLED', true),

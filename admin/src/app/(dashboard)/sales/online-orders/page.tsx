@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { ORDER_STATUS, PAYMENT_LABEL, type OrderDetail, type OrderRow, type OrderStatus } from "@/lib/online";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const TABS: { key: "" | OrderStatus; label: string }[] = [
   { key: "", label: "All" },
@@ -30,6 +31,7 @@ function StatusBadge({ status }: { status: OrderStatus }) {
 }
 
 function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: () => void; onChanged: () => void }) {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canManage = hasRole("Admin", "Manager", "Pharmacist");
   const canDeliver = hasRole("Admin", "Manager", "Pharmacist", "Delivery");
@@ -142,7 +144,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
                   <td className="text-right">&#2547;{order.delivery_fee}</td>
                 </tr>
                 <tr className="font-semibold">
-                  <td className="py-2">Total</td>
+                  <td className="py-2">{t("Total")}</td>
                   <td className="text-right">&#2547;{order.total}</td>
                 </tr>
               </tbody>
@@ -296,6 +298,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number | null; onClose: (
 }
 
 export default function OnlineOrdersPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist", "Delivery");
   const [tab, setTab] = useState<"" | OrderStatus>("");
@@ -309,7 +312,7 @@ export default function OnlineOrdersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Online Orders</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Online Orders")}</h1>
         <p className="text-muted-foreground mt-1">
           Orders from the online store. Confirming an order takes the stock from the earliest-expiring batches.
         </p>
@@ -343,8 +346,8 @@ export default function OnlineOrdersPage() {
               <tr className="border-b border-border">
                 <th className={cn(thClass, "text-left")}>Order</th>
                 <th className={cn(thClass, "text-left")}>Customer</th>
-                <th className={cn(thClass, "text-left hidden md:table-cell")}>Payment</th>
-                <th className={cn(thClass, "text-right")}>Total</th>
+                <th className={cn(thClass, "text-left hidden md:table-cell")}>{t("Payment")}</th>
+                <th className={cn(thClass, "text-right")}>{t("Total")}</th>
                 <th className={cn(thClass, "text-left")}>Status</th>
               </tr>
             </thead>

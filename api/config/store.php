@@ -52,6 +52,24 @@ return [
         ],
     ],
 
+    // Drivers that have really been run against the provider's sandbox. Empty: every gateway and courier driver is "unverified" (the admin says so).
+    // Add a key here only after a documented sandbox run.
+    'verified_drivers' => [],
+
+    // Server-to-server payment notifications, OFF by default (docs/api.md "Payment webhooks"). Written from the providers' public documentation;
+    // none has been tested against a live sandbox. Pathao, Steadfast, RedX and Nagad publish no webhook documentation, so none is built for them.
+    'webhooks' => [
+        'bkash' => [
+            'enabled' => (bool) env('BKASH_WEBHOOK_ENABLED', false),
+            'topic_arn' => env('BKASH_WEBHOOK_TOPIC_ARN'),      // required: the SNS topic bKash gives you; other topics are refused
+            'max_age_minutes' => 24 * 60,
+        ],
+        'sslcommerz' => [
+            'enabled' => (bool) env('SSLCOMMERZ_IPN_ENABLED', false),
+            'allow_ips' => env('SSLCOMMERZ_IPN_IPS', '103.26.139.87'),     // the sandbox address SSLCommerz documents; empty = no address check
+        ],
+    ],
+
     // Who sends SMS (one-time codes). "fake" only writes the message to storage/logs/laravel.log.
     'message_driver' => env('MESSAGE_DRIVER', 'fake'),
 

@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import { breakdown, medicineLabel, type StockMedicine } from "@/lib/stock";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface ReceiptRow {
   id: number;
@@ -86,6 +87,7 @@ function DetailDialog({ id, onClose }: { id: number | null; onClose: () => void 
 }
 
 export default function AllPurchasesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist");
   const [openId, setOpenId] = useState<number | null>(null);
@@ -97,7 +99,7 @@ export default function AllPurchasesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">All Purchases</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("All Purchases")}</h1>
           <p className="text-muted-foreground mt-1">Every delivery received from a supplier.</p>
         </div>
         {hasRole("Admin", "Manager") && <Link href="/purchases/goods-received" className="inline-flex items-center rounded-md bg-accent text-accent-foreground px-4 py-2 text-sm font-medium">Receive goods</Link>}
@@ -113,7 +115,7 @@ export default function AllPurchasesPage() {
                 <th className={cn(thClass, "text-left")}>Receipt</th>
                 <th className={cn(thClass, "text-left")}>Supplier</th>
                 <th className={cn(thClass, "text-left hidden md:table-cell")}>Purchase order</th>
-                <th className={cn(thClass, "text-right")}>Total</th>
+                <th className={cn(thClass, "text-right")}>{t("Total")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

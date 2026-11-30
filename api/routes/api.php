@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\GoodsReceiptController;
 use App\Http\Controllers\Api\ImageReviewController;
 use App\Http\Controllers\Api\ImageZipController;
+use App\Http\Controllers\Api\IntegrationStatusController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\MedicineImageController;
 use App\Http\Controllers\Api\MedicineImportController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SaleReturnController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\ShopIdentityController;
+use App\Http\Controllers\Api\SmsDeliveryReportController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StockAdjustmentController;
 use App\Http\Controllers\Api\StockController;
@@ -151,6 +153,7 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::get('pos/medicines/{medicine}/alternatives', [PosController::class, 'alternatives']);
     Route::post('pos/sales', [PosController::class, 'store']);
 
+    Route::get('settings/integrations', IntegrationStatusController::class);
     Route::get('settings/business', [BusinessSettingsController::class, 'show']);
     Route::put('settings/business', [BusinessSettingsController::class, 'update']);
     // Shop identity (Admin only, audited): names, contact, hours, social links, logo and favicon.
@@ -390,6 +393,11 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
 | Chat webhooks (WhatsApp Cloud API, Messenger). Public, but every POST must carry a valid signature.
 */
 Route::prefix('webhooks')->middleware(['throttle:120,1', 'branch:online'])->group(function () {
+    // Payment notifications: off unless switched on in .env (config/store.php "webhooks"); every message is checked and processed once.
+    // SMS delivery reports: 404 unless the configured gateway takes them (docs/sms-connector.md).
+    Route::match(['get', 'post'], 'sms/delivery', SmsDeliveryReportController::class);
+    Route::post('payments/bkash', [Store\PaymentWebhookController::class, 'bkash']);
+    Route::post('payments/sslcommerz', [Store\PaymentWebhookController::class, 'sslcommerz']);
     Route::get('{channel}', [ChatWebhookController::class, 'verify'])->whereIn('channel', ['whatsapp', 'messenger']);
     Route::post('{channel}', [ChatWebhookController::class, 'receive'])->whereIn('channel', ['whatsapp', 'messenger']);
 });

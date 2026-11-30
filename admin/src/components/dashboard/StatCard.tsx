@@ -1,6 +1,9 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 interface StatCardProps {
   title: string;
@@ -24,6 +27,7 @@ export default function StatCard({
   iconColor = "text-accent-foreground",
   iconBg = "bg-accent/15",
 }: StatCardProps) {
+  const { t } = useLang();
   const isPositive = change && change > 0;
   const isNegative = change && change < 0;
   const isNeutral = !change || change === 0;
@@ -32,7 +36,7 @@ export default function StatCard({
     <div className="bg-card rounded-xl border border-border p-5 hover:shadow-sm transition-shadow">
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+          <p className="text-sm font-medium text-muted-foreground">{t(title)}</p>
           <p className="text-2xl font-bold text-foreground mt-1">{value}</p>
         </div>
         <div

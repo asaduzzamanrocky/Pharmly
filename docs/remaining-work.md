@@ -41,7 +41,7 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 ## Payment and courier providers (bKash, Nagad, SSLCommerz, Pathao, Steadfast, RedX)
 
 1. The gateway and courier drivers are written only against sandbox documentation and are unverified (Nagad least certain): each needs sandbox credentials and a real test run (WARN `payment and courier drivers`).
-2. Courier status webhooks are not built; they need each provider's webhook documentation and a public address.
+2. Courier status webhooks are not built: Pathao, Steadfast and RedX publish no webhook documentation (searched 2026-12-01): ask each for it. Payment notifications are built for bKash and SSLCommerz (off by default, never run against a sandbox); Nagad publishes none.
 3. Nagad needs a fixed server IP (docs/deploy.md section 13).
 
 ## Developer (me or the next developer)
@@ -50,8 +50,8 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 2. Optional: set `STOREFRONT_REVALIDATE_SECRET` and `REVALIDATE_SECRET` so a published storefront change shows at once (WARN `storefront refresh`).
 3. Set `CHAT_CHANNEL_DRIVER` and `AGENTS_DRIVER` to real drivers when WhatsApp / Messenger chat and the AI agents are launched (WARN `chat driver`, `AI driver`; needs the owner's keys).
 4. Build the SMS gateway class when the provider documentation arrives; verify the payment and courier drivers against sandboxes.
-5. Run the MySQL trigger SQL on the real MySQL 8 (it passes on MariaDB 10.4 and SQLite only); XAMPP's own MariaDB on the development PC needs the manual start command in docs/setup.md.
-6. monitoring and alerting on the VPS; encrypted off-site backups; Bangla for the admin screens that still show English (the review pack `docs/bangla-review.csv` is ready for the Bangla reviewer, nothing from it is applied yet).
+5. Run `tools/db/check-mysql.sh` against the real MySQL 8 (nothing has been run on MySQL 8; set log_bin_trust_function_creators=1 for the triggers). Run the MySQL trigger SQL on the real MySQL 8 (it passes on MariaDB 10.4 and SQLite only); XAMPP's own MariaDB on the development PC needs the manual start command in docs/setup.md.
+6. On the server: ALERT_EMAIL, HEALTH_TOKEN and an outside uptime check (alerts and backup:verify are built); encrypted off-site backups; Bangla for the admin screens that still show English: the screens now use every approved text; the rest waits for a Bangla speaker to review `docs/bangla-review.csv`.
 7. Real SMS delivery reports, customer dues shown to linked accounts (open Phase 4 items).
 
 ## Medicine pictures: still to do

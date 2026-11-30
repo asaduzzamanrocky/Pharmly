@@ -12,6 +12,7 @@ import QuickActions from "@/components/dashboard/QuickActions";
 import StatCard from "@/components/dashboard/StatCard";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
 import { breakdown } from "@/lib/stock";
 import { describeError } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
@@ -34,6 +35,7 @@ interface Dashboard {
 
 /** The dashboard on real data. What shows depends on the signed-in user's role (the API decides). */
 export default function DashboardView() {
+  const { t } = useLang();
   const { user } = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export default function DashboardView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Dashboard")}</h1>
         <p className="text-muted-foreground mt-1">Welcome back, {user.name}. Here&apos;s your pharmacy today.</p>
       </div>
 

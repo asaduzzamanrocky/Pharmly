@@ -568,3 +568,11 @@ Instead of copying the whole project with its `node_modules` and `.next` folders
 ```
 
 It writes `dist\` (git-ignored, about 207 MB): `dist\api` (Laravel without dev packages and tests, an empty `storage` skeleton, no `.env`), `dist\admin` and `dist\storefront` (Next.js standalone servers: `node server.js` with `PORT` and `HOSTNAME`; no source maps). Upload `dist\` to the server, add the real `.env` to `dist\api`, and run the usual steps of this guide (migrations, `php artisan optimize`, nginx, Supervisor). The web apps bake their API address in at build time, so build the package for its target. To prove a package works before you ship it: `.\tools\package\smoke-dist.ps1` (spare ports, throwaway database, removes everything afterwards). Add `-StripCjkFonts` to `build-dist.ps1` only if the owner agrees to drop mPDF's Chinese, Japanese and Korean fonts (about 50 MB; docs/slim-report.md).
+
+## MySQL 8 and monitoring (added 2026-12-01)
+
+- **Check the server first** (on the server, with an account allowed on databases `pharmaflow_ci_%` and `pharmaflow_verify_%`): `MYSQL_USER=... MYSQL_PWD=... tools/db/check-mysql.sh` (the test step needs the dev packages: add `--no-tests` on a production install). It works only in a throwaway database that it creates and drops.
+- **Trigger setting:** with the binary log on (the MySQL 8 default) add `log_bin_trust_function_creators=1` to the MySQL settings and restart, or the register migration stops with error 1419.
+- **Alerts:** set `ALERT_EMAIL` (and a real `MAIL_MAILER` once the owner chooses an e-mail service). `ops:check` and `backup:verify` run from the scheduler. For `backup:verify` set `BACKUP_MYSQL` and, if the app account may not create databases, `BACKUP_VERIFY_USER` / `BACKUP_VERIFY_PASSWORD`.
+- **Outside watch:** point an uptime service at `GET /health` (a stopped scheduler cannot report itself). `HEALTH_TOKEN` switches on `GET /health/details` for you.
+

@@ -242,7 +242,7 @@ export default function AppHeader({ onMobileMenuToggle }: AppHeaderProps) {
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/5 transition-colors"
                 >
                   <LogOut className="h-4 w-4" />
-                  Sign Out
+                  {t("Sign Out")}
                 </button>
               </div>
             </div>

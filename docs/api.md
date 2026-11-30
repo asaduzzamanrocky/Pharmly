@@ -772,6 +772,15 @@ outside the system, then a Manager or Admin records it:
 
 `GET|PUT|DELETE /api/store/me/cart` and `POST /api/store/me/cart/merge` (customer login; always the caller's own cart). Body `{items: [{medicine_id, sale_unit: unit|strip|box, quantity 1-999}]}` (at most 50 lines): PUT replaces, merge adds the browser's guest lines (a line in both keeps the larger quantity). Answer `{lines: [{medicine_id, name, strength, sale_unit, quantity, price (one pack, today), max_qty (from stock now), requires_prescription, available}]}`. Nothing is reserved; checkout checks everything again. Controlled, review-held and inactive medicines and packs not sold are never kept; lines not changed for 90 days are forgotten.
 
+### Payment webhooks (off by default)
+
+Switched on only in `.env`; never tested against a live sandbox. A message is processed once (a repeat answers `already received`). **No notification marks an order paid on the sender's word.**
+
+- `POST /api/webhooks/payments/sslcommerz` (`SSLCOMMERZ_IPN_ENABLED`; fields `tran_id`, `val_id`, `status` ...; source address in `SSLCOMMERZ_IPN_IPS`, default the documented sandbox address, empty = no check). SSLCommerz documents the notification but no signature, so the payment is confirmed with its validation API (the same check as the browser callback); a notification never marks a failure. 503 when it cannot be checked (nothing remembered).
+- `POST /api/webhooks/payments/bkash` (`BKASH_WEBHOOK_ENABLED` and `BKASH_WEBHOOK_TOPIC_ARN`; SNS style JSON, `text/plain`). Checks the topic, the signature (AWS SNS rules, version 1 SHA1 or 2 SHA256, certificate only from `https://sns.<region>.amazonaws.com/*.pem`) and that the message is at most 24 h old; a signed subscription confirmation is confirmed (Amazon addresses only). A payment notice is **only recorded** (audit `payment.webhook`; transaction id, amount, invoice; no phone number): staff check it in the bKash portal.
+- Pathao, Steadfast, RedX and Nagad publish no webhook documentation (searched 2026-12-01), so none is built.
+- `GET /api/settings/integrations` (Admin): drivers (keys filled in or not, never the keys; `verified` false until a real sandbox run, shown as "Unverified until sandbox-tested"), webhooks on / off, SMS driver.
+
 ## Purchasing
 
 ### Purchase orders (`/purchase-orders`)
@@ -1006,6 +1015,12 @@ Both default `0`. They record the owner's / accountant's confirmation (docs/go-l
 
 ### Headers and limits
 Every API answer carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and (not on PDFs) `Content-Security-Policy: default-src 'none'`; `Strict-Transport-Security` over HTTPS and in production. Staff login is locked after 20 wrong tries in 15 minutes per account (HTTP 429 with `Retry-After`). Prescription uploads are checked by content (JPEG, PNG, PDF; 5 MB).
+
+### Alerts, health details and backup verification
+
+- `GET /health/details`: 404 unless `HEALTH_TOKEN` (32+ characters) is set; then only with the header `X-Health-Token`: database, storage, disk, queue (pending, failed, worker / scheduler ages), backup age, version. No names, paths or amounts.
+- `php artisan ops:check` (every 10 minutes): no backup or older than 24 h, a job waiting over 15 minutes or a silent worker, less than 10% disk free. `backup:run` and `backup:verify` failures alert too. Alerts are logged (`critical`) and e-mailed to `ALERT_EMAIL` when set (with `MAIL_MAILER=log` nothing is sent); the same problem repeats at most every 6 hours.
+- `php artisan backup:verify [file]` (weekly): checks the newest zip, restores its database into a temporary sqlite file or a new `pharmaflow_verify_<random>` MySQL / MariaDB database (dropped afterwards; never the shop's), checks the key tables, users and migrations, and prints PASS or FAIL. `backup:prune` stays a dry run unless `--apply`.
 
 ## Shop basics (identity, content pages, photos, tracking, SEO)
 

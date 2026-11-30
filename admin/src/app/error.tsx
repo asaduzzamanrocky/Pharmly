@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 export default function ErrorPage({
   error,
@@ -11,6 +12,7 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useLang();
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="max-w-md w-full text-center space-y-6">
@@ -39,7 +41,7 @@ export default function ErrorPage({
           <Link href="/dashboard">
             <Button variant="outline">
               <Home className="h-4 w-4 mr-2" />
-              Dashboard
+              {t("Dashboard")}
             </Button>
           </Link>
         </div>

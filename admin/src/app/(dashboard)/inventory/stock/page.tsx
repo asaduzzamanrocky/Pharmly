@@ -5,6 +5,7 @@ import { Pagination, SearchBox, TableState, thClass } from "@/components/ui/data
 import { breakdown, medicineLabel, STOCK_STATUS, type StockRow, type StockSummary } from "@/lib/stock";
 import { usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const TABS = [
   { key: "", label: "All" },
@@ -14,6 +15,7 @@ const TABS = [
 ] as const;
 
 export default function StockPage() {
+  const { t } = useLang();
   const [status, setStatus] = useState("");
   const list = usePaginated<StockRow>("/api/stock", 10, { status });
   const summary = list.meta?.summary as StockSummary | undefined;
@@ -28,7 +30,7 @@ export default function StockPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Stock Levels</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Stock Levels")}</h1>
         <p className="text-muted-foreground mt-1">
           Current stock of every active medicine, worked out from its unexpired batches
         </p>

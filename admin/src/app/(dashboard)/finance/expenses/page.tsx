@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import { today } from "@/lib/purchasing";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface Category {
   id: number;
@@ -164,6 +165,7 @@ function CategoriesDialog({ open, categories, onClose, onChanged }: { open: bool
 }
 
 export default function ExpensesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager");
   const [categories, setCategories] = useState<Category[]>([]);
@@ -187,11 +189,11 @@ export default function ExpensesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Expenses</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Expenses")}</h1>
           <p className="text-muted-foreground mt-1">Rent, salaries, electricity and other running costs.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setManaging(true)}><Settings2 className="h-4 w-4 mr-2" />Categories</Button>
+          <Button variant="outline" onClick={() => setManaging(true)}><Settings2 className="h-4 w-4 mr-2" />{t("Categories")}</Button>
           <Button onClick={() => setEditor({ open: true, existing: null })}><Plus className="h-4 w-4 mr-2" />New expense</Button>
         </div>
       </div>

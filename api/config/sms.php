@@ -15,6 +15,8 @@ return [
     'api_key' => env('SMS_API_KEY'),
     'sender_id' => env('SMS_SENDER_ID'),
     'timeout_seconds' => (int) env('SMS_TIMEOUT', 10),
+    // Delivery-report callbacks (only for a gateway that implements ReportsDelivery): a long random secret (32+), e.g. openssl rand -hex 32.
+    'report_token' => env('SMS_REPORT_TOKEN'),
 
     // Queue: how often a failed send is tried again, and how long to wait before each try (seconds).
     'tries' => 5,

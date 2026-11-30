@@ -885,3 +885,32 @@ Safety tag `cleanup-before`; every removal is a separate commit and recoverable 
 - The cart stays in the browser; for a signed-in customer it is also saved (`store_cart_items`: account, medicine, pack, quantity only). Prices, limits and "can it be bought" are computed on every read with the shop's rules; nothing is reserved and checkout is unchanged. Controlled / review-held medicines are never kept; unavailable lines stay in the list, marked, and are left out of totals and checkout.
 - **Privacy:** a cart shows what someone was looking for. Signing out empties the browser's copy (shared devices); a different account on the same browser never receives another account's lines; lines untouched for 90 days are deleted when the cart is next read. Deleting an account removes its cart (foreign key). The privacy scrub was not changed.
 - Signing in merges a guest cart (larger quantity wins, never adds up); changes made while the server was unreachable are sent at the next sign-in.
+
+## Courier and payment drivers: tests, status label, webhooks (2026-12-01)
+
+- **Test answers are shaped from the public docs or from what the drivers expect, not recorded:** there are no sandbox accounts. Fixtures in `api/tests/Fixtures/gateways/` say so. RSA keys for the Nagad and bKash tests are generated at run time; no key is stored in the repository.
+- **"Unverified until sandbox-tested":** every gateway and courier shows it in Settings > Business (Admin) until its key is added to `store.verified_drivers` after a documented sandbox run.
+- **Webhooks only where public documentation exists:** bKash (developer.bka.sh "Instant Payment Notification", signature per AWS SNS documentation) and SSLCommerz (developer.sslcommerz.com IPN, which gives no signature rules: confirmed with their validation API, plus the documented source address). Both off by default and forced off in the demo. **Money default:** bKash notices change nothing on the order (they carry no payment id our check needs); a person confirms. SSLCommerz can mark an order paid only through the same validation-API check the browser callback already used (the code now shared in `PaymentRecorder`). Replays: unique (provider, event id) in `webhook_events`.
+- Owner decisions: whether a bKash notice should ever mark an order paid by itself (needs their sandbox and the accountant); behind a proxy, set the real client address before using the SSLCommerz address check.
+
+## SMS connector template, alerts, backup verification, MySQL 8 readiness (2026-12-01)
+
+- **SMS (docs/sms-connector.md):** added `HttpSmsGateway` (retry rules), `ReportsDelivery` with the route `/api/webhooks/sms/delivery` (404 until the configured gateway takes reports; before this nothing could receive one) and an unregistered, tested `TemplateSmsGateway` with an invented format. No provider chosen or called; `GatewayManager::GATEWAYS` stays empty.
+- **Alerts** are log + e-mail through Laravel's mailer (fake by default); a dead scheduler can only be seen from outside (`/health` or the heartbeat with an uptime service). `GET /health` is unchanged; the details are a separate, token-protected address, off by default.
+- **backup:verify** needs, on MySQL, an account that may create and drop `pharmaflow_verify_%` (the app's own account usually may not: set `BACKUP_VERIFY_USER`). It never restores into the shop database. `backup:run` now also fails (instead of reporting success) if the zip cannot be written.
+- **MySQL 8:** not installed here (XAMPP has MariaDB 10.4), so nothing was run on MySQL 8. The only dialect-specific SQL is the controlled-register trigger migration (sqlite and MySQL / MariaDB branches). MySQL 8 with the binary log on refuses triggers from a normal account (error 1419) unless `log_bin_trust_function_creators=1`: the migration now says so and removes its new empty table so it can be re-run. `tools/db/check-mysql.sh` runs migrate / reset / migrate, the trigger count, the whole test suite and a mysqldump backup + `backup:verify` on any server you give it, in its own throwaway database. **Untested on MySQL 8:** everything, in particular `ONLY_FULL_GROUP_BY` differences from MariaDB, reserved words, the trigger privilege and `mysqldump` 8.
+- **Demo kit:** all demo and package PowerShell scripts parse without errors. PSScriptAnalyzer is not installed on this PC (installing it was refused earlier by the session's safety rules), so it was not run. The demo was not rebuilt. Demo mode also forces both payment webhooks off.
+
+## Storefront first screen on phones (2026-12-01, numbers in docs/lighthouse-results.md)
+
+- All measured pages now score 93 to 98 on phones (before 82 to 97); accessibility, best practices and SEO unchanged.
+- **Animation:** GSAP loads on the first scroll / tap / key press or 4 s after load. If it arrives after the visitor has already seen content, that content is left as it is (no hide-and-fade). The home hero's entrance is the same fade done in CSS; it now plays on every visit to the home page (before: once per browser session).
+- The Bangla word on the language button uses the device's Bangla font (Noto Sans Bengali / Nirmala UI) instead of Hind Siliguri: one word looks slightly different on some devices.
+
+## Bangla on more admin screens (2026-12-01)
+
+- The admin's Bangla dictionary holds only approved texts (101 entries). 48 places showed one of those texts in plain English because the screen never looked it up: the headings of about 30 back-office pages (a shared list page, report page and stat card now translate their titles), totals, "Paid", "Sign Out" and similar. They now use it. **No Bangla was written or changed**; every other text stays English until a reviewer returns `docs/bangla-review.csv`, which was regenerated (330 with Bangla, 1,231 English only; machine drafts stay in their own column that nothing reads).
+
+## Database checks and test portability (2026-12-01)
+
+- `tools/db/check-mysql.sh` was run against this PC's MariaDB 10.4: see the result in docs/progress.md. Running it found that `phpunit.xml` forces SQLite, so the script now makes a temporary test configuration that forces its own throwaway database (named `..._demo`, so the demo-mode tests, which refuse other names, can run). Two tests depended on SQLite and were made portable without changing what they check: the settings-audit test now makes the audit write fail with a model event (dropping the table silently ends a MySQL transaction), and the go-live preflight test sets its own database account.

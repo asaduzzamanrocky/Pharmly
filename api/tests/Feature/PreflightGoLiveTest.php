@@ -77,6 +77,9 @@ class PreflightGoLiveTest extends TestCase
         ContentPage::query()->update(['edited_at' => now(), 'reviewed_at' => now()]);   // every content page edited and reviewed
         app(StorefrontContent::class)->ensure();
         StorefrontVersion::query()->update(['is_sample' => false]);         // the storefront was edited and published
+        // The same database account whatever database the tests run on: root (the one thing that must fail) with a long password.
+        $db = 'database.connections.'.config('database.default');
+        config(["$db.username" => 'root', "$db.password" => 'a-long-random-database-password-91']);
     }
 
     /** @return array<string,string> check => level (the last row wins when a check has several) */

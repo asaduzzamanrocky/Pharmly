@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -44,7 +45,16 @@ return new class extends Migration
             }
         } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
             foreach (['update' => 'UPDATE', 'delete' => 'DELETE'] as $name => $event) {
-                DB::unprepared("CREATE TRIGGER controlled_drug_register_no_{$name} BEFORE {$event} ON controlled_drug_register FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$message}'");
+                try {
+                    DB::unprepared("CREATE TRIGGER controlled_drug_register_no_{$name} BEFORE {$event} ON controlled_drug_register FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$message}'");
+                } catch (QueryException $e) {
+                    // MySQL 8 with the binary log on (its default) lets a normal account create triggers only with this server setting.
+                    if (str_contains($e->getMessage(), '1419')) {
+                        Schema::dropIfExists('controlled_drug_register');    // just created and empty: so the migration can simply be run again
+                        throw new RuntimeException('MySQL refused to create the register trigger (error 1419). Set log_bin_trust_function_creators=1 in the MySQL server settings (docs/deploy.md, "MySQL 8"), then run the migration again. The controlled drug register must not exist without its triggers.', 0, $e);
+                    }
+                    throw $e;
+                }
             }
         }
     }

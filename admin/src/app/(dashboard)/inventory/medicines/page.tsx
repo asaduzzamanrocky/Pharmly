@@ -17,6 +17,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api, type Brand, type Category, type Medicine, type Unit } from "@/lib/api";
 import { describeError, useOptions, usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const DOSAGE_FORMS = [
   "Tablet", "Capsule", "Syrup", "Suspension", "Injection", "Cream", "Ointment", "Gel",
@@ -122,6 +123,7 @@ function Badge({ tone, children }: { tone: "success" | "warning" | "danger" | "m
 }
 
 export default function MedicinesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canEdit = hasRole("Admin", "Manager", "Pharmacist");
   const canDelete = hasRole("Admin", "Manager");
@@ -229,7 +231,7 @@ export default function MedicinesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Medicines</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Medicines")}</h1>
           <p className="text-muted-foreground mt-1">
             Manage your medicine catalogue ({list.meta?.total ?? 0} products)
           </p>
@@ -356,7 +358,7 @@ export default function MedicinesPage() {
                   </td>
                   <td className="px-5 py-3.5 text-center">
                     {med.is_controlled ? (
-                      <Badge tone="danger">Controlled</Badge>
+                      <Badge tone="danger">{t("Controlled")}</Badge>
                     ) : med.requires_prescription ? (
                       <Badge tone="warning">Rx</Badge>
                     ) : (

@@ -10,6 +10,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError } from "@/lib/useResource";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface Branch {
   id: number;
@@ -94,6 +95,7 @@ function BranchDialog({ branch, open, onClose, onSaved }: { branch: Branch | nul
 }
 
 export default function BranchesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const [rows, setRows] = useState<Branch[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +125,7 @@ export default function BranchesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Branches</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Branches")}</h1>
           <p className="text-muted-foreground mt-1">Assign staff to a branch under Staff Members. Stock moves between branches with a transfer that the sending branch&apos;s manager approves.</p>
         </div>
         <Button onClick={() => setEditor({ open: true, branch: null })}><Plus className="h-4 w-4 mr-2" />New branch</Button>

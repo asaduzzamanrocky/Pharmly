@@ -9,6 +9,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface AgentInfo {
   key: string;
@@ -109,6 +110,7 @@ function TaskCard({ task, onChanged }: { task: Task; onChanged: () => void }) {
 }
 
 export default function AgentInboxPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist");
   const [agents, setAgents] = useState<AgentInfo[]>([]);
@@ -142,7 +144,7 @@ export default function AgentInboxPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Agent Inbox</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Agent Inbox")}</h1>
         <p className="text-muted-foreground mt-1">The AI agents only suggest. Nothing changes stock, money or orders until a person approves it here.</p>
       </div>
 

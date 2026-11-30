@@ -59,7 +59,8 @@ class DemoSeederTest extends TestCase
         $this->assertLessThanOrEqual(250, $count);
         $this->assertSame(Batch::count() > 0, true);
         foreach (Batch::all() as $batch) {
-            $this->assertSame((int) $batch->qty_received - (int) StockMovement::where('batch_id', $batch->id)->where('type', '!=', 'receive')->sum('qty') >= 0, true);
+            // every unit in stock is explained by movements (they are signed: receipts positive, sales and write-offs negative)
+            $this->assertSame((int) StockMovement::where('batch_id', $batch->id)->sum('quantity'), (int) $batch->qty_available, "batch {$batch->id}");
         }
         $this->assertSame(0, Medicine::whereNull('generic_id')->count());
         $this->assertGreaterThan(0, Batch::where('expiry_date', '<', now()->addDays(60)->toDateString())->where('expiry_date', '>=', now()->toDateString())->count(), 'some batches are near expiry');

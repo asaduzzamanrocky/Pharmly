@@ -31,6 +31,14 @@ Schedule::command('privacy:scrub')->dailyAt('03:30')->timezone(config('app.shop_
 // Every minute: a timestamp that tells the preflight and /health that the scheduler is alive.
 Schedule::command('pharmaflow:tick')->everyMinute();
 
+// Every ten minutes: old backups, a stalled queue or low disk space raise an alert (log, and e-mail when ALERT_EMAIL is set).
+Schedule::command('ops:check')->everyTenMinutes()->withoutOverlapping();
+
+// Weekly: the newest backup is restored into a throwaway database to prove it works (a failure raises an alert).
+if (config('backup.enabled')) {
+    Schedule::command('backup:verify')->weeklyOn(5, '04:30')->timezone(config('app.shop_timezone'))->withoutOverlapping();
+}
+
 // Once a day: the heartbeat. It sends nothing unless HEARTBEAT_URL is set (off by default).
 if (config('monitoring.heartbeat_url')) {
     Schedule::command('pharmaflow:heartbeat')->dailyAt(config('monitoring.heartbeat_time'))->timezone(config('app.shop_timezone'))->withoutOverlapping();

@@ -18,4 +18,13 @@ return [
 
     // Free disk space below this percentage is reported.
     'disk_min_free_percent' => 10,
+
+    // Alerts (php artisan ops:check every 10 minutes, and failed backups / verifications): always logged; also e-mailed when ALERT_EMAIL is set
+    // (MAIL_MAILER decides whether it really leaves the machine: the default "log" does not). The same problem is repeated at most this often.
+    'alert_email' => env('ALERT_EMAIL'),
+    'alert_repeat_hours' => 6,
+    'queue_stall_minutes' => 15,
+
+    // GET /health/details answers only when this is set (32+ random characters), to requests with the header X-Health-Token.
+    'health_token' => env('HEALTH_TOKEN'),
 ];

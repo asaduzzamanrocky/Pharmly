@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Services\StockService;
 use Database\Seeders\PosDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\OpensShifts;
@@ -181,8 +180,8 @@ class BusinessSettingsApiTest extends TestCase
     {
         $this->actingAsRole('Admin');
         $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '5']))->assertOk();
-        // Make the audit log unwritable: the table disappears for this request.
-        Schema::drop('audit_logs');
+        // Make the audit log unwritable. (Not by dropping the table: on MySQL / MariaDB that would silently end the transaction under test.)
+        AuditLog::creating(fn () => throw new \RuntimeException('the audit log cannot be written'));
         $this->putJson('/api/settings/business', $this->valid(['vat_rate' => '9']))->assertStatus(500);
         $this->assertSame('5.00', Setting::where('key', 'vat_rate')->value('value'), 'the new VAT rate was not kept');
     }

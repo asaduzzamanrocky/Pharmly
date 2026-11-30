@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import type { PrescriptionRow } from "@/lib/online";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const COLORS = {
   pending: "bg-warning/10 text-warning border-warning/20",
@@ -125,6 +126,7 @@ function ReviewDialog({
 }
 
 export default function PrescriptionsPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Pharmacist");
   const [status, setStatus] = useState("pending");
@@ -136,7 +138,7 @@ export default function PrescriptionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Prescriptions</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Prescriptions")}</h1>
         <p className="text-muted-foreground mt-1">Uploaded with online orders. A prescription order stays on hold until a pharmacist verifies it.</p>
       </div>
       <div className="flex gap-1.5">

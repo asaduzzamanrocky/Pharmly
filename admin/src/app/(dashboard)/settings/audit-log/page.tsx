@@ -6,6 +6,7 @@ import { Pagination, SearchBox, TableState, selectClass, thClass } from "@/compo
 import { useAuth } from "@/components/providers/AuthProvider";
 import { usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface Entry {
   id: number;
@@ -45,6 +46,7 @@ const GROUPS = [
 
 /** The audit trail: who did what, and what the AI agents did. Read-only, Admin only. */
 export default function AuditLogPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const [action, setAction] = useState("");
   const [open, setOpen] = useState<number | null>(null);
@@ -55,7 +57,7 @@ export default function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Audit Log</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Audit Log")}</h1>
         <p className="text-muted-foreground mt-1">Important actions by staff, the system and the AI agents. Entries can never be changed or deleted.</p>
       </div>
       <div className="bg-card rounded-xl border border-border p-4 flex flex-col sm:flex-row gap-3">

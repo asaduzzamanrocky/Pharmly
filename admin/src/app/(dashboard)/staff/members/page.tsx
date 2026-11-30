@@ -10,6 +10,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const ROLES = ["Admin", "Manager", "Pharmacist", "Cashier", "Delivery"] as const;
 
@@ -95,6 +96,7 @@ function MemberDialog({ member, open, branches, onClose, onSaved }: { member: Me
 }
 
 export default function StaffMembersPage() {
+  const { t } = useLang();
   const { user, hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager");
   const isAdmin = hasRole("Admin");
@@ -127,7 +129,7 @@ export default function StaffMembersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Staff Members</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Staff Members")}</h1>
           <p className="text-muted-foreground mt-1">People who can log in. Accounts are switched off, never deleted, because their sales and stock changes refer to them.</p>
         </div>
         {isAdmin && <Button onClick={() => setEditor({ open: true, member: null })}><Plus className="h-4 w-4 mr-2" />New staff member</Button>}

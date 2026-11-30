@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError } from "@/lib/useResource";
+import { useLang } from "@/lib/i18n";
 
 interface RolesResponse {
   roles: { name: string; users: number; summary: string }[];
@@ -13,6 +14,7 @@ interface RolesResponse {
 
 /** The five roles, how many people have each, and what each is for. Roles are fixed. */
 export default function RolesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const [data, setData] = useState<RolesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function RolesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Roles</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Roles")}</h1>
         <p className="text-muted-foreground mt-1">{data?.note ?? "What each role is for."}</p>
       </div>
       {error && <p role="alert" className="text-destructive">{error}</p>}

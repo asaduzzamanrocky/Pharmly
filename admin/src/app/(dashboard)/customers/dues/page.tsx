@@ -10,6 +10,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface DueRow {
   customer_id: number;
@@ -129,6 +130,7 @@ function LedgerDialog({ customerId, onClose, onChanged }: { customerId: number |
 }
 
 export default function CustomerDuesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist", "Cashier");
   const [rows, setRows] = useState<DueRow[] | null>(null);
@@ -173,7 +175,7 @@ export default function CustomerDuesPage() {
               <tr className="border-b border-border">
                 <th className={cn(thClass, "text-left")}>Customer</th>
                 <th className={cn(thClass, "text-right hidden md:table-cell")}>On account</th>
-                <th className={cn(thClass, "text-right hidden md:table-cell")}>Paid</th>
+                <th className={cn(thClass, "text-right hidden md:table-cell")}>{t("Paid")}</th>
                 <th className={cn(thClass, "text-right")}>Owes</th>
               </tr>
             </thead>

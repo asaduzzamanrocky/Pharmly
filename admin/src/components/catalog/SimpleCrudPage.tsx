@@ -14,6 +14,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 type Row = { id: number } & Record<string, unknown>;
 
@@ -82,6 +83,7 @@ function toPayload(fields: FieldConfig[], values: FormValues) {
  * (brands, categories, units, suppliers), styled like the PharmaLy template.
  */
 export default function SimpleCrudPage<T extends Row>(props: Props<T>) {
+  const { t } = useLang();
   const { title, description, singular, plural, endpoint, searchPlaceholder, columns, fields, onChanged } = props;
   const { hasRole } = useAuth();
   const canEdit = hasRole("Admin", "Manager", "Pharmacist");
@@ -145,7 +147,7 @@ export default function SimpleCrudPage<T extends Row>(props: Props<T>) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t(title)}</h1>
           <p className="text-muted-foreground mt-1">
             {description} ({list.meta?.total ?? 0} {plural.toLowerCase()})
           </p>

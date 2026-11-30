@@ -12,6 +12,7 @@ import { METHOD_LABEL } from "@/lib/pos";
 import { closeShift, differenceTone, type Shift } from "@/lib/shifts";
 import { describeError } from "@/lib/useResource";
 import { formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 /** Count the drawer and close the shift. Shows the difference before you confirm. */
 export default function CloseShiftDialog({
@@ -23,6 +24,7 @@ export default function CloseShiftDialog({
   onClose: () => void;
   onClosed: (closed: Shift) => void;
 }) {
+  const { t } = useLang();
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -62,7 +64,7 @@ export default function CloseShiftDialog({
         {shift && (
           <form onSubmit={submit} className="space-y-4">
             <div className="rounded-xl bg-muted/40 p-3 text-sm space-y-1">
-              <div className="flex justify-between"><span className="text-muted-foreground">Opening cash</span><span>{formatCurrency(shift.opening_cash)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("Opening cash")}</span><span>{formatCurrency(shift.opening_cash)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">+ Cash sales</span><span>{formatCurrency(shift.methods.cash.sales)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">- Cash refunds</span><span>{formatCurrency(shift.methods.cash.refunds)}</span></div>
               <div className="flex justify-between font-bold pt-1 border-t border-border"><span>Expected cash</span><span>{formatCurrency(shift.expected_cash)}</span></div>

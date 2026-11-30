@@ -3,16 +3,18 @@
 import { METHOD_LABEL } from "@/lib/pos";
 import { METHODS_IN_ORDER, type Shift } from "@/lib/shifts";
 import { formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 /** Takings, refunds and net by payment method for one shift. */
 export default function ShiftFigures({ shift }: { shift: Shift }) {
+  const { t } = useLang();
   return (
     <div className="rounded-xl border border-border overflow-hidden">
       <table className="w-full text-sm">
         <thead className="bg-muted/40 text-xs text-muted-foreground uppercase tracking-wider">
           <tr>
             <th className="text-left px-4 py-2">Method</th>
-            <th className="text-right px-4 py-2">Sales</th>
+            <th className="text-right px-4 py-2">{t("Sales")}</th>
             <th className="text-right px-4 py-2">Refunds</th>
             <th className="text-right px-4 py-2">Net</th>
           </tr>

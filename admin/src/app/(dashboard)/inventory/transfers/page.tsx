@@ -12,6 +12,7 @@ import { UNIT_LABEL, unitSizes, type PurchaseUnit } from "@/lib/purchasing";
 import { breakdown, medicineLabel, type BatchRow, type StockMedicine } from "@/lib/stock";
 import { describeError, usePaginated } from "@/lib/useResource";
 import { cn, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface Transfer {
   id: number;
@@ -206,6 +207,7 @@ function TransferCard({ t, onChanged }: { t: Transfer; onChanged: () => void }) 
 }
 
 export default function TransfersPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist");
   const [status, setStatus] = useState("pending");
@@ -226,7 +228,7 @@ export default function TransfersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Stock Transfers</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Stock Transfers")}</h1>
           <p className="text-muted-foreground mt-1">Move stock between branches. The sending branch&apos;s manager approves; the stock moves batch by batch with its expiry date and cost.</p>
         </div>
         {(branches?.branches.length ?? 0) > 1 && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />Request a transfer</Button>}

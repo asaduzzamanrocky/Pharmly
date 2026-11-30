@@ -12,6 +12,7 @@ import { UNIT_LABEL, unitSizes, type PurchaseUnit } from "@/lib/purchasing";
 import { breakdown, medicineLabel, type BatchRow, type StockMedicine } from "@/lib/stock";
 import { describeError, useOptions, usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency, formatDhakaTime } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface ReturnRow {
   id: number;
@@ -28,6 +29,7 @@ interface ReturnRow {
 
 /** Pick a batch to send back, then say how much, why, and what the supplier credits. */
 function ReturnDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+  const { t } = useLang();
   const suppliers = useOptions<{ id: number; name: string }>("/api/suppliers");
   const [term, setTerm] = useState("");
   const [found, setFound] = useState<BatchRow[]>([]);
@@ -128,7 +130,7 @@ function ReturnDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
           ) : (
             <div className="rounded-lg bg-muted/40 p-3 flex justify-between gap-3">
               <p><b>{medicineLabel(batch.medicine)}</b> · batch <span className="font-mono">{batch.batch_no}</span><span className="block text-[11px] text-muted-foreground">{breakdown(batch.qty_available, batch.medicine)} left · cost {batch.purchase_price} each</span></p>
-              <button type="button" className="text-xs underline" onClick={() => setBatch(null)}>Change</button>
+              <button type="button" className="text-xs underline" onClick={() => setBatch(null)}>{t("Change")}</button>
             </div>
           )}
 
@@ -172,6 +174,7 @@ function ReturnDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
 }
 
 export default function PurchaseReturnsPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist");
   const canManage = hasRole("Admin", "Manager");
@@ -184,7 +187,7 @@ export default function PurchaseReturnsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Purchase Returns</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Purchase Returns")}</h1>
           <p className="text-muted-foreground mt-1">Stock sent back to a supplier, taken from a specific batch.</p>
         </div>
         {canManage && <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />New return</Button>}

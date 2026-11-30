@@ -14,6 +14,7 @@ import { PO_STATUS, UNIT_LABEL, today, unitSizes, type PoDetail, type PoRow, typ
 import { breakdown, medicineLabel, type StockMedicine } from "@/lib/stock";
 import { describeError, useOptions, usePaginated } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const TABS: { key: "" | PoStatus; label: string }[] = [
   { key: "", label: "All" },
@@ -147,6 +148,7 @@ function EditorDialog({ open, existing, onClose, onSaved }: { open: boolean; exi
 }
 
 function DetailDialog({ id, canManage, onClose, onChanged, onEdit }: { id: number | null; canManage: boolean; onClose: () => void; onChanged: () => void; onEdit: (po: PoDetail) => void }) {
+  const { t } = useLang();
   const [po, setPo] = useState<PoDetail | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -198,7 +200,7 @@ function DetailDialog({ id, canManage, onClose, onChanged, onEdit }: { id: numbe
                     <td className="text-right">{formatCurrency(i.line_total)}<p className="text-[11px] text-muted-foreground">{formatCurrency(i.pack_cost)} / {i.purchase_unit}</p></td>
                   </tr>
                 ))}
-                <tr className="font-semibold"><td className="py-2" colSpan={3}>Total</td><td className="text-right">{formatCurrency(po.total)}</td></tr>
+                <tr className="font-semibold"><td className="py-2" colSpan={3}>{t("Total")}</td><td className="text-right">{formatCurrency(po.total)}</td></tr>
               </tbody>
             </table>
             {po.notes && <p className="text-muted-foreground">Notes: {po.notes}</p>}
@@ -220,6 +222,7 @@ function DetailDialog({ id, canManage, onClose, onChanged, onEdit }: { id: numbe
 }
 
 export default function PurchaseOrdersPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist");
   const canManage = hasRole("Admin", "Manager");
@@ -234,7 +237,7 @@ export default function PurchaseOrdersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Purchase Orders</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Purchase Orders")}</h1>
           <p className="text-muted-foreground mt-1">Orders to suppliers. Goods are received against them under Goods Received.</p>
         </div>
         {canManage && <Button onClick={() => setEditor({ open: true, existing: null })}><Plus className="h-4 w-4 mr-2" />New purchase order</Button>}
@@ -260,7 +263,7 @@ export default function PurchaseOrdersPage() {
                 <th className={cn(thClass, "text-left")}>PO</th>
                 <th className={cn(thClass, "text-left")}>Supplier</th>
                 <th className={cn(thClass, "text-left hidden md:table-cell")}>Expected</th>
-                <th className={cn(thClass, "text-right")}>Total</th>
+                <th className={cn(thClass, "text-right")}>{t("Total")}</th>
                 <th className={cn(thClass, "text-left")}>Status</th>
               </tr>
             </thead>

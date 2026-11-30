@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { today } from "@/lib/purchasing";
 import { describeError } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface Column {
   key: string;
@@ -47,6 +48,7 @@ export default function ReportView({
   days?: boolean;
   roles?: string[];
 }) {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole(...roles);
   const [filters, setFilters] = useState<Filters>(() => ({ from: today().slice(0, 8) + "01", to: today(), group_by: "day", days: "90" }));
@@ -98,7 +100,7 @@ export default function ReportView({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t(title)}</h1>
         <p className="text-muted-foreground mt-1">{intro}</p>
       </div>
 

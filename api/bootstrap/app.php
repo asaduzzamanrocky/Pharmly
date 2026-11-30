@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HealthDetailsController;
 use App\Http\Middleware\DemoGuard;
 use App\Http\Middleware\EnsureActor;
 use App\Http\Middleware\IdleTimeout;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             // Public status for an uptime monitor: ok / fail per part, nothing private (see HealthController).
             Route::get('/health', HealthController::class)->middleware('throttle:60,1');
+            Route::get('/health/details', HealthDetailsController::class)->middleware('throttle:30,1');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

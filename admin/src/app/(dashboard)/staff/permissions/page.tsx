@@ -7,6 +7,7 @@ import { thClass } from "@/components/ui/data-table-parts";
 import { api } from "@/lib/api";
 import { describeError } from "@/lib/useResource";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 const ROLES = ["Admin", "Manager", "Pharmacist", "Cashier", "Delivery"];
 
@@ -17,6 +18,7 @@ interface Capability {
 
 /** Read-only: what each role may do. The rules live in the system's policies; this page only shows them. */
 export default function PermissionsPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const [rows, setRows] = useState<Capability[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function PermissionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Permissions</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Permissions")}</h1>
         <p className="text-muted-foreground mt-1">What each role can do. Permissions are fixed by role in this version: to change what someone may do, give them a different role.</p>
       </div>
       {error && <p role="alert" className="text-destructive">{error}</p>}

@@ -1,0 +1,14 @@
+{
+  "_source": "Shaped from the sample on https://developer.bka.sh (Instant Payment Notification), read 2026-12-01. NOT recorded from a sandbox.",
+  "dateTime": "20261201122246",
+  "debitMSISDN": "8801700000001",
+  "creditOrganizationName": "Org 01",
+  "creditShortCode": "01929918***",
+  "trxID": "4J420ANOXC",
+  "transactionStatus": "Completed",
+  "transactionType": "1003",
+  "amount": "100",
+  "currency": "BDT",
+  "transactionReference": "Test_Payment",
+  "merchantInvoiceNumber": "{ORDER_NO}"
+}

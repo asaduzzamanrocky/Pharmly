@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import { today } from "@/lib/purchasing";
 import { describeError } from "@/lib/useResource";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
 
 interface DueRow {
   supplier_id: number;
@@ -124,6 +125,7 @@ function LedgerDialog({ supplierId, canManage, onClose, onChanged }: { supplierI
 }
 
 export default function SupplierDuesPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const allowed = hasRole("Admin", "Manager", "Pharmacist");
   const canManage = hasRole("Admin", "Manager");
@@ -152,7 +154,7 @@ export default function SupplierDuesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Supplier Dues</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Supplier Dues")}</h1>
         <p className="text-muted-foreground mt-1">What the shop owes each supplier: deliveries, minus credits for returned stock, minus payments.</p>
       </div>
       <div className="bg-card rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Total owed</p><p className="text-2xl font-bold">{formatCurrency(totalOwed)}</p></div>
@@ -164,7 +166,7 @@ export default function SupplierDuesPage() {
                 <th className={cn(thClass, "text-left")}>Supplier</th>
                 <th className={cn(thClass, "text-right hidden md:table-cell")}>Delivered</th>
                 <th className={cn(thClass, "text-right hidden md:table-cell")}>Credits</th>
-                <th className={cn(thClass, "text-right hidden md:table-cell")}>Paid</th>
+                <th className={cn(thClass, "text-right hidden md:table-cell")}>{t("Paid")}</th>
                 <th className={cn(thClass, "text-right")}>Owed</th>
               </tr>
             </thead>

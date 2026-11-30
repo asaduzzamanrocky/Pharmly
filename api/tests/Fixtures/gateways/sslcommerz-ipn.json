@@ -1,0 +1,19 @@
+{
+  "_source": "Field names from https://developer.sslcommerz.com/doc/v4/ (IPN), read 2026-12-01; values are made up. NOT recorded from a sandbox.",
+  "tran_id": "{ORDER_NO}",
+  "val_id": "2612011234560abcDEF",
+  "amount": "100.00",
+  "card_type": "BKASH-BKash",
+  "store_amount": "97.00",
+  "bank_tran_id": "261201123456BANK",
+  "status": "VALID",
+  "tran_date": "2026-12-01 12:34:56",
+  "currency": "BDT",
+  "store_id": "test_store",
+  "verify_sign": "8070c0cefed9e629b01100d8a92afda2",
+  "verify_key": "amount,bank_tran_id,card_type,currency,status,store_amount,tran_date,tran_id,val_id",
+  "currency_type": "BDT",
+  "currency_amount": "100.00",
+  "risk_level": "0",
+  "risk_title": "Safe"
+}

@@ -10,10 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/data-table-parts";
 import ReceiptOptionsControl, { useReceiptOptions } from "@/components/pos/ReceiptOptions";
+import IntegrationStatus from "@/components/settings/IntegrationStatus";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { buildReceiptHtml, type ReceiptSale } from "@/lib/receipt";
 import { FALLBACK_SETTINGS, getBusinessSettings, saveBusinessSettings, type BusinessSettings, saveReorderLevel } from "@/lib/settings";
 import { describeError } from "@/lib/useResource";
+import { useLang } from "@/lib/i18n";
 
 /** A made-up sale, only to show what a receipt will look like. */
 const SAMPLE_SALE: ReceiptSale = {
@@ -39,6 +41,7 @@ const SAMPLE_SALE: ReceiptSale = {
 };
 
 export default function BusinessSettingsPage() {
+  const { t } = useLang();
   const { hasRole } = useAuth();
   const canEdit = hasRole("Admin");
   const canEditStock = hasRole("Admin", "Manager");   // only the default reorder level
@@ -179,7 +182,7 @@ export default function BusinessSettingsPage() {
       </section>
 
       <section className="bg-card rounded-xl border border-border p-5 space-y-4">
-        <h2 className="font-semibold text-foreground text-lg">Security</h2>
+        <h2 className="font-semibold text-foreground text-lg">{t("Security")}</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           {field("session_timeout_minutes", "Sign out after idle minutes", { type: "number", min: "5", max: "1440", step: "1", required: true }, "A browser left alone for this long is signed out (5 to 1440 minutes).")}
         </div>
@@ -342,6 +345,8 @@ export default function BusinessSettingsPage() {
           />
         </DialogContent>
       </Dialog>
+
+      {canEdit && <IntegrationStatus />}
     </form>
   );
 }

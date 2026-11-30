@@ -30,6 +30,8 @@ class DemoServiceProvider extends ServiceProvider
             'agents.channels.driver' => 'fake',
             'store.couriers.default' => 'manual',
             'mail.default' => 'log',
+            'store.webhooks.bkash.enabled' => false,
+            'store.webhooks.sslcommerz.enabled' => false,
         ]);
         // No gateway or courier can have keys in a demo: blank every credential (the base URLs stay as they are, they are never called).
         foreach (['store.payments', 'store.couriers'] as $group) {

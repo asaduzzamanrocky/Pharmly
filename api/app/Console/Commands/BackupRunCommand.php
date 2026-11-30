@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Ops\OpsAlerts;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
@@ -23,6 +24,7 @@ class BackupRunCommand extends Command
         $dir = config('backup.path');
         if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
             $this->error("Cannot create the backup folder: $dir");
+            app(OpsAlerts::class)->raise('backup-run', 'The backup FAILED', 'The backup folder cannot be created.');
 
             return self::FAILURE;
         }
@@ -36,6 +38,7 @@ class BackupRunCommand extends Command
         } catch (\Throwable $e) {
             @unlink($dump);
             $this->error('Database dump failed: '.$e->getMessage());
+            app(OpsAlerts::class)->raise('backup-run', 'The backup FAILED', 'The database dump failed: '.mb_substr($e->getMessage(), 0, 200));
 
             return self::FAILURE;
         }
@@ -44,6 +47,7 @@ class BackupRunCommand extends Command
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             @unlink($dump);
             $this->error("Cannot create $zipPath");
+            app(OpsAlerts::class)->raise('backup-run', 'The backup FAILED', 'The zip file could not be created.');
 
             return self::FAILURE;
         }
@@ -61,8 +65,15 @@ class BackupRunCommand extends Command
                 }
             }
         }
-        $zip->close();
+        $closed = $zip->close();
         @unlink($dump);
+        if (! $closed || ! is_file($zipPath)) {
+            $this->error("Cannot write $zipPath (is the disk full?)");
+            app(OpsAlerts::class)->raise('backup-run', 'The backup FAILED', 'The zip file could not be written (disk full?).');
+
+            return self::FAILURE;
+        }
+        app(OpsAlerts::class)->clear('backup-run');
 
         $kept = $this->prune((int) ($this->option('keep') ?: config('backup.keep')));
         if ($this->option('tiered')) {
