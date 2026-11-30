@@ -60,3 +60,18 @@ Production build against the e2e API (demo data), the directory switched on and 
 | Directory home (desktop) | 100 | 100 | 100 | 100 | | | | |
 
 Fixed after the first run: the empty A to Z letters were faded text (contrast 2.09) and scored accessibility 96; they now use a dashed border with the normal soft text colour. The e2e demo data has about ten medicines; speed with 22,000 rows is covered by the backend test and the EXPLAIN check in docs/decisions.md.
+
+## First screen on phones (2026-12-01)
+
+Production build against the throwaway e2e API (demo data, directory on), Lighthouse mobile with simulated throttling, **median of 3 runs** on the same PC.
+
+| Page | Performance before → after | LCP before → after | Transfer before → after | Accessibility / best practices / SEO |
+|---|---|---|---|---|
+| Home | 82 → **94** | 4.24 → 3.10 s | 482 → 319 KB | 100 / 100 / 100 |
+| Medicine list | 88 → **95** | 3.80 → 2.98 s | 446 → 304 KB | 100 / 100 / 100 |
+| Product | 97 → **98** | 0.77 → 0.78 s | 402 → 329 KB | 100 / 100 / 100 |
+| Directory | 85 → **93** | 4.16 → 3.22 s | 488 → 388 KB | 100 / 100 / 100 |
+| Directory medicine | 86 → **93** | 4.14 → 3.26 s | 434 → 302 KB | 100 / 100 / 100 |
+| Checkout (redirects to login) | 100 → 100 (one earlier run 84: footer jump) | | 423 → 332 KB | 100 / 100 / 63 (noindex on purpose) |
+
+What changed (same look): brand photos also at 384 and 768 px, so phones stop downloading the 1280 px files; the language button's one Bangla word uses the phone's own Bangla font, so the 74 KB web font loads only on Bangla pages; the animation code loads at the first scroll, tap or key press (or 4 s after the page loaded) and the home hero's opening is now the same fade in plain CSS; the search popup's code loads only when opened; the login page holds its height so the footer no longer jumps. Rejected: loading the animation code right after "load" or 300 ms later (LCP improved but blocking time rose, listing 86, directory 77).

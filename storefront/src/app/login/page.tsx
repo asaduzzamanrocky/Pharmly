@@ -5,8 +5,11 @@ export const metadata = { title: "Log in" };
 
 export default function LoginPage() {
   return (
-    <Suspense>
-      <AuthForm mode="login" />
-    </Suspense>
+    // tall enough to keep the footer below the screen while the form loads (the checkout sends visitors here), so nothing jumps
+    <div className="min-h-[75vh]">
+      <Suspense>
+        <AuthForm mode="login" />
+      </Suspense>
+    </div>
   );
 }

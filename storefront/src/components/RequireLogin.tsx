@@ -16,6 +16,7 @@ export default function RequireLogin({ children }: { children: ReactNode }) {
     if (ready && !customer) router.replace(`/login?next=${encodeURIComponent(path)}`);
   }, [ready, customer, router, path]);
 
-  if (!ready || !customer) return <p className="text-muted-foreground">{ready ? t("co.loginFirst") : t("common.loading")}</p>;
+  // tall enough to keep the footer below the screen, so it does not jump when the page (or the login page) appears
+  if (!ready || !customer) return <p className="text-muted-foreground min-h-[75vh]">{ready ? t("co.loginFirst") : t("common.loading")}</p>;
   return <>{children}</>;
 }

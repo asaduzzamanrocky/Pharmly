@@ -140,7 +140,8 @@ export default function Header({ shop, menu: items, preview = false, announcemen
 
   const langButton = (
     <button onClick={() => setLang(lang === "en" ? "bn" : "en")} className="border border-[var(--line)] px-2 py-0.5 text-xs font-semibold hover:border-[var(--brand)] hover:text-[var(--brand)]" aria-label={`${lang === "en" ? "বাংলা" : "English"} - ${t("nav.switchLang")}`} data-testid="lang-switch">
-      {lang === "en" ? "বাংলা" : "English"}
+      {/* this one word uses the phone's own Bangla font, so the 74 KB web font is only downloaded on Bangla pages */}
+      {lang === "en" ? <span lang="bn" className="font-[family-name:'Noto_Sans_Bengali','Nirmala_UI',sans-serif]">বাংলা</span> : "English"}
     </button>
   );
 

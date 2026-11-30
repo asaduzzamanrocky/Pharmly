@@ -4,8 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import MedicineQuickView, { type QuickItem } from "@/components/MedicineQuickView";
+import dynamic from "next/dynamic";
+import type { QuickItem } from "@/components/MedicineQuickView";
 import type { Page, Product } from "@/lib/types";
+
+// the popup is only downloaded when someone opens it
+const MedicineQuickView = dynamic(() => import("@/components/MedicineQuickView"), { ssr: false });
 
 /**
  * The big search box in the home hero. While you type it suggests medicines (the same search as the medicine list, typing mistakes forgiven): up to six

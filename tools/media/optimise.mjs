@@ -1,5 +1,5 @@
 // node tools/media/optimise.mjs [--in design-reference/media] [--out storefront/public/images/brand]
-// Makes web copies of the brand pictures: AVIF and WebP at 640, 1280 and 1920 px wide (never enlarged), the 1280 size under about 200 KB, a tiny blur
+// Makes web copies of the brand pictures: AVIF and WebP at 384, 640, 768, 1280 and 1920 px wide (never enlarged), the 1280 size under about 200 KB, a tiny blur
 // placeholder, and a manifest (storefront/public/images/brand/manifest.json, copied to api/resources/brand-images.json for the API). The originals are
 // never touched or committed (design-reference/ is git-ignored). Also copies the Lottie animation(s) found next to them. Safe to run again.
 import fs from "node:fs";
@@ -14,7 +14,8 @@ const inDir = path.resolve(root, arg("--in", "design-reference/media"));
 const outDir = path.resolve(root, arg("--out", "storefront/public/images/brand"));
 const sharp = createRequire(path.join(root, "storefront", "package.json"))("sharp");
 const map = JSON.parse(fs.readFileSync(path.join(here, "brand-images.json"), "utf8"));
-const WIDTHS = [640, 1280, 1920];
+// 384 and 768 fit phones (a 360 to 430 px screen at 1.75x needs about 700 px; a banner there about 300 px)
+const WIDTHS = [384, 640, 768, 1280, 1920];
 const BUDGET_1280 = 200 * 1024;
 
 fs.mkdirSync(outDir, { recursive: true });

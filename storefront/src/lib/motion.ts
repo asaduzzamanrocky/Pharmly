@@ -30,6 +30,16 @@ export function registerMotion() {
 registerMotion();
 
 export const NO_MOTION = "(prefers-reduced-motion: reduce)";
+
+/**
+ * The code is loaded after the page has finished (MotionLoader). If that took long (a slow phone), what the visitor already sees is left as it is
+ * on the first pass: hiding it to fade it in again would look like a flicker. Later pages and everything below the screen animate as always.
+ */
+let firstPassLate = typeof performance !== "undefined" && performance.now() > 1500;
+export const endFirstPass = () => {
+  firstPassLate = false;
+};
+const alreadySeen = (el: Element) => firstPassLate && el.getBoundingClientRect().top < window.innerHeight;
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 /** Pages that must stay calm and fast: no decorative animation at all. */
@@ -46,6 +56,7 @@ export function useReveal(scope: React.RefObject<HTMLElement | null>, deps: unkn
         const items = gsap.utils.toArray<HTMLElement>("[data-reveal]:not([data-motion])", document);
         items.forEach((el) => {
           el.setAttribute("data-motion", "done");
+          if (alreadySeen(el)) return;
           gsap.fromTo(el, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", clearProps: "opacity,transform", scrollTrigger: { trigger: el, start: "top 90%", once: true } });
         });
       });
@@ -63,6 +74,7 @@ export function useStagger(scope: React.RefObject<HTMLElement | null>, deps: unk
       mm.add(MOTION_OK, () => {
         gsap.utils.toArray<HTMLElement>("[data-stagger]:not([data-motion])", document).forEach((group) => {
           group.setAttribute("data-motion", "done");
+          if (alreadySeen(group)) return;
           const kids = Array.from(group.children) as HTMLElement[];
           gsap.fromTo(kids, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", stagger: 0.06, clearProps: "opacity,transform", scrollTrigger: { trigger: group, start: "top 92%", once: true } });
         });
@@ -81,29 +93,6 @@ export function useHeaderShrink() {
     apply(window.scrollY);
     ScrollTrigger.create({ start: 0, end: "max", onUpdate: (self) => apply(self.scroll()) });
   }, []);
-}
-
-/** The home hero: heading, text, button and search box come in once per visit (session), opacity and translate only. */
-export function useHeroEntrance(scope: React.RefObject<HTMLElement | null>, enabled = true) {
-  useGSAP(
-    () => {
-      if (!enabled) return;
-      const hero = document.querySelector<HTMLElement>("[data-hero]");
-      if (!hero) return;
-      let seen = false;
-      try {
-        seen = sessionStorage.getItem("sf-hero-seen") === "1";
-        sessionStorage.setItem("sf-hero-seen", "1");
-      } catch {}
-      if (seen) return;
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const parts = gsap.utils.toArray<HTMLElement>("[data-hero-item]", hero);
-        if (parts.length) gsap.timeline({ defaults: { ease: "power2.out" } }).fromTo(parts, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12, clearProps: "opacity,transform" });
-      });
-    },
-    { scope },
-  );
 }
 
 /**

@@ -335,3 +335,21 @@ html[lang="bn"] .section-title {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * The home hero's opening: heading, text, button and search box rise in one after another (they are siblings, so the delay follows their order).
+ * Plain CSS so it runs with the first paint without waiting for any script. Opacity starts just above zero so the text still counts as painted.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .sf-hero__slide:first-child [data-hero-item] {
+    animation: sf-hero-in 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .sf-hero__slide:first-child [data-hero-item]:nth-child(2) { animation-delay: 0.12s; }
+  .sf-hero__slide:first-child [data-hero-item]:nth-child(3) { animation-delay: 0.24s; }
+  .sf-hero__slide:first-child [data-hero-item]:nth-child(4) { animation-delay: 0.36s; }
+  .sf-hero__slide:first-child [data-hero-item]:nth-child(5) { animation-delay: 0.48s; }
+}
+@keyframes sf-hero-in {
+  from { opacity: 0.01; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}

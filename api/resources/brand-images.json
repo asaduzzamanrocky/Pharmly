@@ -8,18 +8,24 @@
   "height": 2718,
   "blur": "data:image/webp;base64,UklGRi4BAABXRUJQVlA4ICIBAACQBgCdASoYACIAPxF2s1KsJySiqqoBgCIJbADB/5GU8NnyU+0eAvQbjKNN8RJRPLnVMM1yJw8iKGCqMTxIAM4oUXn+3Ehi/9vUpGk4cTR9gYzmqcm8jOPGt5S5MUUVOMC9yInE+72MD8nFvjAR3fBL91yTQTyaLvWv4gVSVwoDw1YQFduCtPUTOb3KDaJvuUfWeDsLC9TzCmhbl/v4xBvxB8x9OXC3yAIfaqgqAAzeU8P+uAfpkGiGP10eeZAnaaXtim6NQSu+/udsn+svDcAD9dSBi79hPBr8mVo6J4zEzhmiuxl92elQ8slCGpDYNIX1idLsrBChrLjZaEiiaIrtNCEGtC7J8vMxxqP2cmgOJ5E2Nbj+anwN1zl+ksZCoAAAAA==",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/pills-white-surface-384.avif",
     "640": "/images/brand/pills-white-surface-640.avif",
+    "768": "/images/brand/pills-white-surface-768.avif",
     "1280": "/images/brand/pills-white-surface-1280.avif",
     "1920": "/images/brand/pills-white-surface-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/pills-white-surface-384.webp",
     "640": "/images/brand/pills-white-surface-640.webp",
+    "768": "/images/brand/pills-white-surface-768.webp",
     "1280": "/images/brand/pills-white-surface-1280.webp",
     "1920": "/images/brand/pills-white-surface-1920.webp"
    }
@@ -34,18 +40,24 @@
   "height": 1280,
   "blur": "data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAADwAwCdASoYABAAPxFysFAsJqSisAgBgCIJZwC7ACLHMmQAoVokcdqIAP7FEkam2lS4hs3KrSxPsT64DFOrtmIowBzySYsqoxW0G/WQH+VHVuVruzB2lBR9aZnu3vvHG2zGnbJLGes52mnqo1v9cB5u5cDvakNx7M6IANg/VaKh3yJEhQAAAA==",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/capsules-blister-384.avif",
     "640": "/images/brand/capsules-blister-640.avif",
+    "768": "/images/brand/capsules-blister-768.avif",
     "1280": "/images/brand/capsules-blister-1280.avif",
     "1920": "/images/brand/capsules-blister-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/capsules-blister-384.webp",
     "640": "/images/brand/capsules-blister-640.webp",
+    "768": "/images/brand/capsules-blister-768.webp",
     "1280": "/images/brand/capsules-blister-1280.webp",
     "1920": "/images/brand/capsules-blister-1920.webp"
    }
@@ -60,18 +72,24 @@
   "height": 1281,
   "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAwCdASoYABAAPxFwsFAsJiSisAgBgCIJQBhmjSiTwe4iKl3cXuWAAP75d5IBC/kcF7oer8r1WxRs8JkhgO7pEstUtAes4vsg58Esgd/4GC45pi9JosNhAAA=",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/pharmacy-interior-384.avif",
     "640": "/images/brand/pharmacy-interior-640.avif",
+    "768": "/images/brand/pharmacy-interior-768.avif",
     "1280": "/images/brand/pharmacy-interior-1280.avif",
     "1920": "/images/brand/pharmacy-interior-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/pharmacy-interior-384.webp",
     "640": "/images/brand/pharmacy-interior-640.webp",
+    "768": "/images/brand/pharmacy-interior-768.webp",
     "1280": "/images/brand/pharmacy-interior-1280.webp",
     "1920": "/images/brand/pharmacy-interior-1920.webp"
    }
@@ -86,18 +104,24 @@
   "height": 1280,
   "blur": "data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAAAQBACdASoYABAAPxFysFAsJqSisAgBgCIJbACdAYvq15Vx2fT9gjPHQAD+3vCgNlq6SSfI+X8kr1tbLY/MX9nb3L86bQoDb3plRfIYjBy2VnmjqfV5n9rme0duKDt5uf4q759Cl+G/R02IwVnbr90L2ZrSIVxycEW3jCKJdVaUI6tKw3D06aOOw2YldARBjl79UH/W/aW94hL3upwfMESXmVLwKIpVCF+eXFNrwV9hV+1b/fCwuWh0AAA=",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/medicine-assortment-384.avif",
     "640": "/images/brand/medicine-assortment-640.avif",
+    "768": "/images/brand/medicine-assortment-768.avif",
     "1280": "/images/brand/medicine-assortment-1280.avif",
     "1920": "/images/brand/medicine-assortment-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/medicine-assortment-384.webp",
     "640": "/images/brand/medicine-assortment-640.webp",
+    "768": "/images/brand/medicine-assortment-768.webp",
     "1280": "/images/brand/medicine-assortment-1280.webp",
     "1920": "/images/brand/medicine-assortment-1920.webp"
    }
@@ -112,18 +136,24 @@
   "height": 1280,
   "blur": "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAABQBACdASoYABAAPxFysFAsJqSisAgBgCIJbACdFQAAaTLlDGFd3+kex03gAPdQlf21Ow/RtlIfYuzaT4zZOeObnTcz+r3w7KKUcqOiXA+JFVAeOVDxHoHgTmxPYsfESSq0oMr6KF9eziM9khxryEEXRl2P8yXMVoKYeX0MEzf2Ht35oqmAqf+wh+0TAAAA",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/infant-medicine-384.avif",
     "640": "/images/brand/infant-medicine-640.avif",
+    "768": "/images/brand/infant-medicine-768.avif",
     "1280": "/images/brand/infant-medicine-1280.avif",
     "1920": "/images/brand/infant-medicine-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/infant-medicine-384.webp",
     "640": "/images/brand/infant-medicine-640.webp",
+    "768": "/images/brand/infant-medicine-768.webp",
     "1280": "/images/brand/infant-medicine-1280.webp",
     "1920": "/images/brand/infant-medicine-1920.webp"
    }
@@ -138,18 +168,24 @@
   "height": 2848,
   "blur": "data:image/webp;base64,UklGRhwBAABXRUJQVlA4IBABAAAwBwCdASoYACQAPxF+slKsKKSiqrgMAYAiCWIAtuNfx9RY07AS5QKikVS0cO0Y4tmBnsSP6PYJY6pCF/3F36jZhcAA/rGDdrJiEb/k39D7S5SYpC+zH5IOhvsEExdnhO/kzwLHB9bEH4U/7dTp1ThiNKEquBbNBXfEiphxU8G7zZj6i8HtQcNy1dEYCzGn82Z8XmInHKwt9O2mVjGEarQghsNEcs/cY7eIYSidcEnqBswFs6iir+55a6RdNuOq7Wh9hocwRQEJ8AyxrydGe/D438no2WREDeCYwU26j1/vwAk4kzMGv/bBeGUrF6SncFJOlscf7a2ieHscXq+rNU4WCg7VUssC6hSJ+kwBegAAAA==",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/pharmacy-shelves-tall-384.avif",
     "640": "/images/brand/pharmacy-shelves-tall-640.avif",
+    "768": "/images/brand/pharmacy-shelves-tall-768.avif",
     "1280": "/images/brand/pharmacy-shelves-tall-1280.avif",
     "1920": "/images/brand/pharmacy-shelves-tall-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/pharmacy-shelves-tall-384.webp",
     "640": "/images/brand/pharmacy-shelves-tall-640.webp",
+    "768": "/images/brand/pharmacy-shelves-tall-768.webp",
     "1280": "/images/brand/pharmacy-shelves-tall-1280.webp",
     "1920": "/images/brand/pharmacy-shelves-tall-1920.webp"
    }
@@ -164,18 +200,24 @@
   "height": 1280,
   "blur": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAADQAwCdASoYABAAPxFysFAsJqSisAgBgCIJZTxqHDg6Q6uQviY4skAA/urEYQCbhhu75vgBUHge+Zw/xoOkt8fVav0J+g54GJwRv1q0asDUu7UcDGKAZJHAXPrfaEoaE/7ruYFnzS+mZz50xm8346RSFQ3ytWauAAA=",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/pharmacy-shelves-white-384.avif",
     "640": "/images/brand/pharmacy-shelves-white-640.avif",
+    "768": "/images/brand/pharmacy-shelves-white-768.avif",
     "1280": "/images/brand/pharmacy-shelves-white-1280.avif",
     "1920": "/images/brand/pharmacy-shelves-white-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/pharmacy-shelves-white-384.webp",
     "640": "/images/brand/pharmacy-shelves-white-640.webp",
+    "768": "/images/brand/pharmacy-shelves-white-768.webp",
     "1280": "/images/brand/pharmacy-shelves-white-1280.webp",
     "1920": "/images/brand/pharmacy-shelves-white-1920.webp"
    }
@@ -190,18 +232,24 @@
   "height": 960,
   "blur": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQBACdASoYAAwAPxFwsFAsJiSisAgBgCIJZQDE2CFVCoT/Tj/sW9mhAAD+7pEMdBmGeCknWjrnoCvEvMH7iaCQPBAzvLOl13t+NvIcWc44qtOLGzwudEEONQTfHVvzSsgAAA==",
   "sizes": [
+   384,
    640,
+   768,
    1280,
    1920
   ],
   "files": {
    "avif": {
+    "384": "/images/brand/medical-supplies-384.avif",
     "640": "/images/brand/medical-supplies-640.avif",
+    "768": "/images/brand/medical-supplies-768.avif",
     "1280": "/images/brand/medical-supplies-1280.avif",
     "1920": "/images/brand/medical-supplies-1920.avif"
    },
    "webp": {
+    "384": "/images/brand/medical-supplies-384.webp",
     "640": "/images/brand/medical-supplies-640.webp",
+    "768": "/images/brand/medical-supplies-768.webp",
     "1280": "/images/brand/medical-supplies-1280.webp",
     "1920": "/images/brand/medical-supplies-1920.webp"
    }
