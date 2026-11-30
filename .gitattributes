@@ -1,2 +1,20 @@
-# Git hooks run under sh: keep their line endings as LF on every machine
+# One line-ending rule for the whole project: text files are LF in the repository and on every machine, whatever core.autocrlf says.
+# (Without it, tools that ignore core.autocrlf showed files as modified although only their line endings differed.)
+* text=auto eol=lf
+
+# Git hooks run under sh: always LF
 .githooks/* text eol=lf
+
+# Binary files: never converted
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary
+*.xlsx binary
+*.zip binary
