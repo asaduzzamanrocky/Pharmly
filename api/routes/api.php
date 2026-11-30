@@ -22,6 +22,8 @@ use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ExpiryController;
 use App\Http\Controllers\Api\GenericController;
 use App\Http\Controllers\Api\GoodsReceiptController;
+use App\Http\Controllers\Api\ImageReviewController;
+use App\Http\Controllers\Api\ImageZipController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\MedicineImageController;
 use App\Http\Controllers\Api\MedicineImportController;
@@ -103,6 +105,27 @@ Route::middleware(['auth:sanctum', 'actor:staff', 'throttle:staff', 'idle', 'bra
     Route::post('medicine-images/bulk/preview', [MedicineImageController::class, 'bulkPreview']);
     Route::get('medicine-images/bulk/{batch}/{key}', [MedicineImageController::class, 'bulkFile']);
     Route::post('medicine-images/bulk/apply', [MedicineImageController::class, 'bulkApply']);
+    // Picture review, open-licence fetch, ZIP import (roles are checked inside: Admin / Pharmacist approve, Admin imports, fetches and sets).
+    Route::get('medicine-images/review', [ImageReviewController::class, 'index']);
+    Route::get('medicine-images/coverage', [ImageReviewController::class, 'coverage']);
+    Route::get('medicine-images/settings', [ImageReviewController::class, 'settings']);
+    Route::put('medicine-images/settings', [ImageReviewController::class, 'updateSettings']);
+    Route::get('medicine-images/placeholders', [ImageReviewController::class, 'placeholders']);
+    Route::put('medicine-images/placeholders', [ImageReviewController::class, 'updatePlaceholders']);
+    Route::post('medicine-images/fetch', [ImageReviewController::class, 'fetch'])->middleware('throttle:6,1');
+    Route::get('medicine-images/batches', [ImageReviewController::class, 'batches']);
+    Route::get('medicine-images/batches/{batch}', [ImageReviewController::class, 'batch'])->whereNumber('batch');
+    Route::get('medicine-images/batches/{batch}/report.csv', [ImageReviewController::class, 'report'])->whereNumber('batch');
+    Route::post('medicine-images/batches/{batch}/undo', [ImageReviewController::class, 'undo'])->whereNumber('batch');
+    Route::post('medicine-images/zip/preview', [ImageZipController::class, 'preview']);
+    Route::get('medicine-images/zip/{batch}/files/{key}', [ImageZipController::class, 'file'])->whereNumber('batch');
+    Route::post('medicine-images/zip/{batch}/apply', [ImageZipController::class, 'apply'])->whereNumber('batch');
+    Route::post('medicine-images/bulk-approve', [ImageReviewController::class, 'bulkApprove']);
+    Route::get('medicine-images/{image}/file', [ImageReviewController::class, 'file'])->whereNumber('image');
+    Route::post('medicine-images/{image}/approve', [ImageReviewController::class, 'approve'])->whereNumber('image');
+    Route::post('medicine-images/{image}/reject', [ImageReviewController::class, 'reject'])->whereNumber('image');
+    Route::post('medicine-images/{image}/rematch', [ImageReviewController::class, 'rematch'])->whereNumber('image');
+    Route::delete('medicine-images/{image}', [ImageReviewController::class, 'destroy'])->whereNumber('image');
     Route::apiResource('medicines', MedicineController::class);
     Route::get('batches', [BatchController::class, 'index']);
     Route::post('batches/pack-check', [BatchController::class, 'packCheck']);
@@ -300,7 +323,7 @@ Route::prefix('store')->middleware(['throttle:store', 'branch:online'])->group(f
     Route::get('settings', [Store\CatalogueController::class, 'settings']);
     Route::get('pages', [Store\PageController::class, 'index']);
     Route::get('pages/{slug}', [Store\PageController::class, 'show']);
-    Route::get('medicine-images/{token}/{width}', [Store\MedicineImageController::class, 'show'])->whereNumber('width');
+    Route::get('medicine-images/{token}/{width}/{format?}', [Store\MedicineImageController::class, 'show'])->whereNumber('width')->whereIn('format', ['webp', 'avif']);
     Route::get('config', [Store\ConfigController::class, 'show']);
     Route::get('storefront-images/{token}/{width}', [Store\ConfigController::class, 'image'])->whereNumber('width');
     // Order tracking by order number + phone, no login; rate-limited; the invoice link is signed and lasts 15 minutes.

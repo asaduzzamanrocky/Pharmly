@@ -97,7 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <I18nProvider initial={lang}>
           <AuthProvider>
             <CartProvider>
-             <ThemeConfigProvider value={{ animation: config.theme.animation ?? "none" }}>
+             <ThemeConfigProvider value={{ animation: config.theme.animation ?? "none", placeholders: config.placeholders }}>
               <CartDrawerProvider>
               <Header shop={shop} menu={config.menus.header} preview={preview} announcement={announcement && announcement.type === "announcement" ? { text: announcement.text, link: announcement.link } : null} />
               <main className="flex-1 w-full container-x py-6 pb-24 md:pb-6">{children}</main>

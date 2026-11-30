@@ -10,6 +10,7 @@ use App\Models\StorefrontImage;
 use App\Models\StorefrontVersion;
 use App\Services\ControlledList;
 use App\Services\Directory\DirectorySettings;
+use App\Services\Images\ImageSettings;
 use App\Services\Store\StoreCatalogue;
 use App\Support\Lang;
 use App\Support\SafeHtml;
@@ -51,6 +52,8 @@ class StorefrontRenderer
             ],
             'menus' => ['header' => $this->menu($v, 'header', $lang), 'footer' => $this->menu($v, 'footer', $lang)],
             'sections' => $sections,
+            // the Admin's replacement placeholder pictures (by dosage-form kind); a kind that is not here uses the project's own drawing
+            'placeholders' => (object) array_filter(array_map(fn ($ref) => $this->image($ref, $lang), app(ImageSettings::class)->placeholders())),
         ];
     }
 

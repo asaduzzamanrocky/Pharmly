@@ -271,3 +271,7 @@ processes on those ports before starting again. Failures leave a screenshot and 
 ## Commit check for big files (pre-commit hook)
 
 A hook blocks commits that contain a file over 1 MB which is not on the allowlist in `tools/deploy/check-large-files.mjs` (stock photos, fonts, zips, builds and dumps must stay out of git). It is switched on in this clone with `git config core.hooksPath .githooks`; in a fresh clone run that command once. To check every tracked file (for example in CI): `node tools/deploy/check-large-files.mjs --all`.
+
+## Medicine picture import (ZIP)
+The Admin "Import images (ZIP)" accepts ZIP files up to `IMAGES_ZIP_MAX_MB` (default 100). PHP must allow it too: in `C:\xampp\php\php.ini` set `upload_max_filesize` and `post_max_size` to at least that size (XAMPP default: 40M) and restart Apache or `php artisan serve`. After updating to the picture-review version run `php artisan migrate` (take a backup first).
+

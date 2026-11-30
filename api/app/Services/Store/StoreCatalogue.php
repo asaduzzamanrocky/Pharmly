@@ -357,7 +357,8 @@ class StoreCatalogue
             'dosage_form' => $m->dosage_form,
             'strength' => $m->strength,
             // the photo (null = the storefront draws the placeholder for the dosage form); never on the page of a controlled medicine
-            'image' => app(MedicineImages::class)->publicData($m, Lang::normalize(app()->getLocale())),
+            // only an approved picture; a product page may also show a clearly labelled generic illustration when the medicine has no photo of its own
+            'image' => app(MedicineImages::class)->publicData($m, Lang::normalize(app()->getLocale()), illustrations: $detail),
             'units_per_strip' => (int) $m->units_per_strip,
             'strips_per_box' => (int) $m->strips_per_box,
             'requires_prescription' => $rx,

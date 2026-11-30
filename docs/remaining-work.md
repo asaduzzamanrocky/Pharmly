@@ -54,6 +54,13 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 6. monitoring and alerting on the VPS; encrypted off-site backups; Bangla for the admin screens that still show English (the review pack `docs/bangla-review.csv` is ready for the Bangla reviewer, nothing from it is applied yet).
 7. Real SMS delivery reports, customer dues shown to linked accounts (open Phase 4 items).
 
+## Medicine pictures: still to do
+
+- Owner: ask manufacturers and distributors for picture sets (keep their written permission), import them with Inventory > Import images (ZIP), and take photos while receiving; the "Photos missing" report lists what is left. Open sources will cover very few Bangladeshi brands.
+- Owner: enter the fetch contact if you want to use the open-licence fetch; decide on CC BY / CC BY-SA (credit lines).
+- Pharmacy lawyer: confirm the CC BY-SA attribution is enough for resized copies, and only then consider DailyMed.
+- Developer: after pulling this version run `php artisan migrate` on each database (take a backup first).
+
 ## Storefront redesign: still to do
 
 - Confirm the Hidophin licence allows web embedding and use for several clients (docs/licences.md); keep the repository private until then.

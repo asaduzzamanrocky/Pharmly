@@ -9,6 +9,7 @@ use App\Services\BusinessSettings;
 use App\Services\ContentPages;
 use App\Services\ControlledList;
 use App\Services\DeliveryCharges;
+use App\Services\Images\ImageCoverage;
 use App\Services\Messaging\Sms\GatewayManager;
 use App\Services\Messaging\Sms\SmsLog;
 use App\Services\Monographs;
@@ -214,6 +215,16 @@ class PreflightCommand extends Command
         $cov['stocked'] === 0 || $cov['percent'] >= 80
             ? $add('PASS', 'medicine descriptions', $cov['stocked'] === 0 ? 'No stocked medicines yet.' : "{$cov['percent']}% of stocked medicines have a reviewed description.")
             : $add('WARN', 'medicine descriptions', "Only {$cov['percent']}% of stocked medicines ({$cov['reviewed']} of {$cov['stocked']}) have a reviewed description. Customers see facts only (brand, strength, pack, price) and Ask the pharmacist for the others. Have a pharmacist review the most important ones (Inventory > Medicine descriptions).");
+
+        // ---------------------------------------------------------------- medicine photos (never a FAIL)
+        $photos = app(ImageCoverage::class)->figures();
+        if ($photos === null) {
+            $add('WARN', 'photo coverage', 'The picture migration has not run on this database: run php artisan migrate (after a backup).');
+        } elseif ($photos['stocked'] > 0 && $photos['stocked_percent'] < 80) {
+            $add('WARN', 'photo coverage', "Only {$photos['stocked_percent']}% of stocked medicines ({$photos['stocked_with_photo']} of {$photos['stocked']}) have an approved photo ({$photos['catalogue_percent']}% of the catalogue); the others show a drawing for their dosage form. Take photos while receiving, or import pictures you have permission to use.");
+        } else {
+            $add('PASS', 'photo coverage', $photos['stocked'] === 0 ? 'No stocked medicines yet.' : "{$photos['stocked_percent']}% of stocked medicines have an approved photo ({$photos['catalogue_percent']}% of the catalogue).");
+        }
 
         // ---------------------------------------------------------------- delivery
         $charges = app(DeliveryCharges::class);

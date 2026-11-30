@@ -39,6 +39,29 @@ class MedicineImagesTest extends TestCase
         return new UploadedFile($p, $name, $claims, null, true);
     }
 
+    /** Every width in every public format, plus the private original. @return list<string> */
+    private function expectedFiles(MedicineImage $row): array
+    {
+        $files = [$row->original_path];
+        foreach ($row->widths as $w) {
+            foreach ($row->formats as $f) {
+                $files[] = "medicine-images/{$row->token}-$w.$f";
+            }
+        }
+        sort($files);
+
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function storedFiles(): array
+    {
+        $files = Storage::disk('local')->allFiles('medicine-images');
+        sort($files);
+
+        return $files;
+    }
+
     private function upload(Medicine $m, UploadedFile $f, array $extra = [], ?object $as = null)
     {
         return $this->asStaff($as ?? $this->staff('Admin'))->post("/api/medicines/{$m->id}/image", ['file' => $f] + $extra, $this->json);
@@ -74,7 +97,10 @@ class MedicineImagesTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-z0-9]{32}$/', $row->token);
         $files = Storage::disk('local')->allFiles('medicine-images');
         sort($files);
-        $this->assertSame(["medicine-images/{$row->token}-160.jpg", "medicine-images/{$row->token}-320.jpg", "medicine-images/{$row->token}-640.jpg"], $files, 'only generated names, nothing of the uploaded name');
+        $this->assertSame($this->expectedFiles($row), $files, 'only generated names, nothing of the uploaded name');
+        $this->assertSame(['jpg', 'webp', 'avif'], $row->formats);
+        $this->assertSame("medicine-images/originals/{$row->token}.jpg", $row->original_path, 'the file as received is kept privately');
+        $this->assertSame(['approved', 'own_photo'], [$row->status, $row->source]);
         foreach ([160 => 120, 320 => 240, 640 => 480] as $w => $h) {
             [$fw, $fh, $type] = getimagesizefromstring(Storage::disk('local')->get("medicine-images/{$row->token}-$w.jpg"));
             $this->assertSame([$w, $h, IMAGETYPE_JPEG], [$fw, $fh, $type], "variant $w");
@@ -124,8 +150,9 @@ class MedicineImagesTest extends TestCase
         $this->assertNotSame($first, $second->token, 'a new address for a new picture');
         $this->assertSame('first', $second->alt_en, 'the alt text is kept');
         $this->assertSame(1, MedicineImage::count());
-        $this->assertCount(3, Storage::disk('local')->allFiles('medicine-images'));
+        $this->assertSame($this->expectedFiles($second), $this->storedFiles());
         Storage::disk('local')->assertMissing("medicine-images/$first-640.jpg");
+        Storage::disk('local')->assertMissing("medicine-images/originals/$first.jpg");
 
         $this->asStaff($admin)->putJson("/api/medicines/{$m->id}/image", ['alt_en' => 'Napa <b>strip</b>', 'alt_bn' => 'নাপা'])->assertOk()->assertJsonPath('image.alt_en', 'Napa strip');
         $this->asStaff($admin)->putJson("/api/medicines/{$m->id}/image", ['alt_en' => 'Napa strip'])->assertOk();    // unchanged: no entry
@@ -143,7 +170,7 @@ class MedicineImagesTest extends TestCase
     {
         $m = $this->medicine('Napa');
         $this->upload($m, $this->pic())->assertCreated();
-        $this->assertCount(3, Storage::disk('local')->allFiles('medicine-images'));
+        $this->assertSame($this->expectedFiles(MedicineImage::firstOrFail()), $this->storedFiles());
         $m->delete();
         $this->assertSame(0, MedicineImage::count());
         $this->assertSame([], Storage::disk('local')->allFiles('medicine-images'));
@@ -314,6 +341,6 @@ class MedicineImagesTest extends TestCase
         $this->artisan('images:clean-temp')->assertSuccessful();
         $this->assertFalse(Storage::disk('local')->exists("medicine-images/tmp/$old"));
         $this->assertTrue(Storage::disk('local')->exists("medicine-images/tmp/$fresh"));
-        $this->assertCount(3, array_filter(Storage::disk('local')->allFiles('medicine-images'), fn ($f) => ! str_contains($f, '/tmp/')), 'the real photo is untouched');
+        $this->assertSame($this->expectedFiles(MedicineImage::firstOrFail()), array_values(array_filter($this->storedFiles(), fn ($f) => ! str_contains($f, '/tmp/'))), 'the real photo is untouched');
     }
 }

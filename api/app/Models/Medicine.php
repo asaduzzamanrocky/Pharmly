@@ -13,9 +13,9 @@ class Medicine extends Model
 
     protected static function booted(): void
     {
-        // The photo files go with the medicine (the database row goes by itself).
+        // The picture files go with the medicine (the database rows go by themselves).
         static::deleting(function (Medicine $m) {
-            app(MedicineImages::class)->remove($m, null);
+            app(MedicineImages::class)->removeAll($m);
         });
 
         // A medicine marked controlled brings its generic onto the controlled list, so its other brands are caught too.
@@ -66,9 +66,10 @@ class Medicine extends Model
         'strips_per_box' => 'integer',
     ];
 
+    /** The public photo: only an APPROVED picture of this very medicine. */
     public function image()
     {
-        return $this->hasOne(MedicineImage::class);
+        return $this->hasOne(MedicineImage::class)->where('medicine_images.status', MedicineImage::APPROVED);
     }
 
     public function brand()

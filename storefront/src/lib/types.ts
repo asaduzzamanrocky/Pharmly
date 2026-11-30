@@ -9,6 +9,21 @@ export interface Pack {
   max_qty: number;
 }
 
+export interface MedicinePicture {
+  src: string;
+  srcset: string;
+  width: number;
+  height: number;
+  alt: string;
+  /** AVIF and WebP copies, best first. */
+  sources?: { type: string; srcset: string }[];
+  /** Present when the licence asks for credit (CC BY, CC BY-SA). */
+  attribution?: { text: string; url: string | null; licence: string | null; licence_url: string | null };
+  /** A generic illustration (product pages only): not a photo of this medicine. */
+  illustrative?: boolean;
+  note?: string;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -17,8 +32,8 @@ export interface Product {
   category: { id: number; name: string } | null;
   dosage_form: string | null;
   strength: string | null;
-  /** The photo (a srcset with its real size and alt text in the visitor's language); null = draw the placeholder for the dosage form. */
-  image?: { src: string; srcset: string; width: number; height: number; alt: string } | null;
+  /** The approved picture (a srcset with its real size and alt text in the visitor's language); null = draw the placeholder for the dosage form. */
+  image?: MedicinePicture | null;
   units_per_strip: number;
   strips_per_box: number;
   requires_prescription: boolean;
@@ -258,4 +273,6 @@ export interface StoreConfig {
   seo: { title: string; description: string; share_image: CfgImage | null };
   menus: { header: CfgMenuItem[]; footer: CfgMenuItem[] };
   sections: CfgSection[];
+  /** Replacement placeholder pictures chosen by an Admin, by dosage-form kind. */
+  placeholders?: Partial<Record<import("./placeholder").PlaceholderKey, CfgImage>>;
 }

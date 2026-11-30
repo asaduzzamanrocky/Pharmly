@@ -40,6 +40,7 @@ export default function MedicinePhotosBulk() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choice, setChoice] = useState<Record<string, number | null>>({});      // file key -> medicine id (null = leave out)
   const [sourceNote, setSourceNote] = useState("");
+  const [source, setSource] = useState<"own_photo" | "manufacturer_permission">("own_photo");
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState<"preview" | "apply" | null>(null);
   const [result, setResult] = useState<{ attached: number; skipped: number; failed: number } | null>(null);
@@ -76,7 +77,7 @@ export default function MedicinePhotosBulk() {
     }
     setBusy("apply");
     try {
-      setResult(await api.post("/api/medicine-images/bulk/apply", { batch: preview.batch, items, replace, source_note: sourceNote.trim() }));
+      setResult(await api.post("/api/medicine-images/bulk/apply", { batch: preview.batch, items, replace, source_note: sourceNote.trim(), source }));
       setPreview(null);
     } catch (e) {
       toast.error(describeError(e).message);
@@ -105,6 +106,7 @@ export default function MedicinePhotosBulk() {
           {t("Choose photos (up to 50)")}
         </Button>
         <Link href="/inventory/images/missing" className="ml-3 text-sm underline text-accent" data-testid="to-missing">{t("Photos missing report")}</Link>
+        <Link href="/inventory/images/review" className="ml-3 text-sm underline text-accent">{t("Picture review")}</Link>
         <p className="text-[11px] text-muted-foreground">{t("PNG, JPEG or WebP, each up to 5 MB. Each picture is checked by its content.")}</p>
       </div>
 
@@ -161,6 +163,13 @@ export default function MedicinePhotosBulk() {
             </tbody>
           </table>
           <div className="px-5 py-3 border-t border-border space-y-2">
+            <label className="block text-sm">
+              <span className="font-medium mr-2">{t("Who made these photos?")}</span>
+              <select className="rounded-md border border-border bg-background px-2 py-1.5" value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
+                <option value="own_photo">{t("The shop (own photos)")}</option>
+                <option value="manufacturer_permission">{t("A manufacturer or distributor who gave permission")}</option>
+              </select>
+            </label>
             <label className="block text-sm">
               <span className="font-medium">{t("Source and permission (required)")}</span>
               <input className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" value={sourceNote} onChange={(e) => setSourceNote(e.target.value)} placeholder={t("e.g. Photos taken in our shop / supplied by Acme Distributors with their written permission")} data-testid="source-note" />

@@ -1012,7 +1012,7 @@ Staff (Sanctum session or token):
 
 Public (`/api/store/*`, rate limited):
 - `GET /api/store/settings` shop details; `GET /api/store/pages` (`slug`, `title`, `indexable` = reviewed); `GET /api/store/pages/{slug}` (language from `X-Language` or the saved language).
-- `GET /api/store/medicine-images/{token}/{width}` (immutable cache). Controlled medicines never have a photo.
+- `GET /api/store/medicine-images/{token}/{width}[/webp|/avif]` (immutable cache). Only **approved** pictures. Controlled medicines never have a photo.
 - `POST /api/store/orders/track {order_no, phone}`: no login. Limits: per address 10 a minute and 40 an hour, per order number 8 an hour, per phone 15 an hour (HTTP 429). Any mismatch gives the same 404 text. Shows status, items, area and district (never the street), courier tracking and a 15-minute signed invoice link `GET /api/store/track/invoice/{order}`.
 - Storefront (not the API): `/sitemap.xml`, `/robots.txt`, `/opengraph-image`; see docs/decisions.md "Step 5".
 
@@ -1046,6 +1046,22 @@ Public: `GET /api/store/products/{id}` now also returns `facts {manufacturer, pa
 
 Commands: `php artisan monograph:import-openfda [--generic=*] [--limit=10] [--apply --user=<email>]`, `php artisan medicine:images-import <folder> [--csv=] [--replace] [--apply --source="..." --user=<email>]`.
 
+
+## Pictures: review, open-licence fetch, ZIP import
+
+Every picture has a record with its source (`own_photo`, `manufacturer_permission`, `wikimedia_commons`, `dailymed`, `zip_import`), source address, author, licence, attribution line, date, `status` (`pending` / `approved` / `rejected`), who approved it, a perceptual hash and the private original. A record belongs to a medicine (its photo) or to a generic (an illustration for one dosage-form kind and, optionally, one strength). **Only approved records are public.** A staff upload for a chosen medicine (single, receiving step, bulk attach, folder import) is approved at once; fetched and ZIP-imported pictures start pending.
+
+Staff:
+- `GET /api/medicine-images/review?status=&source=&confidence=&batch_id=&q=` (Admin, Manager, Pharmacist): the queue with the catalogue entry, licence, source and match note; `status_counts`. `GET /api/medicine-images/{id}/file` (staff only, any status).
+- `POST /api/medicine-images/{id}/approve {form?, strength?}` (Admin, Pharmacist): a generic illustration needs `form`; a licence switched off since is refused; an earlier approved picture for the same target becomes rejected ("replaced"). `POST .../reject {note?}`, `POST .../rematch {medicine_id | generic_id, form?, strength?}` (back to pending; a DailyMed picture can only be a generic illustration). `POST /api/medicine-images/bulk-approve {ids}` (high-confidence pending only). `DELETE /api/medicine-images/{id}` (Admin). All audited.
+- `GET|PUT /api/medicine-images/settings` (PUT Admin, audited): `allow_cc_by`, `allow_cc_by_sa` (default false), `dailymed_cleared` (default false, needs `dailymed_note` of 20+ characters), `fetch_contact`.
+- `GET|PUT /api/medicine-images/placeholders` (PUT Admin): `{placeholders: {kind: "brand:slug" | storefront image token | null}}`; kinds: tablet, capsule, syrup, suspension, drops, injection, cream, ointment, gel, inhaler, sachet, other.
+- `POST /api/medicine-images/fetch {apply?, limit? <= 3, generic_ids?}` (Admin, 6 a minute; 403 in the demo). Command: `php artisan images:fetch-open [--generic=*] [--limit=10] [--source=*] [--contact=] [--apply --user=<Admin e-mail>]` (dry run unless `--apply`).
+- `GET /api/medicine-images/batches`, `GET .../batches/{id}`, `GET .../batches/{id}/report.csv`, `POST .../batches/{id}/undo` (Admin): removes the batch's pictures and restores any photo they replaced.
+- ZIP import (Admin; 403 in the demo): `POST /api/medicine-images/zip/preview` (multipart `zip` or `files[]`, `csv?`, `source_name`, `permission_note` (10+), `licence_note`) returns rows `matched | ambiguous | unmatched | duplicate | too_small | too_large | wrong_type | refused`; `GET .../zip/{batch}/files/{key}`; `POST .../zip/{batch}/apply {items:[{key, medicine_id}], approve_all?}` (approve_all covers only exact matches; hand-paired ones stay pending). CSV columns: `file`, then `medicine_id` or `barcode` or `brand` + `strength` + `form`, plus optional `source_name`, `source_url`, `permission_or_licence`, `author`, `retrieved_at` (a `manifest.csv` inside the ZIP works too). Matching order: CSV, barcode file name, `brand_strength_form` file name, exact brand name. Limits: 500 files, 15 MB each, 400 MB unpacked, short side 300 px, ZIP up to `IMAGES_ZIP_MAX_MB` (100; PHP's `upload_max_filesize` / `post_max_size` must allow it).
+- `GET /api/medicine-images/coverage` and `photo_coverage` in `GET /api/dashboard`: approved photos among stocked medicines and the active catalogue. Preflight WARN `photo coverage` below 80% of stocked medicines.
+
+Public: `image` in product data is `{src, srcset, sources[{type, srcset}], width, height, alt, attribution? {text, url, licence, licence_url}, illustrative?, note?}` or null. `attribution` appears for CC BY / CC BY-SA; `illustrative` (generic illustration) only on `GET /api/store/products/{id}`, never in lists. `GET /api/store/config` carries `placeholders` (the Admin's replacement drawings).
 
 ## Public Medicine directory (read-only, information only)
 

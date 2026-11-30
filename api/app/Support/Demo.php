@@ -17,7 +17,7 @@ final class Demo
     }
 
     /** The commands that would bring real data in, call a real service or write outside the demo. They refuse to run in demo mode. */
-    public const BLOCKED_COMMANDS = ['medicine:import', 'medicine:seed-bulk', 'medicine:images-import', 'sms:test', 'monograph:import-openfda', 'pos:demo'];
+    public const BLOCKED_COMMANDS = ['medicine:import', 'medicine:seed-bulk', 'medicine:images-import', 'images:fetch-open', 'sms:test', 'monograph:import-openfda', 'pos:demo'];
 
     /** The demo database must be called something_demo: the demo commands refuse anything else. */
     public static function databaseIsDemo(): bool

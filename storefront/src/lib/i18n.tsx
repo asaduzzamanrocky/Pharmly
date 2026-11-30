@@ -343,6 +343,8 @@ const en = {
   "filter.category": "Category",
   "nav.switchLang": "Switch language",
   "nav.menu": "Menu",
+  "photo.credit": "Photo",
+  "photo.source": "Source",
 } as const;
 
 export type Key = keyof typeof en;

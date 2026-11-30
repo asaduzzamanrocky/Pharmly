@@ -1,0 +1,879 @@
+{
+    "batchcomplete": true,
+    "continue": {
+        "gsroffset": 8,
+        "continue": "gsroffset||"
+    },
+    "query": {
+        "pages": [
+            {
+                "pageid": 3903068,
+                "ns": 6,
+                "title": "File:Hydrocodone-paracetamol-5-500.jpg",
+                "index": 5,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 169629,
+                        "width": 600,
+                        "height": 500,
+                        "thumburl": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Hydrocodone-paracetamol-5-500.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                        "thumbwidth": 1280,
+                        "thumbheight": 1067,
+                        "thumbattribs": {
+                            "src": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Hydrocodone-paracetamol-5-500.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 1067
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Hydrocodone-paracetamol-5-500.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Hydrocodone-paracetamol-5-500.jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3903068",
+                        "sha1": "c11f7f894e4b1da4f37e32145eabd4afbe251d38",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2015-10-21 01:10:12",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Hydrocodone-paracetamol-5-500",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "Hydrocodone|Self-published work|PD-self",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Hydrocodone/Paracetamol 5-500 tablet (Mallinckrodt).",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "2008-04-18",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Elbreapoly\" title=\"User:Elbreapoly\">Elbreapoly</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "Permission": {
+                                "value": "public domain",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseShortName": {
+                                "value": "Public domain",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Public domain",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "false",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Copyrighted": {
+                                "value": "False",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "pd",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 4869769,
+                "ns": 6,
+                "title": "File:Acetominophen Raman.jpg",
+                "index": 8,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 23971,
+                        "width": 590,
+                        "height": 386,
+                        "thumburl": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Acetominophen_Raman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                        "thumbwidth": 1280,
+                        "thumbheight": 837,
+                        "thumbattribs": {
+                            "src": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Acetominophen_Raman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 837
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Acetominophen_Raman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Acetominophen_Raman.jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/4869769",
+                        "sha1": "bbda4337b7e1d1d0ddc214c2a20654e58ff5cf90",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2008-09-27 08:22:30",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Acetominophen Raman",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "Paracetamol|Media by the Federal Bureau of Investigation|Raman spectra",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Raman spectrum of acetominophen acquired from a Tylenol®-brand tablet placed on the sampling stage of a Chromex Sentinel portable Raman system.",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "2001-10",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://www.fbi.gov/hq/lab/fsc/backissu/oct2001/eknrode.htm\" href=\"https://www.fbi.gov/hq/lab/fsc/backissu/oct2001/eknrode.htm\">http://www.fbi.gov/hq/lab/fsc/backissu/oct2001/eknrode.htm</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "Brian A. Eckenrode, Edward G. Bartick, Scott D. Harvey, Mark E. Vucelick, Bob W. Wright, and Rebecca A. Huff",
+                                "source": "commons-desc-page"
+                            },
+                            "Permission": {
+                                "value": "<i>This image or file is a work of a <a href=\"//commons.wikimedia.org/wiki/Federal_Bureau_of_Investigation\" title=\"Federal Bureau of Investigation\">Federal Bureau of Investigation</a> employee, taken or made as part of that person's official duties. As a <a href=\"https://en.wikipedia.org/wiki/Work_of_the_United_States_Government\" class=\"extiw\" title=\"en:Work of the United States Government\">work</a> of the <a href=\"https://en.wikipedia.org/wiki/Federal_Government_of_the_United_States\" class=\"extiw\" title=\"en:Federal Government of the United States\">U.S. federal government</a>, the image is in the <b><a href=\"//commons.wikimedia.org/wiki/Public_domain\" class=\"mw-redirect\" title=\"Public domain\">public domain</a></b> in the United States.</i>",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseShortName": {
+                                "value": "Public domain",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Public domain",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "false",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Copyrighted": {
+                                "value": "False",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "pd",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 13694333,
+                "ns": 6,
+                "title": "File:Medication Paracetamol.JPG",
+                "index": 6,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 186960,
+                        "width": 2170,
+                        "height": 1627,
+                        "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Medication_Paracetamol.JPG/1280px-Medication_Paracetamol.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                        "thumbwidth": 1280,
+                        "thumbheight": 960,
+                        "responsiveUrls": {
+                            "2": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Medication_Paracetamol.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+                        },
+                        "thumbattribs": {
+                            "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Medication_Paracetamol.JPG/1280px-Medication_Paracetamol.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 960,
+                            "srcset": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Medication_Paracetamol.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled 2x"
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Medication_Paracetamol.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Medication_Paracetamol.JPG",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/13694333",
+                        "sha1": "471f44425fbbf77132ed0d7ff2d0ed07afedd45e",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2011-02-23 04:49:37",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Medication Paracetamol",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "GFDL|Taken with Fujifilm FinePix F200EXR|License migration redundant|Over the counter|Self-published work|Photographs by Mk2010 taken in 2011|Paracetamol preparations",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Paracetamol, a widely used over-the-counter analgesic and antipyretic.\n500 mg tablets.",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "2011-02-23",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Mk2010\" title=\"User:Mk2010\">Mk2010</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY-SA 3.0",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Creative Commons Attribution-Share Alike 3.0",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseUrl": {
+                                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                                "source": "commons-desc-page"
+                            },
+                            "Copyrighted": {
+                                "value": "True",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "cc-by-sa-3.0",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 34600782,
+                "ns": 6,
+                "title": "File:HydrocodoneAcetaminophenTablets.jpg",
+                "index": 7,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 307148,
+                        "width": 700,
+                        "height": 641,
+                        "thumburl": "https://upload.wikimedia.org/wikipedia/commons/a/a1/HydrocodoneAcetaminophenTablets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                        "thumbwidth": 1280,
+                        "thumbheight": 1172,
+                        "thumbattribs": {
+                            "src": "https://upload.wikimedia.org/wikipedia/commons/a/a1/HydrocodoneAcetaminophenTablets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 1172
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/HydrocodoneAcetaminophenTablets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:HydrocodoneAcetaminophenTablets.jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/34600782",
+                        "sha1": "e4584b5dfbd4a0ccbc45452f7c92d25aa29045b1",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2014-08-08 06:02:39",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "HydrocodoneAcetaminophenTablets",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "Taken with Sony DSC-W7|Hydrocodone|Attribution only license|White pills|Paracetamol preparations",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Hydrocodone/Acetaminophen 10/650 by Watson Pharmaceuticals.\nContains 10mg of <a href=\"https://en.wikipedia.org/wiki/Hydrocodone\" class=\"extiw\" title=\"en:Hydrocodone\">Hydrocodone</a> and 650mg of <a href=\"https://en.wikipedia.org/wiki/Acetaminophen\" class=\"extiw\" title=\"en:Acetaminophen\">Acetaminophen</a> (Tylenol)",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "14 March 2006 (original upload date)",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<bdi lang=\"en\" dir=\"ltr\">Transferred from <span class=\"plainlinks\"><a class=\"external text\" data-mw-original-href=\"//en.wikipedia.org\" href=\"https://en.wikipedia.org\">en.wikipedia</a></span> to Commons.</bdi>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "John Delano of <a href=\"https://en.wikipedia.org/wiki/Hammond,_Indiana\" class=\"extiw\" title=\"en:Hammond, Indiana\">Hammond</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "Attribution",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Attribution": {
+                                "value": "John Delano",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 62586926,
+                "ns": 6,
+                "title": "File:Thiocolchicoside-Aceclofenac-Paracetamol Tablet - Howrah 20170920111151.jpg",
+                "index": 3,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 3716813,
+                        "width": 3264,
+                        "height": 2448,
+                        "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg/1280px-Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                        "thumbwidth": 1280,
+                        "thumbheight": 960,
+                        "responsiveUrls": {
+                            "2": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+                        },
+                        "thumbattribs": {
+                            "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg/1280px-Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 960,
+                            "srcset": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled 2x"
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Thiocolchicoside-Aceclofenac-Paracetamol_Tablet_-_Howrah_20170920111151.jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/62586926",
+                        "sha1": "3fb41070bfe4aa21d8aea908a798a014a3715519",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2017-09-20 06:51:48",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Thiocolchicoside-Aceclofenac-Paracetamol Tablet - Howrah 20170920111151",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "GFDL|Aceclofenac|Thiocolchicoside|License migration redundant|Self-published work|Blister packs (pharmaceutical products)|2017 in Howrah|Files with coordinates missing SDC location of creation|Photographs by Biswarup Ganguly|India photographs taken on 2017-09-20|Paracetamol preparations",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "GPSLatitude": {
+                                "value": "22.566851",
+                                "source": "commons-desc-page"
+                            },
+                            "GPSLongitude": {
+                                "value": "88.298424",
+                                "source": "commons-desc-page"
+                            },
+                            "GPSMapDatum": {
+                                "value": "WGS-84",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Neorelax MR. Tablet from Meyer Organics Pvt Ltd, India. Composition: Aceclofenac(100mg) , Paracetamol(500mg) and Thiocolchicoside(4mg).",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "2017-09-20 11:11:51",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Gangulybiswarup\" title=\"User:Gangulybiswarup\">Biswarup Ganguly</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "Permission": {
+                                "value": "You may select the license of your choice.",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY 3.0",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Creative Commons Attribution 3.0",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Attribution": {
+                                "value": "Biswarup Ganguly",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseUrl": {
+                                "value": "https://creativecommons.org/licenses/by/3.0",
+                                "source": "commons-desc-page"
+                            },
+                            "Copyrighted": {
+                                "value": "True",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "cc-by-3.0",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 114083864,
+                "ns": 6,
+                "title": "File:Paracetamol 650.jpg",
+                "index": 2,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 3750838,
+                        "width": 4160,
+                        "height": 3120,
+                        "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Paracetamol_650.jpg/1280px-Paracetamol_650.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                        "thumbwidth": 1280,
+                        "thumbheight": 960,
+                        "responsiveUrls": {
+                            "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Paracetamol_650.jpg/3840px-Paracetamol_650.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                        },
+                        "thumbattribs": {
+                            "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Paracetamol_650.jpg/1280px-Paracetamol_650.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 960,
+                            "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Paracetamol_650.jpg/3840px-Paracetamol_650.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Paracetamol_650.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Paracetamol_650.jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/114083864",
+                        "sha1": "89942e9396484680c2b7286f8765033ccec99853",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2022-01-07 19:30:04",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Paracetamol 650",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "Self-published work|Tablets (pharmacy)|Files with coordinates missing SDC location of creation|Paracetamol preparations",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "GPSLatitude": {
+                                "value": "11.719301",
+                                "source": "commons-desc-page"
+                            },
+                            "GPSLongitude": {
+                                "value": "78.080357",
+                                "source": "commons-desc-page"
+                            },
+                            "GPSMapDatum": {
+                                "value": "WGS-84",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Paracetamol 650",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "2022-01-07 21:19:20",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Dineshkumar_Nallaveerappan&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Dineshkumar Nallaveerappan (page does not exist)\">Dineshkumar Nallaveerappan</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY-SA 4.0",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Creative Commons Attribution-Share Alike 4.0",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseUrl": {
+                                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                                "source": "commons-desc-page"
+                            },
+                            "Copyrighted": {
+                                "value": "True",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "cc-by-sa-4.0",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 116872129,
+                "ns": 6,
+                "title": "File:Ultracet tablets.jpg",
+                "index": 4,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 123273,
+                        "width": 465,
+                        "height": 653,
+                        "thumburl": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Ultracet_tablets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                        "thumbwidth": 1280,
+                        "thumbheight": 1798,
+                        "thumbattribs": {
+                            "src": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Ultracet_tablets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 1798
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Ultracet_tablets.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Ultracet_tablets.jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/116872129",
+                        "sha1": "0cb185338d226d3b6bc716e9592562ab92e074de",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2022-04-14 05:11:40",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Ultracet tablets",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "Self-published work|Paracetamol with tramadol",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "A photo of a Foil pack of 10 Utracet tablets",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "2022-04-14",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Kudpung\" title=\"User:Kudpung\">Kudpung</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY-SA 4.0",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Creative Commons Attribution-Share Alike 4.0",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseUrl": {
+                                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                                "source": "commons-desc-page"
+                            },
+                            "Copyrighted": {
+                                "value": "True",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "cc-by-sa-4.0",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 126543524,
+                "ns": 6,
+                "title": "File:Tylenol paracetamol sustained release tablets, Chinese version (20221212120513).jpg",
+                "index": 1,
+                "imagerepository": "local",
+                "imageinfo": [
+                    {
+                        "size": 8378369,
+                        "width": 3954,
+                        "height": 2636,
+                        "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg/1280px-Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                        "thumbwidth": 1280,
+                        "thumbheight": 853,
+                        "responsiveUrls": {
+                            "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg/3840px-Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                        },
+                        "thumbattribs": {
+                            "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg/1280px-Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                            "decoding": "async",
+                            "loading": "lazy",
+                            "width": 1280,
+                            "height": 853,
+                            "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg/3840px-Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                        },
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Tylenol_paracetamol_sustained_release_tablets%2C_Chinese_version_%2820221212120513%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tylenol_paracetamol_sustained_release_tablets,_Chinese_version_(20221212120513).jpg",
+                        "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/126543524",
+                        "sha1": "07c5610f8b2f2401e150d85097e6f785292ac5f0",
+                        "extmetadata": {
+                            "DateTime": {
+                                "value": "2022-12-12 04:30:50",
+                                "source": "mediawiki-metadata",
+                                "hidden": ""
+                            },
+                            "ObjectName": {
+                                "value": "Tylenol paracetamol sustained release tablets, Chinese version (20221212120513)",
+                                "source": "mediawiki-metadata"
+                            },
+                            "CommonsMetadataExtension": {
+                                "value": 1.2,
+                                "source": "extension",
+                                "hidden": ""
+                            },
+                            "Categories": {
+                                "value": "Tylenol|China photographs taken on 2022-12-12|Self-published work|Paracetamol preparations",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "ImageDescription": {
+                                "value": "Produced by Shanghai Johnson &amp; Johnson Pharmaceuticals, Ltd.",
+                                "source": "commons-desc-page"
+                            },
+                            "DateTimeOriginal": {
+                                "value": "Taken on 12 December 2022 12:05:13",
+                                "source": "commons-desc-page"
+                            },
+                            "Credit": {
+                                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                                "source": "commons-desc-page"
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:N509FZ\" title=\"User:N509FZ\">N509FZ</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY-SA 4.0",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "UsageTerms": {
+                                "value": "Creative Commons Attribution-Share Alike 4.0",
+                                "source": "commons-desc-page"
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "LicenseUrl": {
+                                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                                "source": "commons-desc-page"
+                            },
+                            "Copyrighted": {
+                                "value": "True",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "Restrictions": {
+                                "value": "",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "License": {
+                                "value": "cc-by-sa-4.0",
+                                "source": "commons-templates",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            }
+        ]
+    }
+}

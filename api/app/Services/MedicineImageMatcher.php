@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Models\Medicine;
 use App\Models\MedicineImage;
+use App\Services\Images\DosageForm;
 
 /**
- * Finds the medicine a picture belongs to from its FILE NAME: the name without its extension is either a barcode (exact match) or the medicine's
- * name, optionally followed by the strength ("Napa 500 mg", "napa_500mg"). Only a single clear match counts: two medicines with the same
- * barcode or name are "ambiguous" and a person must choose.
+ * Finds the medicine a picture belongs to from its FILE NAME: the name without its extension is a barcode (exact match), or the pattern
+ * brand_strength_form ("napa_500mg_tablet"), or the medicine's name, optionally followed by the strength ("Napa 500 mg", "napa_500mg").
+ * Only a single clear match counts: two medicines with the same barcode or name are "ambiguous" and a person must choose.
  */
 class MedicineImageMatcher
 {
@@ -36,7 +37,13 @@ class MedicineImageMatcher
             return $this->result($byCode->all(), 'barcode');
         }
 
-        // 2. name, or name + strength, after normalising both sides
+        // 2. the pattern brand_strength_form ("napa_500mg_tablet")
+        $parts = explode('_', $base);
+        if (count($parts) === 3 && ($hits = $this->byBrandStrengthForm($parts[0], $parts[1], $parts[2]))) {
+            return $this->result($hits, 'brand_strength_form');
+        }
+
+        // 3. name, or name + strength, after normalising both sides
         $norm = self::normalise($base);
         $first = explode(' ', $norm)[0] ?? '';
         if ($first === '' || mb_strlen($first) < 2) {
@@ -51,11 +58,33 @@ class MedicineImageMatcher
         return $hits ? $this->result($hits, 'name') : ['status' => 'not_found', 'medicines' => [], 'by' => null];
     }
 
+    /** Medicines with exactly this brand name, strength and kind of dosage form. @return list<Medicine> */
+    public function byBrandStrengthForm(string $brand, string $strength, string $form): array
+    {
+        $name = self::normalise(str_replace('-', ' ', $brand));
+        $first = explode(' ', $name)[0] ?? '';
+        if (mb_strlen($first) < 2) {
+            return [];
+        }
+        $wantStrength = DosageForm::strength(str_replace(['-per-', '-'], ['/', ''], $strength));
+        $wantKind = DosageForm::kind(str_replace('-', ' ', $form));
+
+        return Medicine::query()->where('name', 'like', $first.'%')->limit(300)->get()
+            ->filter(fn (Medicine $m) => self::normalise($m->name) === $name && DosageForm::strength($m->strength) === $wantStrength && DosageForm::kind($m->dosage_form) === $wantKind)
+            ->values()->all();
+    }
+
+    /** The result for medicines a CSV row named. @param  list<Medicine>  $medicines */
+    public function found(array $medicines, string $by): array
+    {
+        return $medicines ? $this->result($medicines, $by) : ['status' => 'not_found', 'medicines' => [], 'by' => null];
+    }
+
     /** @param  list<Medicine>  $medicines */
     private function result(array $medicines, string $by): array
     {
         $ids = array_map(fn ($m) => $m->id, $medicines);
-        $with = MedicineImage::whereIn('medicine_id', $ids)->pluck('medicine_id')->all();
+        $with = MedicineImage::query()->approved()->whereIn('medicine_id', $ids)->pluck('medicine_id')->all();
 
         return [
             'status' => count($medicines) === 1 ? 'matched' : 'ambiguous',

@@ -169,6 +169,7 @@ class CatalogueSearch
                 'id' => $m->id,
                 'name' => $m->name,
                 'generic_name' => $m->generic?->name ?? $m->generic_name,
+                'generic_id' => $m->generic_id,
                 'manufacturer' => $m->brand?->name,
                 'dosage_form' => $m->dosage_form,
                 'strength' => $m->strength,

@@ -75,6 +75,8 @@ export const navigation: NavItem[] = [
       { title: "Import Catalogue", href: "/inventory/import", icon: Upload, roles: ["Admin"] },
       { title: "Medicine photos", href: "/inventory/images", icon: Upload, roles: ["Admin", "Manager"] },
       { title: "Photos missing", href: "/inventory/images/missing", icon: Upload, roles: ["Admin", "Manager"] },
+      { title: "Picture review", href: "/inventory/images/review", icon: PackageCheck, roles: ["Admin", "Manager", "Pharmacist"] },
+      { title: "Import images (ZIP)", href: "/inventory/images/zip", icon: Upload, roles: ["Admin"] },
       { title: "Medicine descriptions", href: "/inventory/monographs", icon: FileText, roles: ["Admin", "Manager", "Pharmacist"] },
       { title: "Pack Sizes to Review", href: "/inventory/pack-review", icon: PackageCheck, roles: ["Admin"] },
       { title: "Categories", href: "/inventory/categories", icon: Tags },

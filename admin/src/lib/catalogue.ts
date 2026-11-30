@@ -5,6 +5,7 @@ export interface CatalogueItem {
   id: number;
   name: string;
   generic_name: string | null;
+  generic_id?: number | null;
   manufacturer: string | null;
   dosage_form: string;
   strength: string;

@@ -20,6 +20,8 @@ class DemoGuard
         'api/medicine-imports' => 'Importing a catalogue is switched off in the demo: it shows only the demo catalogue.',
         'api/medicine-imports/*' => 'Importing a catalogue is switched off in the demo: it shows only the demo catalogue.',
         'api/medicine-images/bulk/*' => 'Bulk photo import is switched off in the demo.',
+        'api/medicine-images/zip/*' => 'Bulk photo import is switched off in the demo.',
+        'api/medicine-images/fetch' => 'Fetching pictures is switched off in the demo (it calls an outside service).',
     ];
 
     public function handle(Request $request, Closure $next): Response

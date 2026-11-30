@@ -47,7 +47,9 @@ class MedicinePhotosReportTest extends TestCase
         $notStocked = $this->medicine('Not Stocked');
         $hasPhoto = $this->medicine('Has Photo');
         $this->batch($hasPhoto, 20);
-        MedicineImage::create(['medicine_id' => $hasPhoto->id, 'token' => str_repeat('a', 32), 'widths' => [160], 'width' => 160, 'height' => 120, 'alt_en' => '', 'alt_bn' => '']);
+        MedicineImage::create(['medicine_id' => $hasPhoto->id, 'token' => str_repeat('a', 32), 'widths' => [160], 'width' => 160, 'height' => 120, 'alt_en' => '', 'alt_bn' => '', 'status' => 'approved']);
+        // a picture still waiting for review does not count as a photo
+        MedicineImage::create(['medicine_id' => $notStocked->id, 'token' => str_repeat('b', 32), 'widths' => [160], 'width' => 160, 'height' => 120, 'alt_en' => '', 'alt_bn' => '', 'status' => 'pending']);
 
         $admin = $this->staff('Admin');
         $rows = collect($this->asStaff($admin)->getJson('/api/medicine-images/missing')->assertOk()->json('data'));

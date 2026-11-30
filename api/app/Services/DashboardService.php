@@ -7,6 +7,7 @@ use App\Models\MedicineRequest;
 use App\Models\Order;
 use App\Models\PurchaseOrder;
 use App\Models\User;
+use App\Services\Images\ImageCoverage;
 use App\Services\Storefront\StorefrontContent;
 use App\Support\Money;
 use Carbon\Carbon;
@@ -27,7 +28,7 @@ class DashboardService
         $team = $user->hasAnyRole(['Admin', 'Manager', 'Pharmacist']);
         $tz = config('app.shop_timezone');
 
-        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null, 'controlled_list' => null, 'catalogue_review' => null, 'setup_warnings' => null];
+        $out = ['generated_at' => now($tz)->toIso8601String(), 'sales' => null, 'chart' => null, 'top_sellers' => null, 'dues' => null, 'stock' => null, 'orders' => null, 'purchases' => null, 'recent_sales' => null, 'requests' => null, 'controlled_list' => null, 'catalogue_review' => null, 'setup_warnings' => null, 'photo_coverage' => null];
 
         if ($user->hasRole('Admin')) {
             // The warning stays until an Admin has imported a controlled list marked as official.
@@ -56,6 +57,7 @@ class DashboardService
 
         if ($team) {
             $out['stock'] = $this->stock();
+            $out['photo_coverage'] = app(ImageCoverage::class)->figures();
             // Customers asking for medicines the shop does not have (the most requested still-missing ones).
             $out['requests'] = [
                 'new' => MedicineRequest::where('status', 'new')->count(),

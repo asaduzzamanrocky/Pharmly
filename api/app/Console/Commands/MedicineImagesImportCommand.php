@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\Medicine;
-use App\Models\MedicineImage;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\MedicineImageMatcher;
@@ -88,7 +87,7 @@ class MedicineImagesImportCommand extends Command
 
                 continue;
             }
-            if (! $this->option('replace') && MedicineImage::where('medicine_id', $medicine->id)->exists()) {
+            if (! $this->option('replace') && $images->approvedFor($medicine)) {
                 $rows[] = [$file, "{$medicine->name} {$medicine->strength}", 'skipped', 'already has a photo (use --replace)'];
                 $skipped++;
 
@@ -99,7 +98,7 @@ class MedicineImagesImportCommand extends Command
                 if (strlen($bytes) > MedicineImages::MAX_KB * 1024) {
                     throw ValidationException::withMessages(['file' => 'The picture is larger than '.(MedicineImages::MAX_KB / 1024).' MB.']);
                 }
-                $processed = $images->process($bytes);
+                $processed = $images->process($bytes, modern: $apply);
             } catch (ValidationException $e) {
                 $rows[] = [$file, "{$medicine->name} {$medicine->strength}", 'refused', (string) collect($e->errors())->flatten()->first()];
                 $failed++;
@@ -108,7 +107,8 @@ class MedicineImagesImportCommand extends Command
             }
             $seen[$medicine->id] = true;
             if ($apply) {
-                $images->attach($medicine, $processed, $by, null, null, 'import', audit: false);
+                $images->attach($medicine, $processed, $by, null, null, 'import', audit: false,
+                    provenance: ['source' => 'manufacturer_permission', 'review_note' => mb_substr($source, 0, 500)], original: $bytes);
             }
             $rows[] = [$file, "{$medicine->name} {$medicine->strength}", $apply ? 'attached' : 'would attach', $note];
             $done++;

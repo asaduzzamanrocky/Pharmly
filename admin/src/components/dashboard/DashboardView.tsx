@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Ban, CalendarClock, ClipboardList, Globe, HandCoins, Package, ShoppingCart, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, Ban, CalendarClock, Camera, ClipboardList, Globe, HandCoins, Package, ShoppingCart, Truck, Wallet } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import SetupWarning from "@/components/dashboard/SetupWarning";
 import CatalogueReviewBanner, { type ReviewStatus } from "@/components/inventory/CatalogueReviewBanner";
@@ -22,6 +22,7 @@ interface Dashboard {
   top_sellers: { name: string; qty: number; revenue: string; units_per_strip: number; strips_per_box: number }[] | null;
   dues: { customers_owe: string; suppliers_owed: string } | null;
   stock: { medicines: number; stocked: number; low: number; out: number; expiring_30: number; expired: number } | null;
+  photo_coverage?: { stocked: number; stocked_with_photo: number; stocked_percent: number; catalogue_percent: number; pending: number } | null;
   orders: { pending: number; on_hold: number; to_pack: number; to_ship: number; on_the_way: number } | null;
   purchases: { open_orders: number } | null;
   requests: { new: number; available: number; top_missing: { medicine_id: number | null; name: string; requests: number; quantity: number }[] } | null;
@@ -89,6 +90,12 @@ export default function DashboardView() {
             <StatCard title="Expiring in 30 days" value={stock.expiring_30} icon={CalendarClock} iconBg="bg-warning/10" iconColor="text-warning" hint={`${stock.expired} expired batches with stock`} />
             <StatCard title="Medicines" value={stock.medicines.toLocaleString("en-US")} icon={Package} iconBg="bg-primary/10" iconColor="text-primary" hint="Active in the catalogue" />
           </>
+        )}
+        {data?.photo_coverage && (
+          <Link href={data.photo_coverage.pending > 0 ? "/inventory/images/review" : "/inventory/images/missing"} data-testid="photo-coverage">
+            <StatCard title="Photo coverage" value={`${data.photo_coverage.stocked_percent}%`} icon={Camera} iconBg="bg-info/10" iconColor="text-info"
+              hint={`${data.photo_coverage.stocked_with_photo} of ${data.photo_coverage.stocked} stocked · ${data.photo_coverage.catalogue_percent}% of the catalogue · ${data.photo_coverage.pending} waiting for review`} />
+          </Link>
         )}
         {data?.purchases && <StatCard title="Open purchase orders" value={data.purchases.open_orders} icon={ClipboardList} iconBg="bg-info/10" iconColor="text-info" hint="Sent or partly received" />}
         {orders && (

@@ -45,8 +45,9 @@ class MedicineImageController extends Controller
     {
         $this->allow($request);
         $data = $request->validate(['file' => MedicineImages::fileRules(), 'alt_en' => ['nullable', 'string', 'max:200'], 'alt_bn' => ['nullable', 'string', 'max:200']]);
-        $processed = $this->images->process($this->images->bytes($request->file('file')));
-        $this->images->attach($medicine, $processed, $request->user(), $data['alt_en'] ?? null, $data['alt_bn'] ?? null);
+        $bytes = $this->images->bytes($request->file('file'));
+        $processed = $this->images->process($bytes, modern: true);
+        $this->images->attach($medicine, $processed, $request->user(), $data['alt_en'] ?? null, $data['alt_bn'] ?? null, original: $bytes);
 
         return response()->json(['image' => $this->images->adminData($medicine)], 201);
     }
@@ -56,7 +57,8 @@ class MedicineImageController extends Controller
     {
         $this->allow($request);
         $data = $request->validate(['alt_en' => ['nullable', 'string', 'max:200'], 'alt_bn' => ['nullable', 'string', 'max:200']]);
-        $row = MedicineImage::where('medicine_id', $medicine->id)->firstOrFail();
+        $row = $this->images->approvedFor($medicine);
+        abort_unless($row, 404);
         $before = ['alt_en' => $row->alt_en, 'alt_bn' => $row->alt_bn];
         $row->forceFill(['alt_en' => trim(strip_tags((string) ($data['alt_en'] ?? $row->alt_en))), 'alt_bn' => trim(strip_tags((string) ($data['alt_bn'] ?? $row->alt_bn)))])->save();
         if ($before !== ['alt_en' => $row->alt_en, 'alt_bn' => $row->alt_bn]) {
@@ -87,7 +89,7 @@ class MedicineImageController extends Controller
         $sold = DB::table('sale_items')->join('sales', 'sales.id', '=', 'sale_items.sale_id')->where('sales.status', 'completed')
             ->where('sales.created_at', '>=', now()->subDays(90))->groupBy('sale_items.medicine_id')->selectRaw('sale_items.medicine_id AS mid, COUNT(DISTINCT sales.id) AS sold');
         $q = Medicine::query()->where('medicines.is_active', true)
-            ->whereNotIn('medicines.id', MedicineImage::query()->select('medicine_id'))
+            ->whereNotIn('medicines.id', MedicineImage::query()->approved()->whereNotNull('medicine_id')->select('medicine_id'))
             ->leftJoinSub($stock, 'st', 'st.medicine_id', '=', 'medicines.id')->leftJoinSub($sold, 'sl', 'sl.mid', '=', 'medicines.id')
             ->leftJoin('brands', 'brands.id', '=', 'medicines.brand_id')
             ->select('medicines.id', 'medicines.name', 'medicines.strength', 'medicines.dosage_form', 'medicines.barcode', 'brands.name as manufacturer',
@@ -139,6 +141,7 @@ class MedicineImageController extends Controller
             $key = Str::lower(Str::random(10));
             $largest = $processed['variants'][max(array_keys($processed['variants']))];
             $disk->put(MedicineImages::TMP.'/'.$batch.'/'.$key.'.jpg', $largest);
+            $disk->put(MedicineImages::TMP.'/'.$batch.'/'.$key.'.orig', $this->images->bytes($file));
             $m = $matcher->match($name);
             $rows[] = ['key' => $key, 'name' => $name, 'status' => $m['status'], 'message' => null, 'medicines' => $m['medicines'], 'by' => $m['by'], 'preview' => "/api/medicine-images/bulk/$batch/$key"];
         }
@@ -172,7 +175,9 @@ class MedicineImageController extends Controller
             'replace' => ['sometimes', 'boolean'],
             // Photos must be taken by the shop or supplied with permission: say which (kept in the audit log with this action).
             'source_note' => ['required', 'string', 'min:5', 'max:300'],
+            'source' => ['sometimes', 'in:own_photo,manufacturer_permission'],
         ]);
+        $source = $data['source'] ?? 'own_photo';
         $disk = Storage::disk('local');
         $replace = (bool) ($data['replace'] ?? false);
         $done = $skipped = $failed = 0;
@@ -192,13 +197,16 @@ class MedicineImageController extends Controller
 
                 continue;
             }
-            if (! $replace && MedicineImage::where('medicine_id', $medicine->id)->exists()) {
+            if (! $replace && $this->images->approvedFor($medicine)) {
                 $skipped++;
 
                 continue;
             }
             try {
-                $this->images->attach($medicine, $this->images->process((string) $disk->get($path)), $request->user(), null, null, 'bulk', audit: false);
+                $orig = MedicineImages::TMP.'/'.$data['batch'].'/'.$item['key'].'.orig';
+                $bytes = (string) $disk->get($disk->exists($orig) ? $orig : $path);
+                $this->images->attach($medicine, $this->images->process($bytes, modern: true), $request->user(), null, null, 'bulk', audit: false,
+                    provenance: ['source' => $source, 'review_note' => mb_substr(trim($data['source_note']), 0, 500)], original: $bytes);
                 $done++;
             } catch (\Throwable $e) {
                 report($e);
