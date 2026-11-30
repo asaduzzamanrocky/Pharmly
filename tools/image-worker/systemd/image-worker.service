@@ -1,0 +1,24 @@
+[Unit]
+Description=Image worker: process every picture sheet waiting in the inbox
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=imageworker
+Group=imageworker
+UMask=0027
+ExecStart=@NODE@ --disable-warning=ExperimentalWarning /opt/image-worker/bin/image-worker.mjs inbox --home /var/lib/image-worker
+# unprivileged and boxed in: it may write only its own data folder
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+ReadWritePaths=/var/lib/image-worker
+MemoryMax=1G
+TimeoutStartSec=6h

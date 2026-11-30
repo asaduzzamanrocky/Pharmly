@@ -82,6 +82,16 @@ Also: **do not ship the development test catalogue** (unknown licence, see `docs
 | **US NLM DailyMed** (web services v2, `spls.json`, `spls/{setid}/media.json`) | **No statement that label or pill pictures are public domain was found.** Labels are submitted by drug companies; NLM's web policies say works of the US government are not protected, but content contributed by companies "may be protected by U.S. and international copyright laws" and users must determine restrictions themselves (https://www.nlm.nih.gov/web_policies.html; https://dailymed.nlm.nih.gov/dailymed/about-dailymed.cfm). No rate limits were stated. The Pillbox site did not resolve. | The licence therefore counts as **unknown and is refused**: DailyMed is not even asked unless an Admin switches it on with a note saying who cleared it (a lawyer). Even then: pending, generic illustrations only, never a brand's photo, labelled "Illustrative picture of a US product". |
 
 
+## Image worker (tools/image-worker, runs on the owner's server, not shipped with the app)
+
+| Package | Licence | Note |
+|---|---|---|
+| sharp 0.35.5 | Apache-2.0 | its prebuilt libvips (`@img/sharp-libvips-*`) is LGPL-3.0-or-later, loaded dynamically; fine for use on a server |
+| read-excel-file 9.3.20, write-excel-file 4.1.1, fflate 0.8.3 | MIT | |
+| indirect: detect-libc, @img/colour, @emnapi/runtime, semver, tslib, saxen, unzipper-esm, worker-f, node-int64, graceful-fs | Apache-2.0 / MIT / ISC / 0BSD / BlueOak-1.0.0 | |
+
+The tool downloads only the addresses in the owner's sheet, from hosts the owner listed. **The owner is responsible for every permission or licence note**: the tool cannot check that a permission is real; keep the e-mails and letters.
+
 ## Storefront assets: Hidophin font, brand pictures, Lottie animation
 
 | Item | Licence | Shipped? | Note |

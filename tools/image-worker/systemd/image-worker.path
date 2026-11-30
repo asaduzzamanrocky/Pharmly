@@ -1,0 +1,9 @@
+[Unit]
+Description=Image worker: start when a sheet arrives in the inbox
+
+[Path]
+PathChanged=/var/lib/image-worker/inbox
+Unit=image-worker.service
+
+[Install]
+WantedBy=multi-user.target

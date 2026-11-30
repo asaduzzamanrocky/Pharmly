@@ -1,0 +1,12 @@
+{
+  "_comment": "Copy to config.json in the working folder. Every setting is optional except contact.",
+  "contact": "",
+  "ratePerSecondPerHost": 1,
+  "parallelPerHost": 2,
+  "maxDownloadMB": 15,
+  "timeoutSeconds": 30,
+  "minShortSide": 400,
+  "minFreeGB": 5,
+  "webPort": 8787,
+  "webMaxUploadMB": 5
+}

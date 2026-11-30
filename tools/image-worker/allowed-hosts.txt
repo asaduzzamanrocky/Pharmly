@@ -1,0 +1,6 @@
+# The ONLY hosts the worker may download from. One host per line, exactly as it appears in the picture address, for example:
+#   images.your-supplier.example
+#   upload.wikimedia.org
+# No wildcards. Write "http://host" only if that host really has no https, and "host:port" only for a non-standard port.
+# Add a host only when you have permission to use the pictures it serves (and its terms allow automated downloads).
+# Search engines (Google, Bing and others) and Medex are refused even if listed. Empty = nothing is downloaded.

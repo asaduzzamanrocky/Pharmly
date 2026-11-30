@@ -60,6 +60,7 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 - Owner: enter the fetch contact if you want to use the open-licence fetch; decide on CC BY / CC BY-SA (credit lines).
 - Pharmacy lawyer: confirm the CC BY-SA attribution is enough for resized copies, and only then consider DailyMed.
 - Developer: after pulling this version run `php artisan migrate` on each database (take a backup first).
+- Developer: try `tools/image-worker/install-ubuntu.sh` and the systemd units on a real Ubuntu server (only syntax-checked on Windows).
 
 ## Storefront redesign: still to do
 

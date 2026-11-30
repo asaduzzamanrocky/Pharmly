@@ -1,0 +1,23 @@
+[Unit]
+Description=Image worker: optional upload page on 127.0.0.1 (use an SSH tunnel)
+After=network.target
+
+[Service]
+User=imageworker
+Group=imageworker
+UMask=0027
+# /etc/image-worker/web.env holds IMAGE_WORKER_WEB_TOKEN=<openssl rand -hex 32>, readable by root only
+EnvironmentFile=/etc/image-worker/web.env
+ExecStart=@NODE@ --disable-warning=ExperimentalWarning /opt/image-worker/bin/image-worker.mjs web --home /var/lib/image-worker
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/image-worker
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

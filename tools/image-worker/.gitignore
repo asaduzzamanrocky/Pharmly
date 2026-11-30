@@ -1,0 +1,8 @@
+# working folders and files if the worker is run from this directory
+/inbox/
+/outbox/
+/originals/
+/state/
+/logs/
+/config.json
+/last-run.txt

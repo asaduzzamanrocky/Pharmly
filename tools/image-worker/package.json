@@ -1,0 +1,23 @@
+{
+  "name": "pharmacy-image-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Downloads the pictures listed in a spreadsheet (only from hosts on the allowlist, only with a permission or licence note), optimises them and makes a ZIP to import into PharmaFlow. It never searches or crawls.",
+  "type": "module",
+  "bin": {
+    "image-worker": "bin/image-worker.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "template": "node scripts/make-template.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "read-excel-file": "9.3.20",
+    "sharp": "0.35.5",
+    "write-excel-file": "4.1.1"
+  }
+}
