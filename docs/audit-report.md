@@ -23,7 +23,7 @@ Written for: the owner (and the next developer). Runs are on the development PC,
 
 **Found and fixed during the final check**
 
-- **Saved cart lost items (real bug, mine, fixed).** The server's copy of the cart arrived after the customer had added something and overwrote it: a quick customer reached an empty checkout. A sign-up test failed on it; a new test holds the reply back and fails on the old code (commit c0df320).
+- **Saved cart lost items (real bug, mine, fixed).** The server's copy of the cart arrived after the customer had added something and overwrote it: a quick customer reached an empty checkout. A sign-up test failed on it; a new test holds the reply back and fails on the old code (commit 1a6de7f).
 - The picture-review browser test failed in full runs because earlier tests leave approved photos: the test now looks only for its own.
 - One content-pages browser test failed once under load and passed in the next full runs.
 
@@ -71,7 +71,7 @@ DONE means built and covered by a passing test or a run today. It does not mean 
 
 ## Removed code (Phase 1)
 
-Safety tag `audit-before`. One commit: **9894e09**.
+Safety tag `audit-before`. One commit: **61c0bc6**.
 
 | Removed | Where |
 |---|---|
@@ -136,9 +136,9 @@ Rows 11, 17 and 37 are counted DONE for what is built; the part that only the ow
 
 ## Small gaps fixed during the audit
 
-- The new phone-width e2e test found a header that was 6 px too wide at 360 px with a logo: fixed (e34f91f).
-- The starter home had lost its delivery strip in the redesign, which broke an admin e2e spec: restored (e34f91f).
-- `docs/remaining-work.md` said the medicine-list `sort` was not built; it is built now (c1e0745) and the file was updated.
+- The new phone-width e2e test found a header that was 6 px too wide at 360 px with a logo: fixed (29c8070).
+- The starter home had lost its delivery strip in the redesign, which broke an admin e2e spec: restored (29c8070).
+- `docs/remaining-work.md` said the medicine-list `sort` was not built; it is built now (8bc8f1d) and the file was updated.
 
 ## Next 10 steps, in order
 

@@ -18,10 +18,10 @@ Details of A (MB, before to after): admin 845 to 578 (the `.next` build folder 2
 | Part | What | Commit |
 |---|---|---|
 | 0 | Measured; tag `slim-before` | (tag) |
-| 1 | Regenerable output removed (see below); tiered backup retention rule with `backup:prune` (dry run by default) and `backup:run --tiered`; 4 tests | `e4cd61b` |
-| 2, 3 | `laravel/tinker` to `require-dev`; Hidophin WOFF2 only; admin receipt font URL base-path safe | `9d75822` |
-| 4 | `git gc` and repack; pre-commit check against files over 1 MB; ignore rules | `4a0a085`, `8561a0b` |
-| 5 | `tools/package/build-dist.ps1` and `smoke-dist.ps1`, standalone output (opt-in), 4 smoke tests | `6d94cde` |
+| 1 | Regenerable output removed (see below); tiered backup retention rule with `backup:prune` (dry run by default) and `backup:run --tiered`; 4 tests | `6605f04` |
+| 2, 3 | `laravel/tinker` to `require-dev`; Hidophin WOFF2 only; admin receipt font URL base-path safe | `cddcf16` |
+| 4 | `git gc` and repack; pre-commit check against files over 1 MB; ignore rules | `42054a7`, `0b0999e` |
+| 5 | `tools/package/build-dist.ps1` and `smoke-dist.ps1`, standalone output (opt-in), 4 smoke tests | `89b2c90` |
 | 6 | This report, decisions, progress, AGENTS.md | the commit after these |
 
 ### Part 1: removed, compressed, retention
@@ -46,7 +46,7 @@ Details of A (MB, before to after): admin 845 to 578 (the `.next` build folder 2
 ### Part 4: repository
 
 - `git gc --prune=now` and `git repack -ad`: `.git` 59 to 55 MB. **History was not rewritten.**
-- **Large things in history:** the Media photos, 8 files, **45.7 MB of the 54 MB pack**, added once in `ce2d544` (2026-11-21) and untracked in `1c0f14e` (2026-11-22). The next largest are `docs/bangla-review.csv` revisions (about 0.4 MB each).
+- **Large things in history:** the Media photos, 8 files, **45.7 MB of the 54 MB pack**, added once in `bf8a7a8` (2026-11-21) and untracked in `8cd7baa` (2026-11-22). The next largest are `docs/bangla-review.csv` revisions (about 0.4 MB each).
 - **Guard for the future:** `tools/deploy/check-large-files.mjs` and the pre-commit hook `.githooks/pre-commit` (`core.hooksPath` is set in this clone) fail on any staged file over 1 MB outside an empty allowlist; `.gitignore` already covers Media, Fonts, design-reference, data/import, build output, logs, uploads, and now `dist/`. The check passes on every tracked file today.
 
 ### Part 5: the deployable package
@@ -75,7 +75,7 @@ Desktop plan note: docs/desktop-plan.md.
 ## Needs your decision (nothing below was done)
 
 1. **mPDF's Chinese, Japanese and Korean fonts, about 50 MB** in `vendor\mpdf\mpdf\ttfonts` (`Sun-ExtA`, `Sun-ExtB`, `UnBatang`). Dropping them saves 50 MB in the package (`build-dist.ps1 -StripCjkFonts`), but a PDF containing CJK text would no longer print it. A Bangladesh-only shop probably never needs them.
-2. **Rewrite git history to drop the Media photos** (would save about 45 MB of the 54 MB pack, about 84 %). It changes every commit id after `ce2d544`, needs a force-push to GitHub, breaks other clones, and is not done. **Separate and more important:** the licensed stock photos are in the history of the GitHub repository: keep that repository **private** until you decide.
+2. **Rewrite git history to drop the Media photos** (would save about 45 MB of the 54 MB pack, about 84 %). It changes every commit id after `bf8a7a8`, needs a force-push to GitHub, breaks other clones, and is not done. **Separate and more important:** the licensed stock photos are in the history of the GitHub repository: keep that repository **private** until you decide.
 3. **Compressed copies of your backups** (see Part 1): run the PowerShell line above, verify, then tell me if you want the originals removed.
 4. **The demo's working copy, `deploy\demo\data`, is the biggest thing left (1.3 GB: its own `node_modules` and builds).** Deleting it frees 1.3 GB but the next `setup-demo.ps1` needs 10 to 25 minutes to rebuild it. It could be about 300 MB if the demo ran from the standalone package instead of full `node_modules` (a change to the demo kit: ask me).
 5. **`node_modules` and `vendor` (1.3 GB together)** could be deleted and reinstalled (`npm ci`, `composer install`); the dev servers, tests and e2e stop working until then, so I left them.
