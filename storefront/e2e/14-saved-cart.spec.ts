@@ -48,3 +48,27 @@ test("a guest cart is saved at sign-up, cleared on logout and brought back at th
   await expect(cartLines(page)).toHaveCount(1, { timeout: 20_000 });
   await expect(page.getByRole("spinbutton").first()).toHaveValue("2");
 });
+
+test("something added while the saved cart is still on its way is not lost", async ({ page }) => {
+  await signUpAndVerify(page, "01700000556", "Slow Network");
+
+  // the next read of the saved cart is held back for a few seconds
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/api/store/me/cart", async (route) => {
+    if (route.request().method() === "GET") await held;
+    await route.continue();
+  });
+
+  await page.goto("/products");
+  await page.getByRole("link", { name: /Napa/ }).first().click();
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/store/me/cart") && r.request().method() === "PUT" && r.ok());
+  await page.getByTestId("add-to-cart").click();
+  await expect(page.getByTestId("cart-count")).toHaveText("1");
+  release(); // the (empty) saved cart arrives after the customer added something
+  await saved; // and what they added is saved
+  await expect(page.getByTestId("cart-count")).toHaveText("1");
+  await page.goto("/cart");
+  await expect(cartLines(page)).toHaveCount(1, { timeout: 20_000 });
+});
+

@@ -61,6 +61,25 @@ const store = {
 };
 
 const toItems = (lines: CartLine[]) => lines.map((l) => ({ medicine_id: l.medicine_id, sale_unit: l.sale_unit, quantity: l.quantity }));
+const lineKey = (l: CartLine) => `${l.medicine_id}:${l.sale_unit}`;
+
+/**
+ * The server's answer arrived after the customer changed the cart (they added or removed something while it was on its way): their changes win.
+ * `sent` is what the browser held when the request left, `now` what it holds when the answer arrives.
+ */
+function keepChanges(answer: CartLine[], sent: CartLine[], now: CartLine[]): CartLine[] {
+  const before = new Map(sent.map((l) => [lineKey(l), l.quantity]));
+  const current = new Map(now.map((l) => [lineKey(l), l]));
+  const out = new Map(answer.map((l) => [lineKey(l), l]));
+  for (const key of before.keys()) if (!current.has(key)) out.delete(key); // removed meanwhile
+  for (const [key, line] of current) {
+    const saved = out.get(key);
+    if (!saved) {
+      if (before.get(key) !== line.quantity) out.set(key, line); // added meanwhile
+    } else if (before.get(key) !== line.quantity) out.set(key, { ...saved, quantity: line.quantity }); // changed meanwhile
+  }
+  return [...out.values()];
+}
 
 /**
  * The cart lives in the browser. For a signed-in customer it is also saved on the server, so it follows them between devices: signing in adds a
@@ -74,6 +93,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const meta = useRef<Meta>({ owner: null, dirty: false });
   const synced = useRef(false);
   const signedIn = useRef<number | null>(null);
+  const latest = useRef<CartLine[]>([]); // what the browser holds right now
+  const changes = useRef(0); // how many changes the customer made
   const [revision, setRevision] = useState(0); // counts the customer's own changes
 
   const setMeta = useCallback((m: Meta) => {
@@ -92,6 +113,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    latest.current = lines;
     if (loaded) store.write(KEY, lines);
   }, [lines, loaded]);
 
@@ -113,9 +135,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       signedIn.current = customerId;
       synced.current = false;
-      const local = store.read<CartLine[]>(KEY, []);
+      const m = meta.current;
+      let local = store.read<CartLine[]>(KEY, []);
+      if (m.owner !== null && m.owner !== customerId) {
+        // another account's cart was left in this browser: drop it at once, so it can never be mixed with this customer's
+        local = [];
+        latest.current = [];
+        store.write(KEY, []);
+        setLines([]);
+        setMeta({ owner: customerId, dirty: false });
+      }
+      const changedAtStart = changes.current;
       try {
-        const m = meta.current;
         const res =
           m.owner === null && local.length > 0
             ? await api.post<{ lines: CartLine[] }>("me/cart/merge", { items: toItems(local) }) // a guest's cart joins the saved one
@@ -123,15 +154,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
               ? await api.put<{ lines: CartLine[] }>("me/cart", { items: toItems(local) }) // changes made while the server was unreachable
               : await api.get<{ lines: CartLine[] }>("me/cart"); // the saved cart wins (also over another account's cart left here)
         if (!current) return;
-        setLines(res.lines);
-        setMeta({ owner: customerId, dirty: false });
+        const changed = changes.current !== changedAtStart;
+        const next = changed ? keepChanges(res.lines, local, latest.current) : res.lines;
+        latest.current = next;
+        store.write(KEY, next);
+        setLines(next);
+        setMeta({ owner: customerId, dirty: changed });
         synced.current = true;
+        if (changed) setRevision((r) => r + 1); // save what they changed while we were asking
       } catch {
-        // keep what the browser has (never another account's lines) and try again at the next sign-in or change
-        if (current && meta.current.owner !== null && meta.current.owner !== customerId) {
-          setLines([]);
-          setMeta({ owner: customerId, dirty: false });
-        }
+        // keep what the browser has and try again at the next change or sign-in
+        if (current) setMeta({ owner: meta.current.owner ?? customerId, dirty: meta.current.owner === customerId && meta.current.dirty });
         synced.current = current;
       }
     }, 0);
@@ -159,6 +192,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const change = useCallback(
     (fn: (cur: CartLine[]) => CartLine[]) => {
+      changes.current += 1;
       setLines(fn);
       if (meta.current.owner !== null) setMeta({ owner: meta.current.owner, dirty: true });
       setRevision((r) => r + 1);
