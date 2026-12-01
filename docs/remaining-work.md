@@ -1,6 +1,11 @@
 # Remaining work, grouped by who must act
 
-Made from `php artisan pharmaflow:preflight --no-network` on the development PC on 2026-11-21 (PASS 14, FAIL 24, WARN 4) plus the open decisions in docs/decisions.md. On a development PC many "FAIL" lines are expected (local URLs, root database user, demo data): they are listed under the person who clears them on the production server. After each action run the preflight again; go live only when it shows no FAIL (docs/go-live-checklist.md).
+Made from `php artisan pharmaflow:preflight --no-network` on the development PC on 2026-12-01 (PASS 14, FAIL 24, WARN 6) plus the open decisions in docs/decisions.md. On a development PC many "FAIL" lines are expected (local URLs, root database user, demo data): they are listed under the person who clears them on the production server. After each action run the preflight again; go live only when it shows no FAIL (docs/go-live-checklist.md).
+
+## Do this first (new on 2026-12-01)
+
+- **Back up, then run `php artisan migrate`** on the development database (three new migrations: picture review, saved cart, webhook events). Until then the medicine-picture pages and the saved cart do not work on that database, and the preflight shows FAIL `migrations` and WARN `photo coverage`.
+- New WARN `medicine descriptions` and `photo coverage` are normal until a pharmacist reviews descriptions and photos are added.
 
 ## Owner (the shop owner)
 
@@ -49,10 +54,10 @@ Made from `php artisan pharmaflow:preflight --no-network` on the development PC 
 1. Production server configuration (when the server exists): HTTPS URLs and real domains, `SESSION_SECURE_COOKIE=true`, `SANCTUM_STATEFUL_DOMAINS` set to the admin domain only, a dedicated database user and a long password, a backup folder that is writable, the nightly backup with an off-server copy, the queue worker under Supervisor and the every-minute scheduler (FAILs `HTTPS URLs`, `public domains`, `secure cookies`, `Sanctum domains`, `database user`, `database password`, `backup folder`, `last backup`, `off-server backup`, `queue worker`, `scheduler`; docs/deploy.md sections 3 to 10).
 2. Optional: set `STOREFRONT_REVALIDATE_SECRET` and `REVALIDATE_SECRET` so a published storefront change shows at once (WARN `storefront refresh`).
 3. Set `CHAT_CHANNEL_DRIVER` and `AGENTS_DRIVER` to real drivers when WhatsApp / Messenger chat and the AI agents are launched (WARN `chat driver`, `AI driver`; needs the owner's keys).
-4. Build the SMS gateway class when the provider documentation arrives; verify the payment and courier drivers against sandboxes.
+4. When the SMS documentation arrives, build the connector from the tested template (docs/sms-connector.md); verify the payment and courier drivers and the two webhooks against sandboxes (then add them to `store.verified_drivers`).
 5. Run `tools/db/check-mysql.sh` against the real MySQL 8 (nothing has been run on MySQL 8; set log_bin_trust_function_creators=1 for the triggers). Run the MySQL trigger SQL on the real MySQL 8 (it passes on MariaDB 10.4 and SQLite only); XAMPP's own MariaDB on the development PC needs the manual start command in docs/setup.md.
 6. On the server: ALERT_EMAIL, HEALTH_TOKEN and an outside uptime check (alerts and backup:verify are built); encrypted off-site backups; Bangla for the admin screens that still show English: the screens now use every approved text; the rest waits for a Bangla speaker to review `docs/bangla-review.csv`.
-7. Real SMS delivery reports, customer dues shown to linked accounts (open Phase 4 items).
+7. Customer dues shown to linked accounts (open Phase 4 item); real SMS delivery reports start working once the connector implements them (the route is built).
 
 ## Medicine pictures: still to do
 

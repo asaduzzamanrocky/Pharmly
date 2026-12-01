@@ -92,6 +92,10 @@ Also: **do not ship the development test catalogue** (unknown licence, see `docs
 
 The tool downloads only the addresses in the owner's sheet, from hosts the owner listed. **The owner is responsible for every permission or licence note**: the tool cannot check that a permission is real; keep the e-mails and letters.
 
+## Webhook and SMS documentation used (2026-12-01)
+
+Facts about message formats were read from public documentation; no code or text was copied: bKash "Instant Payment Notification" (developer.bka.sh), SSLCommerz IPN and validation API (developer.sslcommerz.com), AWS "verifying the signature of an Amazon SNS message" (docs.aws.amazon.com). Pathao, Steadfast, RedX and Nagad publish no webhook documentation. Trademark use of provider names stays a lawyer question (above). No new library was added for any of this.
+
 ## Storefront assets: Hidophin font, brand pictures, Lottie animation
 
 | Item | Licence | Shipped? | Note |

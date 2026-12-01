@@ -327,34 +327,10 @@ Agent rules:
 
 ## 9. Where the last session stopped (read this first)
 
-**Finish-all autopilot is complete (docs/prompts/finish-all.md; commit ids in docs/progress.md):** shop basics, the editable storefront, the Schön restyle with GSAP, the regenerated Bangla review pack, docs/desktop-plan.md (plan only) and docs/remaining-work.md (every remaining preflight FAIL / WARN grouped by who must act). Read docs/remaining-work.md first; nothing else is queued.
+**Finish-everything is complete (2026-12-01, docs/prompts/finish-everything.md; commit ids in docs/progress.md):** line-ending rule; medicine pictures (review queue, open-licence fetch, ZIP import); the image worker; saved cart; phone performance (93 to 98 in Lighthouse); approved Bangla wired on more admin screens; gateway tests, driver status card and off-by-default payment webhooks; SMS connector template and delivery reports; alerts, `backup:verify`, `/health/details`; MySQL 8 check script (only run on MariaDB 10.4). Final results (945 backend tests, admin e2e 60/60, storefront e2e 58/58, Lighthouse 93-100): docs/audit-report.md.
 
-**POS, catalogue, prices, descriptions, photos (done, docs/decisions.md "POS, catalogue and descriptions", docs/api.md):** stock entry (Receive Stock, Goods Received, positive adjustments) starts from a search over the whole catalogue with "add a new medicine" (duplicate check, audited); the catalogue price is the suggested price per tablet / strip / box with live margin, a price above the catalogue MRP needs a Manager / Admin and a reason (Admin setting `enforce_mrp_cap`, default ON), each batch stores its MRP and selling price; the POS shows stocked items when nothing is typed. Generic monographs (drug-reference texts) are drafts until a Pharmacist or Admin reviews them (any edit resets), can be drafted from public-domain openFDA labels (`monograph:import-openfda`, dry run first), and the storefront shows description sections ONLY for reviewed texts (otherwise catalogue facts and "Ask the pharmacist"); the catalogue review gate and controlled rules are unchanged. Photos: only taken by the shop or supplied with permission; optional photo step at receiving, "Photos missing" report, source note on bulk attach, `medicine:images-import`.
+**Next step:** the owner, in order: (1) back up, then `php artisan migrate` on the development database (three new migrations; the picture pages need them); (2) the items in docs/remaining-work.md (BIN, licence, content pages, controlled list, accountant, SMS provider, sandbox accounts, server). Nothing else is queued.
 
-**Cleanup (2026-11-22, docs/cleanup-report.md):** unused files and generated output were removed under tag `cleanup-before` (recoverable from git); `Media/` and `Fonts/` are git-ignored and never to be committed; `docs/template-backup/` now lives only in git history. `npm run e2e` deletes its `.next-e2e` cache when it ends. **In progress:** Part 3 of docs/prompts/pos-catalogue-descriptions.md (monographs; a local, unpushed commit "WIP Part 3 monographs" holds the unfinished start), then Parts 4 and 5, then docs/prompts/storefront-assets-redesign.md. Parts 1 and 2 are done.
+Notes: `docs/prompts/finish-everything.md` is untracked (instructions only). Earlier phases: docs/progress.md. Open test notes: docs/testing-backlog.md.
 
-**Next step to do:** the owner reads the **Final report** (end of the last chat message and the Part F notes in `docs/decisions.md`: "Decisions for the
-owner", bugs found by the tests, MySQL result, speed numbers), then works through the "Before going live" checklist in `docs/deploy.md`.
-Parts A to F are finished: 490+ feature / unit tests pass on SQLite and MariaDB, `pint --test` passes, both Next.js apps build, and the
-Playwright flows in `admin/e2e` and `storefront/e2e` pass (`npm run e2e` in each app; they use a throw-away database and fake drivers).
-Open items are listed in `docs/testing-backlog.md` ("Status after Part F") and in the final report.
-
-Working mode (from the plan): no new tests until Part F; `php -l` on changed PHP files, `npx tsc --noEmit` in `/admin` and `/storefront` at
-the end of each Part; running the existing test suite as a regression check is allowed; commit after each step; add skipped tests to
-`docs/testing-backlog.md`; list removed template features and "Decisions for the owner" in `docs/decisions.md`; never call real paid
-services or send real messages (fake / sandbox drivers by default).
-
-Done since the plan was added: VAT mode, POS discount, medicine import and bulk seeder, purchase orders, goods received, supplier returns,
-supplier dues and payments, customer dues (baki khata), expenses, nine reports with Excel / PDF export, dashboard on real data, the six AI
-agents with the Agent Inbox and chat webhooks, refill reminders, plus
-OTP / separate store accounts, store search typo tolerance, "Mark refunded" and the real prescription queue.
-
-Open decisions for the owner (details in docs/decisions.md): the accountant must confirm VAT on the delivery charge and "prices include VAT"; the official controlled list must be loaded
-before go-live (it changes how brands of a listed generic are sold at the counter); DGDA confirmation before `online_rx_enabled`; which medicines to mark sold online after the catalogue
-import; the district / division spellings (export from Settings > Locations); real zones and rates from the delivery price list; real SMS gateway and courier / payment sandbox runs.
-The test medicine catalogue (Step 4) is for development only and must be wiped and replaced with a verified list before any client goes live.
-
-Known risks: payment and courier drivers are unverified against live sandboxes (Nagad least certain); the MySQL trigger SQL now runs on MariaDB
-10.4 (all tests pass) but not yet on the production MySQL 8; XAMPP's own MariaDB on this PC does not start (stray replication files in its data
-folder, see docs/decisions.md); `openspout` and `dompdf` (free libraries) are used for report exports (after `composer install` run
-`composer dump-autoload -o` if "OpenSpout class not found" appears).
+Standing rules: never call real paid services or send real messages (fake / sandbox drivers by default); never scrape; never show unreviewed Bangla; keep the GitHub repository private (licensed photos are in its history); keep `/docs/decisions.md` updated.

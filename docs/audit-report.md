@@ -1,4 +1,39 @@
-# Audit report (2026-11-22)
+# Audit report
+
+## Final check after "finish everything" (2026-12-01)
+
+Written for: the owner (and the next developer). Runs are on the development PC, on the final code. Nothing is deployed and no real provider was called. The older audit of 2026-11-22 follows below and is kept as history.
+
+| Check | Before (docs/slim-report.md, 2026-11-23) | Now |
+|---|---|---|
+| Backend tests | 897 passed | **945 passed** |
+| Same suite on MariaDB 10.4 (`tools/db/check-mysql.sh`) | not run | full run 944 of 945; the one failure was a test that checked nothing on SQLite, since fixed and passing on both. Migrations, roll-back, both register triggers, and a `mysqldump` backup restored by `backup:verify`: passed. **MySQL 8 was not run** |
+| Pint, type checks, lint | clean | clean (lint: 0 errors; the storefront has the same few warnings it had at the start of this work) |
+| Both builds | ok | ok |
+| Admin browser tests | 57 of 58, then the failure passed alone | **60 of 60** in the last full run |
+| Storefront browser tests | 55 of 55 | **58 of 58** (6 optional screenshot runs skipped) |
+| Image worker tests | did not exist | 12 of 12 (local fake server) |
+| Lighthouse mobile, median of 3: home / list / product / directory / directory medicine / checkout | 86 / 88 / 100 / 84 / 81 / 89 | **94 / 95 / 100 / 93 / 93 / 100**; accessibility, best practices and SEO 100 (checkout SEO 63 on purpose) |
+| Secret scan | PASS | PASS |
+| `composer audit` | clean | five new Symfony advisories (published 2026-11-25) found today, **patched**; clean |
+| `npm audit` (admin, storefront, image worker) | 0 | 0 |
+| Preflight (development database) | PASS 15, FAIL 23, WARN 5 | PASS 14, FAIL 24, WARN 6. The two differences: FAIL `migrations` (three new migrations are not applied because the development database is not to be touched) and the new WARN `photo coverage` |
+| Package smoke test | 4 of 4, 207 MB | **4 of 4, 205 MB** |
+| Working folder / `.git` | 2,895 MB / 55 MB | 1,716 MB / 57 MB (less rebuildable output on disk now; not a change to the code) |
+
+**Found and fixed during the final check**
+
+- **Saved cart lost items (real bug, mine, fixed).** The server's copy of the cart arrived after the customer had added something and overwrote it: a quick customer reached an empty checkout. A sign-up test failed on it; a new test holds the reply back and fails on the old code (commit c0df320).
+- The picture-review browser test failed in full runs because earlier tests leave approved photos: the test now looks only for its own.
+- One content-pages browser test failed once under load and passed in the next full runs.
+
+**Status changes to the checklist below:** row 22 (saved cart) is DONE. Row 25: pictures now have provenance, a review queue and openly licensed / ZIP import. Row 26 (Bangla) stays PARTIAL: every approved text is now used; the rest waits for a reviewer. Rows 23 and 27: SMS connector template and delivery reports built; no provider. Row 28 stays BLOCKED: webhooks for bKash and SSLCommerz built and off; sandbox accounts needed. Row 32: `backup:verify` added. Row 38: alerts built; a server is needed. Public pages: performance gap of row "home 83-87" is closed.
+
+**Not done, and why:** MySQL 8 (not installed here); the image worker's install script on a real Ubuntu server (none available); PSScriptAnalyzer (not installed; installing it was refused by this tool's safety rules: all demo and package scripts parse without errors); the client demo was not rebuilt (as asked); no live open-licence fetch against the catalogue (needs your contact address, and the development database was not to be touched).
+
+---
+
+# Earlier audit (2026-11-22)
 
 Written for: the owner (and the next developer). Scope: docs/prompts/audit-and-code-cleanup.md. Safety tag before the dead-code work: `audit-before`.
 

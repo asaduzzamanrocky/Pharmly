@@ -914,3 +914,12 @@ Safety tag `cleanup-before`; every removal is a separate commit and recoverable 
 ## Database checks and test portability (2026-12-01)
 
 - `tools/db/check-mysql.sh` was run against this PC's MariaDB 10.4: see the result in docs/progress.md. Running it found that `phpunit.xml` forces SQLite, so the script now makes a temporary test configuration that forces its own throwaway database (named `..._demo`, so the demo-mode tests, which refuse other names, can run). Two tests depended on SQLite and were made portable without changing what they check: the settings-audit test now makes the audit write fail with a model event (dropping the table silently ends a MySQL transaction), and the go-live preflight test sets its own database account.
+
+## Saved cart race found by the final tests (2026-12-01)
+
+The first full storefront run of the final check failed at sign-up with an empty checkout. Cause: the reply to "read the saved cart" replaced the browser's cart even if the customer had added something while it was on its way. Fix: changes made during the request win and are then saved; a different account's leftover cart is dropped before asking. The e2e test delays the reply on purpose. Lesson: that run had passed twice before, so it only shows with unlucky timing.
+
+## Security patch (2026-12-01)
+
+`composer audit` reported five Symfony advisories (http-kernel, mailer, routing, published 2026-11-25). Only those packages and their direct needs were updated (patch versions); tests and audit clean afterwards.
+

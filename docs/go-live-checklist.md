@@ -72,6 +72,7 @@ Skip this part if you will use pickup only at first. Then Settings > Delivery > 
 - [ ] **A copy leaves the server every day**, encrypted, to a place that is not the server. Where: ______________ (the computer checks that the copy job ran in the last 48 hours).
 - [ ] **A restore was tested on another machine** and the numbers (medicines, sales, users) matched. Date: ______________ Done by: ______________ **Repeat every month**: first Monday, put it in the calendar.
 - [ ] **Monitoring:** an uptime alert is set for the shop address, the admin address and the health address; a "backup older than 24 hours" alert exists; **someone's phone really rings** when it fires (test it once on purpose). Who gets the alert: ______________
+- [ ] **Alerts:** `ALERT_EMAIL` set with a working mail service, so a failed backup, a stopped queue or a full disk sends a message (the server person runs `php artisan ops:check`); `php artisan backup:verify` says PASS. Who receives alerts: ______________
 - [ ] Heartbeat: decided on / off. (Off by default: the server sends nothing anywhere unless you set a web address for it.)
 
 ## H. First-client acceptance test (with real things)
