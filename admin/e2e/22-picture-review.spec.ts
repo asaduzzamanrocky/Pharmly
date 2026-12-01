@@ -42,7 +42,8 @@ test("ZIP import: preview, pair by hand, review (approve and reject), then undo 
   await first.getByTestId("review-approve").click();
   await expect(page.getByTestId("queue-empty")).toBeVisible();
   await page.getByTestId("tab-approved").click();
-  await expect(page.getByTestId("review-card").filter({ hasText: "Napa" })).toHaveCount(1);
+  // earlier specs may have approved their own Napa photos: look for the one from this import
+  await expect(page.getByTestId("review-card").filter({ hasText: "Napa" }).filter({ hasText: "ZIP import" })).toHaveCount(1);
   await page.getByTestId("tab-rejected").click();
   await expect(page.getByTestId("review-card").filter({ hasText: "Seclo" })).toHaveCount(1);
 
